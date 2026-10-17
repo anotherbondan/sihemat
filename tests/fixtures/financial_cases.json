@@ -1,0 +1,373 @@
+{
+  "fixture_version": "0.1",
+  "scope": "Reference arithmetic only; explicit remaining events, not schedule expansion",
+  "cases": [
+    {
+      "id": "F01",
+      "description": "Freelance 500000 then food 25000; actual and future separate",
+      "opening_balance": "1000000.00",
+      "opening_at": "2026-10-17T00:00:00+07:00",
+      "as_of": "2026-10-17T12:00:00+07:00",
+      "timezone": "Asia/Jakarta",
+      "horizon_days": 30,
+      "safe_balance": "200000.00",
+      "transactions": [
+        {
+          "kind": "income",
+          "amount": "500000.00",
+          "occurred_at": "2026-10-17T10:00:00+07:00",
+          "confirmed": true,
+          "deleted": false
+        },
+        {
+          "kind": "expense",
+          "amount": "25000.00",
+          "occurred_at": "2026-10-17T11:00:00+07:00",
+          "confirmed": true,
+          "deleted": false
+        }
+      ],
+      "remaining_events": [
+        {
+          "kind": "expense",
+          "amount": "700000.00",
+          "due_on": "2026-10-20"
+        },
+        {
+          "kind": "income",
+          "amount": "800000.00",
+          "due_on": "2026-10-25"
+        }
+      ],
+      "expected": {
+        "current_balance": "1475000.00",
+        "minimum_forecast_balance": "775000.00",
+        "ending_forecast_balance": "1575000.00",
+        "current_below_safe": false,
+        "forecast_below_safe": false
+      }
+    },
+    {
+      "id": "F02",
+      "description": "Rent due before delayed income; no overspending assumption",
+      "opening_balance": "100000.00",
+      "opening_at": "2026-10-17T00:00:00+07:00",
+      "as_of": "2026-10-17T12:00:00+07:00",
+      "timezone": "Asia/Jakarta",
+      "horizon_days": 30,
+      "safe_balance": "0.00",
+      "transactions": [],
+      "remaining_events": [
+        {
+          "kind": "expense",
+          "amount": "300000.00",
+          "due_on": "2026-10-18"
+        },
+        {
+          "kind": "income",
+          "amount": "500000.00",
+          "due_on": "2026-10-25"
+        }
+      ],
+      "expected": {
+        "current_balance": "100000.00",
+        "minimum_forecast_balance": "-200000.00",
+        "ending_forecast_balance": "300000.00",
+        "current_below_safe": false,
+        "forecast_below_safe": true
+      }
+    },
+    {
+      "id": "F03",
+      "description": "Equality with threshold does not breach strict comparison",
+      "opening_balance": "100000.00",
+      "opening_at": "2026-10-17T00:00:00+07:00",
+      "as_of": "2026-10-17T12:00:00+07:00",
+      "timezone": "Asia/Jakarta",
+      "horizon_days": 30,
+      "safe_balance": "100000.00",
+      "transactions": [],
+      "remaining_events": [],
+      "expected": {
+        "current_balance": "100000.00",
+        "minimum_forecast_balance": "100000.00",
+        "ending_forecast_balance": "100000.00",
+        "current_below_safe": false,
+        "forecast_below_safe": false
+      }
+    },
+    {
+      "id": "F04",
+      "description": "Unexpected gift is actual once, not recurring",
+      "opening_balance": "100000.00",
+      "opening_at": "2026-10-17T00:00:00+07:00",
+      "as_of": "2026-10-17T12:00:00+07:00",
+      "timezone": "Asia/Jakarta",
+      "horizon_days": 30,
+      "safe_balance": "200000.00",
+      "transactions": [
+        {
+          "kind": "income",
+          "amount": "250000.00",
+          "occurred_at": "2026-10-17T10:00:00+07:00",
+          "confirmed": true,
+          "deleted": false
+        }
+      ],
+      "remaining_events": [
+        {
+          "kind": "expense",
+          "amount": "100000.00",
+          "due_on": "2026-10-18"
+        }
+      ],
+      "expected": {
+        "current_balance": "350000.00",
+        "minimum_forecast_balance": "250000.00",
+        "ending_forecast_balance": "250000.00",
+        "current_below_safe": false,
+        "forecast_below_safe": false
+      }
+    },
+    {
+      "id": "F05",
+      "description": "Fulfilled planned receipt excluded from remaining events",
+      "opening_balance": "100000.00",
+      "opening_at": "2026-10-17T00:00:00+07:00",
+      "as_of": "2026-10-17T12:00:00+07:00",
+      "timezone": "Asia/Jakarta",
+      "horizon_days": 30,
+      "safe_balance": "0.00",
+      "transactions": [
+        {
+          "kind": "income",
+          "amount": "500000.00",
+          "occurred_at": "2026-10-17T10:00:00+07:00",
+          "confirmed": true,
+          "deleted": false
+        }
+      ],
+      "remaining_events": [
+        {
+          "kind": "expense",
+          "amount": "100000.00",
+          "due_on": "2026-10-18"
+        }
+      ],
+      "expected": {
+        "current_balance": "600000.00",
+        "minimum_forecast_balance": "500000.00",
+        "ending_forecast_balance": "500000.00",
+        "current_below_safe": false,
+        "forecast_below_safe": false
+      }
+    },
+    {
+      "id": "F06",
+      "description": "Partial receipt 200000 of planned 500000 leaves 300000 future",
+      "opening_balance": "200000.00",
+      "opening_at": "2026-10-17T00:00:00+07:00",
+      "as_of": "2026-10-17T12:00:00+07:00",
+      "timezone": "Asia/Jakarta",
+      "horizon_days": 30,
+      "safe_balance": "0.00",
+      "transactions": [
+        {
+          "kind": "income",
+          "amount": "200000.00",
+          "occurred_at": "2026-10-17T10:00:00+07:00",
+          "confirmed": true,
+          "deleted": false
+        }
+      ],
+      "remaining_events": [
+        {
+          "kind": "expense",
+          "amount": "650000.00",
+          "due_on": "2026-10-18"
+        },
+        {
+          "kind": "income",
+          "amount": "300000.00",
+          "due_on": "2026-10-25"
+        }
+      ],
+      "expected": {
+        "current_balance": "400000.00",
+        "minimum_forecast_balance": "-250000.00",
+        "ending_forecast_balance": "50000.00",
+        "current_below_safe": false,
+        "forecast_below_safe": true
+      }
+    },
+    {
+      "id": "F07",
+      "description": "Unconfirmed draft does not change authoritative balance",
+      "opening_balance": "200000.00",
+      "opening_at": "2026-10-17T00:00:00+07:00",
+      "as_of": "2026-10-17T12:00:00+07:00",
+      "timezone": "Asia/Jakarta",
+      "horizon_days": 30,
+      "safe_balance": "0.00",
+      "transactions": [
+        {
+          "kind": "expense",
+          "amount": "300000.00",
+          "occurred_at": "2026-10-17T10:00:00+07:00",
+          "confirmed": false,
+          "deleted": false
+        }
+      ],
+      "remaining_events": [],
+      "expected": {
+        "current_balance": "200000.00",
+        "minimum_forecast_balance": "200000.00",
+        "ending_forecast_balance": "200000.00",
+        "current_below_safe": false,
+        "forecast_below_safe": false
+      }
+    },
+    {
+      "id": "F08",
+      "description": "Deleted transaction no longer affects balance",
+      "opening_balance": "100000.00",
+      "opening_at": "2026-10-17T00:00:00+07:00",
+      "as_of": "2026-10-17T12:00:00+07:00",
+      "timezone": "Asia/Jakarta",
+      "horizon_days": 30,
+      "safe_balance": "0.00",
+      "transactions": [
+        {
+          "kind": "expense",
+          "amount": "300000.00",
+          "occurred_at": "2026-10-17T10:00:00+07:00",
+          "confirmed": true,
+          "deleted": true
+        }
+      ],
+      "remaining_events": [],
+      "expected": {
+        "current_balance": "100000.00",
+        "minimum_forecast_balance": "100000.00",
+        "ending_forecast_balance": "100000.00",
+        "current_below_safe": false,
+        "forecast_below_safe": false
+      }
+    },
+    {
+      "id": "F09",
+      "description": "Exact decimal reference values (no binary float)",
+      "opening_balance": "0.10",
+      "opening_at": "2026-10-17T00:00:00+07:00",
+      "as_of": "2026-10-17T12:00:00+07:00",
+      "timezone": "Asia/Jakarta",
+      "horizon_days": 30,
+      "safe_balance": "0.00",
+      "transactions": [
+        {
+          "kind": "income",
+          "amount": "0.20",
+          "occurred_at": "2026-10-17T10:00:00+07:00",
+          "confirmed": true,
+          "deleted": false
+        },
+        {
+          "kind": "expense",
+          "amount": "0.10",
+          "occurred_at": "2026-10-17T11:00:00+07:00",
+          "confirmed": true,
+          "deleted": false
+        }
+      ],
+      "remaining_events": [
+        {
+          "kind": "expense",
+          "amount": "0.05",
+          "due_on": "2026-10-18"
+        }
+      ],
+      "expected": {
+        "current_balance": "0.20",
+        "minimum_forecast_balance": "0.15",
+        "ending_forecast_balance": "0.15",
+        "current_below_safe": false,
+        "forecast_below_safe": false
+      }
+    },
+    {
+      "id": "F10",
+      "description": "Current risk can resolve on first projected day",
+      "opening_balance": "-25000.00",
+      "opening_at": "2026-10-17T00:00:00+07:00",
+      "as_of": "2026-10-17T12:00:00+07:00",
+      "timezone": "Asia/Jakarta",
+      "horizon_days": 30,
+      "safe_balance": "0.00",
+      "transactions": [],
+      "remaining_events": [
+        {
+          "kind": "income",
+          "amount": "100000.00",
+          "due_on": "2026-10-18"
+        }
+      ],
+      "expected": {
+        "current_balance": "-25000.00",
+        "minimum_forecast_balance": "75000.00",
+        "ending_forecast_balance": "75000.00",
+        "current_below_safe": true,
+        "forecast_below_safe": false
+      }
+    },
+    {
+      "id": "F11",
+      "description": "Day 31 does not affect next 30 days",
+      "opening_balance": "100000.00",
+      "opening_at": "2026-10-17T00:00:00+07:00",
+      "as_of": "2026-10-17T12:00:00+07:00",
+      "timezone": "Asia/Jakarta",
+      "horizon_days": 30,
+      "safe_balance": "0.00",
+      "transactions": [],
+      "remaining_events": [
+        {
+          "kind": "expense",
+          "amount": "300000.00",
+          "due_on": "2026-11-17"
+        }
+      ],
+      "expected": {
+        "current_balance": "100000.00",
+        "minimum_forecast_balance": "100000.00",
+        "ending_forecast_balance": "100000.00",
+        "current_below_safe": false,
+        "forecast_below_safe": false
+      }
+    },
+    {
+      "id": "F12",
+      "description": "Last day 30 included; negative balances preserved",
+      "opening_balance": "100000.00",
+      "opening_at": "2026-10-17T00:00:00+07:00",
+      "as_of": "2026-10-17T12:00:00+07:00",
+      "timezone": "Asia/Jakarta",
+      "horizon_days": 30,
+      "safe_balance": "0.00",
+      "transactions": [],
+      "remaining_events": [
+        {
+          "kind": "expense",
+          "amount": "300000.00",
+          "due_on": "2026-11-16"
+        }
+      ],
+      "expected": {
+        "current_balance": "100000.00",
+        "minimum_forecast_balance": "-200000.00",
+        "ending_forecast_balance": "-200000.00",
+        "current_below_safe": false,
+        "forecast_below_safe": true
+      }
+    }
+  ]
+}

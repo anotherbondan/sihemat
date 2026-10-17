@@ -1,0 +1,66 @@
+# HEBAT - persiapan development dengan Codex
+
+Paket ini menerjemahkan laporan kajian dan diagram 17 Oktober 2026 menjadi
+konteks kerja agent yang ringkas, dapat ditelusuri, dan siap ditempatkan di repo.
+Belum ada kode aplikasi, autentikasi aktif, atau integrasi layanan eksternal.
+
+## Mulai dalam tiga langkah
+1. Ekstrak ZIP. Untuk repo baru, gunakan isi folder ini sebagai root proyek.
+   Untuk repo yang sudah ada, gabungkan berkas dengan meninjau diff; jangan
+   menimpa AGENTS.md, .gitignore, CI atau struktur aplikasi yang sudah ada.
+   Jika backend/mobile berada di jalur lain, pindahkan panduan scoped dan perbarui
+   referensi path. Inisialisasi Git bila repo baru agar histori keputusan tercatat.
+2. Jalankan `python3 scripts/check_prep.py` (Windows: `py -3 scripts/check_prep.py`).
+   Ini hanya memeriksa integritas paket, tautan lokal dan aritmetika fixture.
+3. Buka Codex dari root repo dan gunakan [prompt awal](prompts/START.md).
+   Minta M0 saja terlebih dahulu; sesudah berhasil, lanjutkan M1 dan seterusnya.
+
+Gunakan nama tepat `AGENTS.md`. Panduan root berlaku umum, sedangkan
+[backend](backend/AGENTS.md) dan [mobile](mobile/AGENTS.md) berisi aturan setempat.
+Instruksi root memerintahkan agent membaca panduan subtree sebelum mengeditnya.
+Jangan menaruh rahasia atau PDF lengkap berisi identitas partisipan di instruksi.
+
+## Peta berkas
+| Berkas | Tujuan | Kapan dibaca |
+| --- | --- | --- |
+| [AGENTS.md](AGENTS.md) | Aturan agent dan invariants | Awal sesi |
+| [STATUS](docs/STATUS.md) | Keadaan aktual dan handoff | Awal/akhir tugas |
+| [PRODUCT](docs/PRODUCT.md) | Sasaran, alur, cakupan | Perubahan produk/UI |
+| [REQUIREMENTS](docs/REQUIREMENTS.md) | Kebutuhan dan acceptance criteria | Memilih slice/review |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | Batas komponen dan struktur target | Perubahan lintas komponen |
+| [FINANCIAL_RULES](docs/FINANCIAL_RULES.md) | Uang, waktu, ledger dan proyeksi | Perubahan logika finansial |
+| [API](docs/API.md) | Kontrak konseptual klien-backend | Perubahan API/model |
+| [AI_POLICY](docs/AI_POLICY.md) | Validasi LLM, fallback, STT, anggaran | Perubahan AI |
+| [SECURITY](docs/SECURITY.md) | Ownership, privasi, retensi, rahasia | Semua perubahan data |
+| [DECISIONS](docs/DECISIONS.md) | Confirmed/default/open | Ada ketidakjelasan |
+| [IMPLEMENTATION_PLAN](docs/IMPLEMENTATION_PLAN.md) | Slice M0-M7 dan hasil wajib | Memulai task |
+| [QUALITY](docs/QUALITY.md) | Checks nyata yang perlu dibuat | Sebelum menyatakan selesai |
+| [SOURCES](docs/SOURCES.md) | Asal kebutuhan dan batas klaim | Verifikasi konflik/sumber |
+| [AGENT_WORKFLOW](docs/AGENT_WORKFLOW.md) | Penggunaan Codex yang efisien | Setup/kolaborasi |
+| [Prompts](prompts/TASK.md) | Format tugas dan handoff | Setiap slice |
+
+## Infra lokal opsional
+`compose.yaml` hanya menyediakan PostgreSQL dan Redis. Ia belum menjalankan
+FastAPI, worker atau Flutter. Docker Compose perlu tersedia di komputer developer.
+Salin `.env.example` menjadi `.env`, isi password DB lokal, kemudian:
+
+```sh
+docker compose config --quiet
+docker compose up -d db redis
+docker compose ps
+```
+
+Port hanya di-bind ke loopback; Redis dan DB ini untuk development lokal.
+Tag versi image adalah baseline usulan, bukan klaim versi terbaru; pin digest
+setelah diverifikasi pada M0. Jangan memakai konfigurasi lokal ini di staging.
+`docker compose down` menghentikan container; tidak perlu menghapus volume data.
+
+## Yang sengaja tidak diasumsikan
+Model GPT/Gemini/DeepSeek utama, kebijakan provider fallback, penyedia STT,
+penyedia autentikasi, framework state Flutter dan hosting final belum disahkan.
+Railway tetap kandidat. Template bekerja dengan fake adapters sampai keputusan
+integrasi nyata ditetapkan. Lihat status detail di DECISIONS.
+
+Paket tidak mengubah konfigurasi global Codex, izin sandbox atau akun layanan.
+Tidak ada MCP tambahan yang wajib untuk memulai. Dokumentasi resmi, Git, terminal,
+fixture sintetis dan pemeriksaan yang benar sudah cukup untuk slice awal.

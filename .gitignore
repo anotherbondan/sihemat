@@ -1,0 +1,31 @@
+# Local secrets and provider artifacts
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*service-account*.json
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+# Flutter
+.dart_tool/
+.flutter-plugins-dependencies
+build/
+mobile/android/local.properties
+mobile/ios/Pods/
+mobile/ios/.symlinks/
+# Private research/runtime data
+data/private/
+backups/
+logs/
+*.log
+tmp/
+# OS/editor
+.DS_Store
+Thumbs.db

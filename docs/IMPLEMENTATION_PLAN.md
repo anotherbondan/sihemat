@@ -1,0 +1,101 @@
+# Urutan implementasi - satu slice per tugas
+
+Implementasi semua milestone di bawah BELUM dimulai. Audit setup awal M0 telah
+dilakukan pada 2026-10-17; lihat [SETUP_AUDIT](SETUP_AUDIT.md). Persiapan dokumen
+selesai bukan bukti fitur selesai. Setiap slice: baca konteks relevan -> acceptance -> implementasi
+minimal -> checks nyata -> update STATUS -> handoff. Prioritaskan backend core
+terlebih dahulu, kemudian Flutter vertical flow yang memakainya.
+
+## M0 - reconcile repo dan development baseline
+Inspect repo/git/toolchains, map kit paths, pilih/pin dependencies dan runtime,
+scaffold FastAPI + Flutter bila belum ada, fake provider interfaces, health route,
+local DB/Redis connectivity, lint/tests/check scripts dan CI yang benar-benar
+menjalankannya. Preserve scoped AGENTS. Belum menjalankan paid providers.
+Done: fresh install terdokumentasi, lockfiles, health smoke, minimal meaningful
+API smoke + Flutter initial UI test, real command matrix. Jika Flutter tidak ada,
+selesaikan bagian backend dan laporkan mobile checks blocked, jangan klaim M0
+penuh selesai. Jangan membangun seluruh fitur produk pada prompt M0.
+
+### Breakdown M0 setelah audit setup
+
+Kerjakan berurutan; setiap bagian mempunyai evidence sendiri. Jangan membuat
+seluruh struktur fitur M1-M7 pada baseline ini.
+
+| Slice | Pekerjaan | Acceptance dan bukti |
+| --- | --- | --- |
+| M0a - histori dan runtime | Init Git lokal tanpa commit otomatis, periksa ignore rules, siapkan uv, selaraskan Python lokal/CI dan pin toolchain | `git status` tersedia, rahasia/generated files diabaikan, uv dapat dijalankan, pilihan versi dan perintah tercatat |
+| M0b - infra lokal | Aktifkan engine Docker, konfigurasi lokal, pin images/digests, jalankan PostgreSQL/Redis | Compose config lulus, kedua service healthy, koneksi DB/Redis nyata berhasil; jangan hapus volume untuk reset |
+| M0c - backend baseline | FastAPI minimal, settings tervalidasi, liveness/readiness, koneksi DB/Redis, fake LLM/STT/push interfaces; dependencies terkunci | Fresh `uv sync --frozen`, Ruff dan pytest lulus; API smoke serta dependency-down test menunjukkan kegagalan secara jujur, tanpa provider live |
+| M0d - mobile baseline | Flutter Android/iOS minimal dengan AGENTS terpelihara; layar Indonesia untuk health backend, konfigurasi URL lokal, loading/error/retry | pubspec.lock, formatter/analyze/widget tests lulus; Android debug build dan smoke pada emulator/device; iOS build dicatat blocked sampai macOS/Xcode tersedia |
+| M0e - verifikasi dan handoff | Fresh-install guide, CI aplikasi nyata, selaraskan prep checker untuk workspace development, update QUALITY/STATUS | Commands dijalankan dari paths yang terdokumentasi, hasil/blocked tercatat; CI preparation tetap dibedakan dari backend/mobile tests |
+
+M0a tidak bergantung pada Docker; M0c unit/API checks dan M0d widget checks dapat
+maju ketika infra/device terblokir. Connectivity dan device smoke tetap wajib
+dibuktikan terpisah. Saat mengubah prep checker, bedakan pemeriksaan paket tanpa
+rahasia dengan workspace yang memiliki `.env`/`.venv`; jangan sekadar menghapus
+perlindungan secrets. Database migration/schema domain dimulai pada slice yang
+membutuhkannya; jangan membuat ledger atau auth sementara pada health baseline.
+
+Lingkungan audit: Python/Flutter/Compose tersedia; uv belum ada, folder belum Git,
+Docker Engine tidak terhubung, Android licenses belum lengkap. Tinjau lisensi
+sebelum menerima; Visual Studio Windows desktop bukan prasyarat target Android/iOS.
+Versi final dependencies dan kompatibilitas Java/Gradle dibuktikan selama M0,
+bukan dianggap lulus dari output doctor.
+
+## M1 - identity dan ownership sebelum data pribadi
+Pilih auth mekanisme D02 dengan alasan, profil owner, migration, login/logout
+storage, permission boundaries, fake identity hanya pada fixtures/tests.
+Done: authenticated owner filter untuk contoh resource, invalid/expired token
+failure, A tidak bisa akses B, tidak ada bypass pada participant environment.
+
+## M2 - manual transaction -> dashboard (vertical slice pertama)
+Opening anchor/onboarding, Decimal ledger, dates, exact totals, manual form, confirm
+Save, duplicate-safe create, edit/delete and dashboard. No LLM dependency.
+Done: ledger fixtures + real DB idempotency/ownership integration, Flutter form
+errors/double-tap state, balance reconciliation. Current simple threshold risk
+indicator boleh dibuat, worker/push belum dibutuhkan.
+
+## M3 - NLP draft dan assistant history
+Schema -> fake LLM -> draft UI -> correction -> confirmation. Read-only dashboard
+insight via backend; history owner-only and deletion. Real provider behind flag,
+model tetap belum dipilih jika belum disahkan. Confirmation tidak tertanam di chat
+parser. Done: ambiguous/multiple inputs, stale/duplicate drafts, prompt injection,
+provider outage manual fallback, history deletion preserving confirmed ledger.
+
+## M4 - projections dan what-if
+Expand confirmed schedules; occurrence allocations; 30d/3m/6m/12m, assumptions,
+late/uncertain data, simulation read-only, confirm estimated changes separately.
+Done: golden fixtures + recurrence month-end/leap-day + double-count prevention
++ scenario leaves persisted state unchanged. Simulasi UAT 500000 dan 200000/bulan.
+
+## M5 - deterministic warnings dan notification lifecycle
+Persist current/forecast warnings + retry-safe episodes/outbox; shared service
+called on relevant writes/refresh and worker; one Beat schedule. Fake FCM dahulu.
+D07 policy/jadwal/cooldown dan deterioration dicatat sebelum diaktifkan; list
+fitur OPEN sebagai outstanding, jangan menyatakan seluruh R12 selesai.
+Done: denied initially, revoked later, LLM/FCM outage, duplicate/stale tasks,
+preferences changed while queued, in-app risk always accessible, generic payload.
+
+## M6 - voice dan external adapter readiness
+STT provider/privacy choice, transcript preview+explicit Send, temp audio cleanup;
+LLM candidate eval using synthetic cases; final model/routing policies + cost
+reservation guard; opt-in real FCM with platform setup. Provider retention tidak
+boleh dianggap sama dengan retention aplikasi. Pin configs used for evaluation.
+Done: microphone denied, cancel/error cleanup, transcript correction, schema
+compliance and semantic eval report, provider outage and budget exhaustion.
+
+## M7 - participant readiness dan UAT
+PIC/hosting/consent decisions, operational retention+backups, secrets/TLS, account
+isolation, restore/purge dry run, two-user smoke and all appendix UAT scenarios.
+Usability questionnaire/research interview remain research workflow, not automatic
+app grading. Kumpulkan real evidence; jangan mengisi skor SUS/hasil wawancara palsu.
+Done: checklist evidence + known limitations, synthetic fixture demo, runnable
+operator instructions. Deployment peserta hanya dalam otorisasi tugas yang ada.
+
+## Template definition of done setiap slice
+- Requirement IDs dan behavior yang berubah jelas.
+- Working path + relevant failure/boundary tests, tanpa live spending default.
+- Contract/documentation diperbarui bila behavior berubah.
+- Exact check commands, results dan blocked environment dicatat.
+- Tidak ada pending duplicate domain formula, secrets, unrelated rewrites atau
+  claim 'production ready' untuk menyembunyikan open decisions.

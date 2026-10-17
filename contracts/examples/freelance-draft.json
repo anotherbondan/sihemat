@@ -1,0 +1,20 @@
+{
+  "schema_version": "0.1",
+  "status": "needs_confirmation",
+  "items": [
+    {
+      "kind": "income",
+      "amount": "500000.00",
+      "currency": "IDR",
+      "occurred_on": "2026-10-17",
+      "description": "Pemasukan freelance",
+      "category": null,
+      "income_source": "freelance",
+      "essentiality": "unspecified",
+      "inferred_fields": [
+        "occurred_on"
+      ]
+    }
+  ],
+  "clarification_questions": []
+}

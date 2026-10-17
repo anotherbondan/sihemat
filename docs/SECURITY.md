@@ -1,0 +1,63 @@
+# Data, akses dan operasi
+
+## Identitas dan authorization
+Mekanisme autentikasi final masih D02. API domain menerima current_user dari
+verifikasi kredensial backend, bukan body/query/header user_id arbitrer. Pada M1
+pilih satu mekanisme standar dan documented; password jika dipakai harus di-hash
+oleh library yang sesuai, credential tokens tidak berada di log/storage biasa.
+Fake identity hanya pada test/development yang fail-closed di deployment peserta.
+
+Seluruh transaksi, draft, asumsi, snapshots, chat, warnings, device tokens, jobs,
+exports dan cache entries di-scope owner. Uji A tidak bisa akses ID milik B pada
+read/update/delete/confirm, termasuk job results. UUID acak bukan authorization.
+Tidak ada public admin endpoint/raw database browser pada deployment peserta.
+PIC backend operasional belum disahkan; data penelitian terpisah/pseudonimisasi.
+
+## Rahasia dan jaringan
+DB/Redis/OpenRouter/FCM credentials hanya backend/server environment. `.env`
+di-ignore. `.env.example` berisi placeholder. Jangan menyalin secrets dari host,
+log, fixture, prompt atau commit history ke output agent. HTTPS untuk layanan
+peserta; HTTP loopback development bukan klaim deployment aman. Token login
+mobile disimpan lewat secure OS-backed storage; jangan memakai shared preferences
+biasa untuk secret. Error response generic + request_id; jangan bocorkan SQL/stack.
+
+## Minimasi, log dan provider
+Tidak ada integrasi kredensial bank/PIN/kartu. Tidak ada penyimpanan permanen audio.
+Jangan mengirim isi finansial ke analytics/crash logs. Teknis log metadata saja;
+riwayat chat disimpan eksplisit di DB dengan access control, bukan logging sink.
+Pakai synthetic fixtures. Dokumen sumber penuh tidak disertakan karena tidak
+perlu untuk context harian dan mengandung identitas penulis.
+Provider data policies dibaca/didokumentasikan sebelum live; penghapusan DB tim
+bukan jaminan penghapusan provider. Pastikan pemberitahuan/persetujuan pemrosesan
+suara dan AI mencerminkan provider yang benar-benar digunakan.
+
+## Siklus hidup
+Chat deletion menghapus messages dan pending context/drafts yang bersumber dari
+chat tersebut; confirmed transactions/assumptions tetap ada. Task in-flight harus
+memeriksa deletion/tombstone revision sebelum menyimpan hasil agar chat tidak
+muncul kembali. Account deletion mencakup domain data, device tokens, job outputs,
+cache dan outbox milik owner; hentikan job yang akan merekonstruksi data terhapus.
+
+Operational data direncanakan dihapus <=30 hari setelah penelitian dinyatakan
+selesai, termasuk backup yang dikelola tim (bukan 30 hari sejak registrasi).
+Sebelum peserta: tetapkan research_completed_at dan retention policy; inventaris
+DB, caches, queue payload, logs, exports, backups dan temporary audio. Simpan
+payload job minimal IDs. Backup restore wajib menerapkan deletion ledger sebelum
+akses dibuka; crypto-erasure hanya boleh diklaim jika mekanismenya benar ada.
+Research dataset pseudonymous disimpan terpisah; masa retensinya belum ditetapkan
+D09, sehingga bukan bagian dari default operational purge yang menghapus semuanya.
+Jangan menghapus data nyata dari environment pengguna sebagai 'test'; siapkan dry
+run, synthetic acceptance evidence dan jalur operasional terotorisasi.
+
+## Push
+FCM payload minimum: generic message + opaque warning/event ID, tanpa nominal,
+pola pendapatan atau isi transaksi di lockscreen. Deep link memuat detail melalui
+API terautentikasi. Token terikat owner+device dan dicabut saat logout/account
+delete. Recheck preferensi dan izin terakhir sebelum enqueue/dispatch. Revocation
+OS terdeteksi saat aplikasi memperoleh status terbaru, bukan server omniscient.
+
+## Gate peserta (bukan syarat local fake development)
+Authentication+ownership tests, ledger/projection correctness, no auto-commit,
+push-off UAT, provider policies, consent, PIC, backup/restore dan purge plan,
+secrets/TLS, cost controls dan dokumentasi keterbatasan harus memiliki evidence.
+Gate ini menerapkan kebutuhan laporan, bukan bukti riset telah dilakukan.
