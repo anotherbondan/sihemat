@@ -72,3 +72,17 @@ than claims of latest available versions. No live LLM/STT/push SDK integrated.
 Ini bukan jaminan seluruh SDK/version/provider config terbaru. M0/integrasi wajib
 memverifikasi API dan dependency yang benar-benar digunakan lalu mengunci versi.
 Paket tidak mengubah PDF dan tidak menyatakan hasil wawancara/UAT sudah tersedia.
+
+## M1 integration sources checked ? 25 Oct 2026
+
+- [Firebase Admin token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens) and [session revocation](https://firebase.google.com/docs/auth/admin/manage-sessions): pinned Admin 7.7.0 verifies signatures/claims and checks user revocation/disabled status. Source inspection established SDK revocation comparison uses iat; tests exercise this behavior.
+- [Firebase Auth Emulator](https://firebase.google.com/docs/emulator-suite/connect_auth): demo-project isolation, process emulator host and synthetic Google IDP JSON for local testing; no live Google chooser evidence.
+- [Firebase REST auth](https://firebase.google.com/docs/reference/rest/auth): signInWithIdp Google credential exchange and securetoken refresh schemas. REST responses are transport data; backend still verifies Firebase ID token independently.
+- [Flutter auth persistence](https://firebase.google.com/docs/auth/flutter/start): native SDK persistence is not configurable. Mobile uses REST plus explicit secure storage instead; no claim that native Firebase preferences are OS-backed secure storage.
+- [Google Sign-In package](https://pub.dev/packages/google_sign_in) and [Android setup](https://pub.dev/packages/google_sign_in_android): initialized instance/authenticate and explicit serverClientId; actual project/package/signature configuration pending.
+- [flutter_secure_storage 10.3.4](https://pub.dev/packages/flutter_secure_storage/versions/10.3.4): Android encrypted storage/Keystore, iOS Keychain, Android backup considerations. Platform store write/read/delete/restore tested on Android emulator; physical device and iOS remain unverified. Version 11.2.0 failed the pinned Dart 3.9.2 solver through win32 requiring Dart 3.10, so compatible 10.3.4 is locked.
+- [Firebase client API keys](https://firebase.google.com/docs/projects/api-keys): public project configuration differs from backend credentials; live API restrictions still need project-specific verification.
+
+Measured SDK compatibility failure: native firebase-auth 25.0.0 (via FlutterFire 7.0.1)
+requires Kotlin metadata 2.4, while M0 uses Kotlin 2.1. Those mobile dependencies
+were removed; no failed build is counted as passing. Local evidence is M1_RESULTS.

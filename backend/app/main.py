@@ -1,13 +1,18 @@
-"""M0 public health-only API. Domain/auth routes are intentionally absent."""
+"""Public infrastructure health and Firebase-authenticated self profile."""
 
-from typing import Literal
+from contextlib import asynccontextmanager
+from typing import Annotated, Literal
 
-from fastapi import FastAPI, Response
+from fastapi import Depends, FastAPI, Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
+from app.core.errors import ErrorResponse, install_error_handlers
 from app.core.settings import Settings
+from app.integrations.identity import Identity, TokenVerifier, token_verifier, unauthenticated
 from app.integrations.providers import fake_providers
 from app.services.health import HealthService, health_service
+from app.services.profiles import Profile, ProfileService
 
 
 class LiveHealth(BaseModel):
@@ -24,11 +29,55 @@ class ReadyHealth(BaseModel):
     dependencies: DependencyHealth
 
 
-def create_app(settings: Settings | None = None, health: HealthService | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    health: HealthService | None = None,
+    verifier: TokenVerifier | None = None,
+) -> FastAPI:
     settings = settings if settings is not None else Settings()
     service = health if health is not None else health_service(settings)
-    app = FastAPI(title="HEBAT baseline", version="0.1.0")
+    if verifier is not None and settings.app_env != "test":
+        raise ValueError("Injected identity verifier is test-only")
+    identity_verifier = verifier if verifier is not None else token_verifier(settings)
+    profiles = ProfileService(settings)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        try:
+            yield
+        finally:
+            identity_verifier.close()
+
+    app = FastAPI(title="HEBAT API", version="0.2.0", lifespan=lifespan)
+    install_error_handlers(app)
     app.state.providers = fake_providers()
+    bearer = HTTPBearer(auto_error=False, scheme_name="FirebaseIdToken")
+
+    def current_identity(
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+    ) -> Identity:
+        if (
+            credentials is None
+            or not credentials.credentials
+            or len(credentials.credentials) > 16384
+        ):
+            raise unauthenticated()
+        return identity_verifier.verify(credentials.credentials)
+
+    @app.get(
+        "/api/v1/profile",
+        response_model=Profile,
+        responses={
+            401: {"model": ErrorResponse, "description": "Invalid or revoked Firebase ID token"},
+            403: {"model": ErrorResponse, "description": "Pilot access denied"},
+            503: {"model": ErrorResponse, "description": "Identity/profile service unavailable"},
+        },
+    )
+    def profile(
+        response: Response, identity: Annotated[Identity, Depends(current_identity)]
+    ) -> Profile:
+        response.headers["Cache-Control"] = "no-store"
+        return profiles.get(identity)
 
     @app.get("/api/v1/health/live", response_model=LiveHealth)
     def live(response: Response) -> LiveHealth:

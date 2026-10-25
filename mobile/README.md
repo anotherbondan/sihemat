@@ -1,7 +1,8 @@
 # HEBAT mobile baseline
 
 Flutter 3.35.7 / Dart 3.9.2. Android/iOS scaffolds; only the Indonesian backend
-health screen is implemented. No sign-in or financial UI yet.
+health screen plus Google login/profile/logout are implemented. Financial UI is
+not implemented; live Google configuration is pending.
 
 From mobile:
 
@@ -49,3 +50,44 @@ On this host, a dedicated HEBAT emulator avoids the existing AVD's low storage a
 bad snapshot. Use Command-line Tools 22.0 for API 36.1 AVD creation (19.0 produced
 incorrect target metadata). Working cold-boot/graphics flags and exact outcomes
 are in [M0 results](../docs/M0_RESULTS.md).
+
+## M1 authentication
+
+Google Sign-In 7.2.0 obtains the Google ID token. The documented Firebase REST
+`accounts:signInWithIdp` exchange produces a Firebase ID token for the backend.
+Only the refresh credential and UID persist in flutter_secure_storage 10.3.4:
+Android Keystore-backed encryption / iOS device-only Keychain accessibility.
+ID tokens stay in memory. Refresh rotates persisted credentials, checks UID,
+serializes with logout, and retries an API 401 only once. Profile responses are
+never cached across owners. Android application backup is disabled.
+
+Default AUTH_MODE=disabled shows missing-config information and leaves public
+health available. It creates no identity. For live builds provide PUBLIC project
+API configuration (Firebase client API key is public project identification,
+not a backend provider/service-account secret):
+
+```sh
+flutter run --dart-define=AUTH_MODE=firebase --dart-define=FIREBASE_PROJECT_ID=YOUR_PROJECT --dart-define=FIREBASE_API_KEY=YOUR_PUBLIC_FIREBASE_KEY --dart-define=GOOGLE_SERVER_CLIENT_ID=YOUR_WEB_OAUTH_CLIENT --dart-define=API_BASE_URL=https://YOUR_BACKEND
+```
+
+Register package `id.ac.ui.hebat`, Android signing SHA-1/SHA-256 and OAuth Android
+client in the same project; enable Firebase Google provider. Explicit server client
+ID is used instead of generated google-services configuration. Restrict the public
+API key to the required Firebase APIs; verify those restrictions with the actual
+REST client before release. Private Admin credentials never enter Flutter.
+iOS additionally requires GOOGLE_IOS_CLIENT_ID, URL scheme/Keychain capability
+configuration in Xcode and native validation; none is claimed verified on Windows.
+
+Local integration (start Firebase emulator, migrated DB and emulator-mode backend
+on port 8001 per backend README):
+
+```sh
+flutter test integration_test/auth_flow_test.dart -d emulator-5554
+```
+
+Only this test supplies synthetic Google credentials; the normal emulator-mode
+entry disables interactive sign-in. Emulator auth is rejected in release builds.
+The test verifies profile fetch, actual platform secure-store restoration/refresh,
+logout cleanup and a second owner. It does not exercise a live Google chooser.
+Rebuild `flutter build apk --debug --no-pub` afterward to replace the test entry
+APK with the normal app. See [M1 results](../docs/M1_RESULTS.md) for measured checks.

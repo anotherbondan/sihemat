@@ -46,6 +46,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version-file: .python-version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - uses: astral-sh/setup-uv@v6
         with:
           version: '0.13.1'
@@ -54,7 +57,10 @@ jobs:
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run pytest --run-integration
+      - run: >-
+          npx --yes --package=firebase-tools@15.34.1 firebase emulators:exec
+          --config ../firebase.json --project demo-hebat --only auth
+          "uv run pytest --run-integration --run-auth-emulator"
       - run: uv run python -m app.export_openapi --check
   android:
     runs-on: ubuntu-latest

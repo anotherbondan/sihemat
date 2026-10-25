@@ -95,7 +95,7 @@ def source_files(root=None):
     """Skip known generated/cache/private trees; keep all source/contract checks."""
     root = ROOT if root is None else root
     excluded = {
-        '.git', '.venv', '__pycache__', '.pytest_cache', '.ruff_cache', '.dart_tool',
+        '.git', '.venv', '__pycache__', '.pytest_cache', '.ruff_cache', '.dart_tool', '.firebase',
         '.gradle', '.idea', 'build', 'Pods', '.symlinks', 'backups', 'logs', 'tmp',
     }
     for directory, children, filenames in os.walk(root, followlinks=False):

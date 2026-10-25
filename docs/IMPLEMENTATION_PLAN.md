@@ -13,9 +13,10 @@ Each remains a reviewable slice. Failed gates are incomplete work at the deadlin
 Preparation guides/contracts are committed. M0 backend/infra and Flutter baseline
 are implemented and locally verified, including Android build/emulator flow.
 iOS build is unverified pending macOS/Xcode; hosted CI has not run. See STATUS and
-M0_RESULTS. Next slice: Firebase M1, without a temporary auth bypass.
+M0_RESULTS. M1 local identity/profile slice is verified in M1_RESULTS; live Google
+configuration/device verification remains pending. Next independent slice: M2.
 
-M1-M7 remain unimplemented. The [SETUP_AUDIT](SETUP_AUDIT.md) is historical
+M2-M7 remain unimplemented. M1 live acceptance remains incomplete. The [SETUP_AUDIT](SETUP_AUDIT.md) is historical
 (17 Oct); M0 evidence is refreshed in STATUS. Preparation document completion is
 not feature completion. Setiap slice: baca konteks relevan -> acceptance -> implementasi
 minimal -> checks nyata -> update STATUS -> handoff. Prioritaskan backend core

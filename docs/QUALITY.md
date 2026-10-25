@@ -19,12 +19,12 @@ Workflow `.github/workflows/preparation.yml` runs these two preparation checkers
 bernama jelas. Agent harus menambah job aplikasi setelah scaffold, bukan mengklaim
 CI preparation sebagai passing backend/mobile tests.
 
-## Installed M0 application checks
+## Installed application checks (M0/M1)
 
 From backend: `uv sync --frozen`, `uv run ruff check .`,
 `uv run ruff format --check .`, `uv run pytest --run-integration`,
 `uv run python -m app.export_openapi --check`. `uv run pytest` explicitly skips
-the three real PostgreSQL/Redis tests; it cannot prove infrastructure health.
+real PostgreSQL/Redis/profile tests; it cannot prove infrastructure health.
 From mobile: `flutter pub get --enforce-lockfile`,
 `dart format --output=none --set-exit-if-changed lib test integration_test`,
 `flutter analyze`, `flutter test`, `flutter build apk --debug --no-pub`.
@@ -33,6 +33,25 @@ Real API/emulator flow: `flutter test integration_test/health_flow_test.dart
 See backend/mobile READMEs for setup and the local JDK override. Application CI is
 `.github/workflows/application.yml`, distinct from preparation CI. Hosted CI
 execution is separate evidence from local command results.
+
+## M1 checks and limits
+
+M1 adds `uv run python -m app.migrate` and
+`uv run pytest --run-integration --run-auth-emulator` (running local Firebase Auth
+Emulator; setup in backend README). Signed synthetic JWTs are checked through the
+actual Admin verifier with local test certificates; emulator tests cover real
+Google-provider exchange, invalid temporal/audience claims and disabled/deleted/
+revoked identities. PostgreSQL tests cover two owners, project separation, concurrent
+profile bootstrap, migration repeat/drift/rollback and no token logging.
+
+Flutter adds `flutter test integration_test/auth_flow_test.dart -d emulator-5554`
+against API 8001, real local auth emulator and PostgreSQL. It checks platform secure
+store restoration/refresh and owner switch/logout. Unit/widget tests exercise
+refresh failure/rotation, owner mismatch/late responses, storage failure and retry,
+logout-refresh serialization, disabled config and cancellation states. Runtime
+profile fixtures are shared with backend. Exact results: [M1_RESULTS](M1_RESULTS.md).
+Live Google chooser, pilot project configuration, physical Android, release build,
+iOS Keychain and hosted CI remain unverified. These are not waived by emulator tests.
 
 ## Later milestone verification targets
 Extend the actual checks above with domain migrations/DB constraints and participant

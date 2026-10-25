@@ -69,10 +69,17 @@ def test_recovery_is_checked_again_not_cached():
         assert client.get("/api/v1/health/ready").status_code == 200
 
 
-def test_only_health_routes_exist_in_baseline():
+def test_only_health_and_protected_profile_exist():
     with TestClient(create_app(configuration(), HealthService(up, up))) as client:
         schema = client.get("/openapi.json").json()
-        assert set(schema["paths"]) == {"/api/v1/health/live", "/api/v1/health/ready"}
+        assert set(schema["paths"]) == {
+            "/api/v1/health/live",
+            "/api/v1/health/ready",
+            "/api/v1/profile",
+        }
         assert "503" in schema["paths"]["/api/v1/health/ready"]["get"]["responses"]
-        assert client.get("/api/v1/profile").status_code == 404
+        assert client.get("/api/v1/profile").status_code == 401
+        response = client.get("/api/v1/profile", headers={"Authorization": "Bearer synthetic"})
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "AUTH_UNAVAILABLE"
         assert client.post("/api/v1/transactions", json={}).status_code == 404

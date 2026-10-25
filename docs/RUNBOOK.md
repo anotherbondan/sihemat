@@ -2,8 +2,7 @@
 
 Owner: backend developer; Flutter developer owns APK/signing; user owns billing,
 research completion and participant access. This runbook contains targets alongside
-the verified preparation command; deployment/migration/restore commands must be
-filled and executed when application code exists. Never run an invented command.
+verified local commands; Railway deployment and restore remain unexecuted targets. Never run an invented command.
 
 ## Current setup and evidence
 
@@ -12,12 +11,15 @@ For a local ignored/untracked `.env`, use `python scripts/check_prep.py --worksp
 packaging/CI use strict default mode. M0 updates only local image pins/DB host port;
 credential values remain private and unchanged.
 [SETUP_AUDIT](SETUP_AUDIT.md) is historical; refresh toolchain/engine/device status
-during M0. Backend/Flutter install/test commands are targets in [QUALITY](QUALITY.md).
+during M0. Backend/Flutter install/test commands and evidence are in [QUALITY](QUALITY.md).
 Keep locked dependencies, exact runtime versions and fresh-install steps when added.
 Local API launch from backend:
 `uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000`.
-GET http://127.0.0.1:8000/api/v1/health/ready checks DB/Redis. Health-only baseline;
-no deployed URL, migration runner, production authentication or release signing.
+GET http://127.0.0.1:8000/api/v1/health/ready checks DB/Redis. M1 adds protected GET /profile and an explicit local migration runner; no deployed
+URL, participant environment or release signing. Run `uv run python -m app.migrate`
+from backend before profile use; it preserves data and rejects checksum drift.
+Emulator/live authentication setup and required environment variables are documented
+in backend README. Live project credentials/OAuth/pilot identities remain missing.
 Fresh-install commands: [backend](../backend/README.md), [mobile](../mobile/README.md).
 Keep local HTTP/debug builds separate from participant deployment.
 

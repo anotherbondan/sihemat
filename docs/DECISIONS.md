@@ -26,6 +26,10 @@ Current user instructions dapat memperbarui keputusan; catat asal dan dampaknya.
 | D17 | DEFAULT | M0: Python 3.13.7 / uv 0.13.1, locked FastAPI/Psycopg 3 sync baseline; Flutter 3.35.7/Dart 3.9.2, http, constructor injection + StatefulWidget/FutureBuilder; JDK 21 Gradle daemon. Command-line Tools 22.0 for isolated API 36.1 emulator. No ORM/migrations/state package until needed |
 | D18 | DEFAULT | Local PostgreSQL host port 15432 (5432 bind refused by Windows); Redis 6379; loopback only. PostgreSQL 17.11/Redis 7.4.11 official images pinned by inspected digest. No volume deletion |
 
+| D19 | DEFAULT | M1 Firebase Admin 7.7.0 verifies Google ID tokens with revocation checks; live pilot UID allowlist mandatory. Explicit demo-project/local Auth Emulator only for development/tests; default auth disabled. Composite project+UID profile key; first GET creates nonfinancial defaults only |
+| D20 | DEFAULT | Mobile Google Sign-In 7.2.0 plus documented Firebase REST exchange/refresh. ID token memory-only, refresh token in flutter_secure_storage 10.3.4 (Keystore/Keychain); Android backup off. Serialized session operations, no owner cache. Avoid native Firebase SDK persistence in ordinary preferences and incompatible Kotlin 2.4 metadata; retain M0 Kotlin 2.1/JDK21 |
+| D21 | DEFAULT | Ordered SQL migrations via explicit python -m app.migrate: checksums, per-schema advisory transaction lock and rollback. Synchronous Psycopg per-request transaction, no ORM/pool. Public profile schema migrated locally; tests use unique synthetic schemas |
+
 ## Konflik/ketidaklengkapan yang ditemukan
 - Diagram menampilkan orchestrator sebagai kotak terpisah; diskusi menegaskan modul
   Python. Batas proses aktual adalah API dan Celery Worker yang berbagi modul.
@@ -50,7 +54,7 @@ retention remains open. D16 and contract extensions are engineering defaults.
 Verification: preparation checks only; application release checks pending.
 
 2026-10-25 M0: D17/D18 engineering choices implemented with lockfiles and actual
-application checks. Backend is development/test health-only, rejects live adapter
+application checks. M0 backend was development/test health-only, rejecting live adapter
 and production settings. Release signing unconfigured (no silent debug signing of
 release). Root local .env infrastructure port/image pins updated without changing
 credential values. No paid/provider integration or deployment.

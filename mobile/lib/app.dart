@@ -2,11 +2,21 @@ import 'package:flutter/material.dart';
 
 import 'features/health/health_repository.dart';
 import 'features/health/health_screen.dart';
+import 'features/auth/auth_gate.dart';
+import 'features/auth/auth_repository.dart';
+import 'features/auth/profile_repository.dart';
 
 class HebatApp extends StatefulWidget {
-  const HebatApp({super.key, required this.repository});
+  const HebatApp({
+    super.key,
+    required this.repository,
+    this.auth,
+    this.profiles,
+  }) : assert((auth == null) == (profiles == null));
 
   final HealthRepository repository;
+  final AuthRepository? auth;
+  final ProfileRepository? profiles;
 
   @override
   State<HebatApp> createState() => _HebatAppState();
@@ -16,6 +26,7 @@ class _HebatAppState extends State<HebatApp> {
   @override
   void dispose() {
     widget.repository.close();
+    widget.profiles?.close();
     super.dispose();
   }
 
@@ -27,6 +38,12 @@ class _HebatAppState extends State<HebatApp> {
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF176B5B)),
       useMaterial3: true,
     ),
-    home: HealthScreen(repository: widget.repository),
+    home: widget.auth == null
+        ? HealthScreen(repository: widget.repository)
+        : AuthGate(
+            auth: widget.auth!,
+            profiles: widget.profiles!,
+            health: widget.repository,
+          ),
   );
 }

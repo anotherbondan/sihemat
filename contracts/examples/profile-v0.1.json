@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "profile": {"timezone": "Asia/Jakarta", "financial_revision": 0, "onboarding_complete": false},
+  "unauthenticated": {
+    "error": {"code": "UNAUTHENTICATED", "message": "Silakan masuk kembali.", "request_id": "synthetic-request", "details": {}}
+  },
+  "forbidden": {
+    "error": {"code": "PILOT_ACCESS_DENIED", "message": "Akun belum memiliki akses pilot.", "request_id": "synthetic-request", "details": {}}
+  },
+  "unavailable": {
+    "error": {"code": "AUTH_UNAVAILABLE", "message": "Login sementara tidak tersedia.", "request_id": "synthetic-request", "details": {}}
+  }
+}

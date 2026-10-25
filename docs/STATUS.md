@@ -3,33 +3,34 @@
 Updated: 2026-10-25
 
 ## Current
-- M0 backend health API, validated settings and fake provider interfaces implemented;
-  uv.lock and Python pin supplied. Real PostgreSQL/Redis probes; no domain data.
-- Flutter Android/iOS scaffolds, Indonesian health screen, interchangeable mock/HTTP
-  repositories and locked packages implemented. Android debug build and real
-  emulator-to-backend integration pass. M0 local Android baseline verified.
-- Local PostgreSQL 17.11 (127.0.0.1:15432) and Redis 7.4.11 (127.0.0.1:6379)
-  healthy, image digests pinned; volumes preserved.
-- Real application CI added; hosted execution not yet observed. M1-M7 not started:
-  no authentication, migrations, financial features, worker or live provider/deployment.
-- Full MVP target remains 31 Oct 2026 23:59 WIB; seven-day study after acceptance.
-  No participant readiness or signed release claimed; iOS build requires macOS.
+- M0 local backend/Flutter/infra baseline verified; original volumes/AVD preserved.
+- M1 local authentication/profile slice implemented: Firebase Admin verification,
+  Google/pilot access boundary, project+UID owner filters, transactional migrations.
+  Flutter login/profile/logout, Firebase REST exchange/refresh and OS-backed secure
+  credential storage. No financial facts are created by profile bootstrap.
+- Local Android emulator -> Firebase Auth Emulator -> FastAPI -> real PostgreSQL
+  flow passes, including session restoration and two-account logout/switch.
+- M1 live acceptance incomplete: Firebase/OAuth/Admin/pilot configuration missing;
+  real Google chooser, physical Android, release signing, hosted CI and iOS unverified.
+  Default auth disabled; participant/production startup still unsupported.
+- M2-M7 unimplemented: no ledger, forecast, AI/voice, warnings, worker or deployment.
+  Full MVP deadline 31 Oct 2026 23:59 WIB; seven-day study follows accepted delivery.
 
 ## Evidence
-Backend: 21 tests pass including 3 real-infrastructure tests, also after fresh
-frozen install; Ruff lint/format and runtime health OpenAPI parity pass. Real HTTP
-live/ready both 200. Flutter: analysis, format, 8 tests and 1 real emulator test pass.
-Android debug APK built. Hosted CI and iOS/physical-device checks not run. Preparation:
-37 paths, 12 financial references, 10 NLP shapes and 6 secret/inventory tests pass.
-Docker Engine started; Android licenses accepted. Isolated headless API 36.1 AVD
-uses Command-line Tools 22.0, SwiftShader and no snapshots; original AVD preserved.
-Exact commands/build/device outcomes recorded in [M0_RESULTS](M0_RESULTS.md).
-Historical audit remains [SETUP_AUDIT](SETUP_AUDIT.md); it predates this implementation.
-No paid calls; external billing balances/privacy settings not inspected.
+Backend: frozen sync, Ruff lint/23-file format, runtime v0.2 OpenAPI parity and
+53 tests pass with real PostgreSQL/Redis + Firebase Auth Emulator. Public migration
+001 applied; repeat no-op; test rollback/drift/concurrency/isolation checks pass.
+Flutter: locked install, analysis and 23 unit/widget tests pass; one Android
+emulator auth integration passes. Normal debug APK rebuilt and installed afterward.
+Exact commands, SHA256, compatibility corrections and incomplete checks are in
+[M1_RESULTS](M1_RESULTS.md); M0 evidence remains [M0_RESULTS](M0_RESULTS.md).
+No paid calls; external balances/privacy settings not inspected. Debug/emulator
+results do not establish participant readiness, iOS validation or research success.
 
 ## Next slice
-M1 Firebase verification/ownership and Google sign-in. M0 iOS build remains blocked
-on macOS/Xcode. No temporary auth bypass in health baseline.
+M2 manual transaction -> dashboard: onboarding/opening anchor, exact ledger,
+idempotency/edit/delete and reconciliation. M1 live verification awaits private
+Firebase/OAuth configuration and pilot identities; can proceed alongside M2.
 
 ## Open decisions
 User plan confirms D02 Firebase, D03 selected model/US$5/no fallback, D04 Google

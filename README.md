@@ -2,9 +2,10 @@
 
 Paket ini menerjemahkan laporan kajian dan diagram 17 Oktober 2026 menjadi
 konteks kerja agent yang ringkas, dapat ditelusuri, dan siap ditempatkan di repo.
-M0 now supplies a health-only FastAPI backend and Flutter connection screen with
-locked dependencies and real checks. Authentication, financial features, live
-providers and participant release are not implemented yet.
+M0/M1 supply a FastAPI backend with health and authenticated owner profiles,
+transactional migrations, and Flutter login/profile/logout with secure credential
+storage. Local Firebase/Android emulator tests pass; live Google configuration
+is pending. Financial features and participant release remain unimplemented.
 
 ## Mulai dalam tiga langkah
 1. Ekstrak ZIP. Untuk repo baru, gunakan isi folder ini sebagai root proyek.
@@ -16,7 +17,7 @@ providers and participant release are not implemented yet.
    Ini hanya memeriksa integritas paket, tautan lokal dan aritmetika fixture.
 3. Buka Codex dari root repo dan gunakan [prompt awal](prompts/START.md).
    M0 setup/run instructions: [backend](backend/README.md), [mobile](mobile/README.md).
-   Consult STATUS for actual evidence before moving to M1.
+   Consult [STATUS](docs/STATUS.md) and [M1 evidence](docs/M1_RESULTS.md) before M2.
 
 Gunakan nama tepat `AGENTS.md`. Panduan root berlaku umum, sedangkan
 [backend](backend/AGENTS.md) dan [mobile](mobile/AGENTS.md) berisi aturan setempat.

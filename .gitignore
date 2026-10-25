@@ -8,6 +8,9 @@
 *.keystore
 mobile/android/key.properties
 *service-account*.json
+mobile/android/app/google-services.json
+mobile/ios/Runner/GoogleService-Info.plist
+mobile/lib/firebase_options.dart
 # Python
 .venv/
 __pycache__/
@@ -28,6 +31,7 @@ data/private/
 backups/
 logs/
 *.log
+.firebase/
 tmp/
 # OS/editor
 .DS_Store

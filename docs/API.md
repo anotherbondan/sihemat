@@ -1,7 +1,7 @@
 # Kontrak API draft v0.2
 
-Health endpoints are implemented in M0; remaining domain routes below are design
-targets, not running endpoints. M1-M6
+Health (M0) and authenticated GET /profile (M1) are implemented; remaining
+domain routes below are design targets. M2-M6
 menghasilkan DTO typed dan OpenAPI aktual dari FastAPI, lalu menyelaraskan klien.
 Base `/api/v1`; semua domain route terautentikasi. Owner hanya dari verified
 current_user. Amount strings dua pecahan, currency IDR; timestamps offset-aware.
@@ -19,6 +19,31 @@ this typed readiness payload, not the domain error envelope below. Probes do onl
 SELECT 1/PING; worker/provider health and schema migration readiness are not claimed.
 Actual generated schema: [health OpenAPI](../contracts/openapi-health-v0.1.json),
 shared [success/failure fixtures](../contracts/examples/health-v0.1.json).
+
+## M1 implemented identity/profile contract
+
+Actual generated [runtime OpenAPI v0.2](../contracts/openapi-runtime-v0.2.json)
+includes health and `GET /api/v1/profile`; shared synthetic
+[profile/error examples](../contracts/examples/profile-v0.1.json) are consumed by
+backend/mobile tests. Design OpenAPI below remains separate from runtime.
+
+Bearer credentials must be Firebase ID tokens, verified by Firebase Admin against
+project/audience/issuer/signature/time and revoked/disabled/deleted-user status.
+Only Google identities are allowed; live mode additionally requires a configured
+pilot UID allowlist. No body/query/header owner selector. Profile ownership uses
+verified `(project, UID)` with a composite primary key and both SQL predicates.
+First access atomically creates nonfinancial defaults only:
+`{"timezone":"Asia/Jakarta","financial_revision":0,"onboarding_complete":false}`.
+It does not establish an opening balance, assumptions, threshold or consent.
+
+Missing/invalid/expired/revoked token -> 401 UNAUTHENTICATED;
+non-Google -> 403 GOOGLE_REQUIRED; pilot denial -> 403 PILOT_ACCESS_DENIED;
+identity configuration/provider outage -> 503 AUTH_UNAVAILABLE;
+DB/schema outage -> 503 PROFILE_UNAVAILABLE. Error envelope below, request ID,
+no-store; 401 has WWW-Authenticate Bearer. No profile update/deletion endpoints yet.
+Local emulator accepts synthetic tokens only with explicit demo-project settings;
+normal disabled auth never creates a test identity. Mobile exchanges Google
+credentials with Firebase directly; backend does not implement a token-exchange API.
 
 ## Konvensi
 Errors: `{ "error": { "code": "DRAFT_STALE", "message": "Periksa ulang draf.",
