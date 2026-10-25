@@ -14,3 +14,7 @@ jobs:
           python-version: '3.12'
       - name: Check preparation files and reference fixtures only
         run: python scripts/check_prep.py
+      - name: Check partial delivery design contract integrity only
+        run: python scripts/check_delivery_contract.py
+      - name: Check preparation secret-file policy (not application tests)
+        run: python -m unittest discover -s tests -p test_prep_safety.py

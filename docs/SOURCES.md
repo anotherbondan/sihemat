@@ -27,7 +27,24 @@ Decimal representation, opening cutoff, occurrence identity/partial allocation,
 strict threshold '<', revision/idempotency, outbox, folder layout, Docker tags dan
 check tooling adalah rekomendasi engineering paket, bukan kutipan laporan.
 Semuanya diberi status DEFAULT di DECISIONS dan dapat ditinjau saat implementasi.
-Model exact IDs, auth, STT, hosting, timing/cooldown/deterioration dan PIC tetap OPEN.
+The 2026-10-25 user delivery plan resolves selected auth/model/STT/hosting,
+warning timing/deterioration and research ownership. These are user decisions,
+not statements newly discovered in the research PDF.
+
+## User delivery plan — 2026-10-25
+
+Source: plan supplied in the current implementation request. Deadline, team,
+Android-first scope, provider selections/allowances, daily integration and warning
+policies are recorded in DECISIONS and TEAM_WORKFLOW. UI tokens/API extensions
+remain engineering defaults; neither plan nor guide proves a deployed service.
+
+Official pages opened during this slice:
+- [Railway plans](https://docs.railway.com/pricing/plans): pricing reference; verify aggregate service usage at deployment.
+- [Firebase ID token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens): custom backend identity verification reference; SDK integration not yet implemented.
+- [Selected OpenRouter model](https://openrouter.ai/google/gemini-2.5-flash-lite/pricing): model identifier reference; no synthetic live evaluation or measured application cost yet.
+- [Cloud STT data logging](https://docs.cloud.google.com/speech-to-text/docs/v1/data-logging): provider settings review reference; this does not establish the eventual project's settings or API version.
+
+No provider account, privacy setting, spending balance or credential was inspected.
 
 ## Rujukan teknis resmi yang diperiksa untuk prep
 - https://developers.openai.com/codex/guides/agents-md

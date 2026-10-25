@@ -4,6 +4,9 @@
 !.env.example
 *.pem
 *.key
+*.jks
+*.keystore
+mobile/android/key.properties
 *service-account*.json
 # Python
 .venv/

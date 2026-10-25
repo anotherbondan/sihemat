@@ -1,0 +1,100 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "HEBAT delivery extensions (partial design contract, not running API)",
+    "version": "0.2.0",
+    "description": "Engineering defaults for Firebase profile, consent, transcription and account deletion. Remaining domain routes are documented in docs/API.md; runtime parity is pending."
+  },
+  "servers": [{"url": "/api/v1"}],
+  "security": [{"firebaseIdToken": []}],
+  "paths": {
+    "/profile": {
+      "get": {
+        "operationId": "getProfile",
+        "description": "Verify Firebase ID token and pilot access; derive owner internally, never from body/query.",
+        "responses": {
+          "200": {"description": "Authenticated profile", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Profile"}}}},
+          "401": {"$ref": "#/components/responses/Unauthenticated"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/consent": {
+      "get": {
+        "operationId": "getConsent",
+        "responses": {
+          "200": {"description": "Current disclosure and account acknowledgement", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Consent"}}}},
+          "401": {"$ref": "#/components/responses/Unauthenticated"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      },
+      "put": {
+        "operationId": "acknowledgeConsent",
+        "description": "Explicit acknowledgement or voice-choice withdrawal. Stale disclosure conflicts. Same key/body replays; changed body conflicts.",
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ConsentInput"}}}},
+        "responses": {
+          "200": {"description": "Recorded acknowledgement with server timestamp", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Consent"}}}},
+          "401": {"$ref": "#/components/responses/Unauthenticated"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "409": {"$ref": "#/components/responses/Conflict"},
+          "422": {"$ref": "#/components/responses/Invalid"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/transcriptions": {
+      "post": {
+        "operationId": "transcribeAudio",
+        "description": "Requires current voice consent and reserved STT allowance. Validate actual audio <=55 seconds and <=5242880 bytes, never trust a client duration. id-ID only. Return editable transcript without sending it to LLM or creating a draft. Remove temporary audio on success, cancel, error, timeout and crash recovery.",
+        "requestBody": {"required": true, "content": {"multipart/form-data": {"schema": {"type": "object", "additionalProperties": false, "required": ["audio"], "properties": {"audio": {"type": "string", "format": "binary", "description": "Audio encoding allowlist selected and documented during STT integration; no client-provided owner or storage URL."}}}}}},
+        "responses": {
+          "200": {"description": "Editable transcript only", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Transcript"}}}},
+          "401": {"$ref": "#/components/responses/Unauthenticated"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "413": {"$ref": "#/components/responses/TooLarge"},
+          "422": {"$ref": "#/components/responses/Invalid"},
+          "429": {"$ref": "#/components/responses/Allowance"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/account": {
+      "delete": {
+        "operationId": "deleteAccount",
+        "description": "Visible confirmation and Firebase auth_time within 5 minutes required. Atomically tombstone/block account and enqueue one owner purge; replay same operation safely. Receipt means accepted, not completed. Clear local credentials; handle Firebase identity, devices, jobs/cache/outbox and managed backup deletion. Prevent resurrection.",
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "responses": {
+          "202": {"description": "Deletion accepted", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DeletionReceipt"}}}},
+          "401": {"$ref": "#/components/responses/Unauthenticated"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "409": {"$ref": "#/components/responses/Conflict"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {"firebaseIdToken": {"type": "http", "scheme": "bearer", "bearerFormat": "Firebase ID token"}},
+    "parameters": {"IdempotencyKey": {"name": "Idempotency-Key", "in": "header", "required": true, "schema": {"type": "string", "minLength": 1, "maxLength": 128}}},
+    "responses": {
+      "Unauthenticated": {"description": "Invalid/expired/revoked token or recent sign-in required", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "Forbidden": {"description": "Pilot access or required consent missing", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "Conflict": {"description": "Stale disclosure/revision or changed body with same key", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "Invalid": {"description": "Invalid input, duration or audio encoding", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "TooLarge": {"description": "Audio exceeds 5 MiB", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "Allowance": {"description": "Rate or reserved spending allowance exhausted; text/manual remain", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "Unavailable": {"description": "Required service unavailable, no automatic fallback", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}}
+    },
+    "schemas": {
+      "Profile": {"type": "object", "additionalProperties": false, "required": ["timezone", "financial_revision", "onboarding_complete"], "properties": {"timezone": {"type": "string", "minLength": 1}, "financial_revision": {"type": "integer", "minimum": 0}, "onboarding_complete": {"type": "boolean"}}},
+      "ConsentInput": {"type": "object", "additionalProperties": false, "required": ["disclosure_version", "acknowledged", "voice_processing"], "properties": {"disclosure_version": {"type": "string", "minLength": 1}, "acknowledged": {"const": true}, "voice_processing": {"type": "boolean"}}},
+      "Consent": {"type": "object", "additionalProperties": false, "required": ["disclosure_version", "disclosure_url", "acknowledged_at", "voice_processing"], "properties": {"disclosure_version": {"type": "string", "minLength": 1}, "disclosure_url": {"type": "string", "format": "uri"}, "acknowledged_at": {"type": ["string", "null"], "format": "date-time"}, "voice_processing": {"type": "boolean"}}},
+      "Transcript": {"type": "object", "additionalProperties": false, "required": ["text", "language_code", "requires_send"], "properties": {"text": {"type": "string"}, "language_code": {"const": "id-ID"}, "requires_send": {"const": true}}},
+      "DeletionReceipt": {"type": "object", "additionalProperties": false, "required": ["request_id", "status", "accepted_at"], "properties": {"request_id": {"type": "string", "minLength": 1}, "status": {"const": "accepted"}, "accepted_at": {"type": "string", "format": "date-time"}}},
+      "Error": {"type": "object", "additionalProperties": false, "required": ["error"], "properties": {"error": {"type": "object", "additionalProperties": false, "required": ["code", "message", "request_id", "details"], "properties": {"code": {"type": "string", "minLength": 1}, "message": {"type": "string", "minLength": 1}, "request_id": {"type": "string", "minLength": 1}, "details": {"type": "object"}}}}}
+    }
+  }
+}

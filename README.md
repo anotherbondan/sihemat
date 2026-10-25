@@ -37,6 +37,10 @@ Jangan menaruh rahasia atau PDF lengkap berisi identitas partisipan di instruksi
 | [QUALITY](docs/QUALITY.md) | Checks nyata yang perlu dibuat | Sebelum menyatakan selesai |
 | [SOURCES](docs/SOURCES.md) | Asal kebutuhan dan batas klaim | Verifikasi konflik/sumber |
 | [AGENT_WORKFLOW](docs/AGENT_WORKFLOW.md) | Penggunaan Codex yang efisien | Setup/kolaborasi |
+| [UX_SPEC](docs/UX_SPEC.md) | Android screens, states, copy and accessibility | Flutter implementation |
+| [TEAM_WORKFLOW](docs/TEAM_WORKFLOW.md) | Two-developer deadline, board and handoffs | Daily delivery |
+| [RESEARCH_PROTOCOL](docs/RESEARCH_PROTOCOL.md) | Consent, seven-day study and research responsibilities | Before participants |
+| [RUNBOOK](docs/RUNBOOK.md) | Operations, credentials, costs, release and cleanup | Setup/release |
 | [Prompts](prompts/TASK.md) | Format tugas dan handoff | Setiap slice |
 
 ## Infra lokal opsional
@@ -56,10 +60,12 @@ setelah diverifikasi pada M0. Jangan memakai konfigurasi lokal ini di staging.
 `docker compose down` menghentikan container; tidak perlu menghapus volume data.
 
 ## Yang sengaja tidak diasumsikan
-Model GPT/Gemini/DeepSeek utama, kebijakan provider fallback, penyedia STT,
-penyedia autentikasi, framework state Flutter dan hosting final belum disahkan.
-Railway tetap kandidat. Template bekerja dengan fake adapters sampai keputusan
-integrasi nyata ditetapkan. Lihat status detail di DECISIONS.
+User delivery plan confirms Firebase Google sign-in, Railway, OpenRouter
+`google/gemini-2.5-flash-lite` (no automatic model/provider fallback) and Google
+Cloud STT. Android delivery target: 31 October 2026 23:59 WIB. Fake adapters remain
+the development default; credentials, privacy settings, evaluation and release
+evidence are still required. Flutter state choice remains an engineering decision.
+See DECISIONS and TEAM_WORKFLOW; no application completion is implied.
 
 Paket tidak mengubah konfigurasi global Codex, izin sandbox atau akun layanan.
 Tidak ada MCP tambahan yang wajib untuk memulai. Dokumentasi resmi, Git, terminal,

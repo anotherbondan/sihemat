@@ -4,9 +4,18 @@
 `python3 scripts/check_prep.py` (Windows `py -3 ...`): file/link integrity, valid
 JSON structure, reference fixture arithmetic, NLP shape expectations. Tidak
 menjalankan FastAPI/Flutter/Celery, tidak membuktikan correctness production.
+Local workspace with an existing `.env`: `python scripts/check_prep.py --workspace`.
+This mode checks the file is Git-ignored and untracked without reading its contents;
+strict packaging mode still rejects any `.env`. Neither mode is a full secret scanner.
+`python -m unittest discover -s tests -p test_prep_safety.py` exercises that policy.
 `docker compose config --quiet` memvalidasi Compose bila Docker tersedia dan .env
 diisi. Compose belum dieksekusi dalam lingkungan penyusunan paket ini.
-Workflow `.github/workflows/preparation.yml` hanya menjalankan check_prep dan
+`python scripts/check_delivery_contract.py` validates the versioned delivery design
+contract, local references and synthetic example mappings (structural checks only,
+not full OpenAPI/schema validation). With local jsonschema already installed,
+`python scripts/check_delivery_contract.py --validate-schemas` additionally validates
+example schemas/formats; record that separately from dependency-free CI.
+Workflow `.github/workflows/preparation.yml` runs these two preparation checkers and
 bernama jelas. Agent harus menambah job aplikasi setelah scaffold, bukan mengklaim
 CI preparation sebagai passing backend/mobile tests.
 
@@ -42,3 +51,26 @@ menghitung ulang arithmetic oracle untuk mengecek kesalahan penulisan fixture;
 produk tetap perlu dibandingkan dengan expected outcomes melalui public services.
 Hitungan correctness jangan dipindahkan dari checker ke produk tanpa review.
 Tambahkan tests baru untuk behavior nyata, bukan tests yang hanya menyalin kode.
+
+## Android participant release gate — all pending
+
+Backend owns test/DB/deploy evidence; Flutter owns analysis/widgets/signing/device;
+user owns research disclosure/access review. Deadline does not waive a failure.
+
+| Gate | Required evidence |
+| --- | --- |
+| Reproducible baseline | Frozen backend/mobile dependencies, fresh install, lint/format/tests, health/readiness dependency failures |
+| PostgreSQL | Real migrated DB, two-owner isolation across routes/jobs/cache, atomic idempotency/concurrent confirms, stale conflict, edit/delete allocations |
+| Financial services | Exact Decimal boundary/calendar fixtures, no double counting, incomplete-data states, scenario baseline/ledger unchanged |
+| Warning policy | New/earlier breach at same as_of/threshold; same date/deeper/later/clock-only false; incomplete comparison; 08:00 daily; 21:00/08:00 boundaries; 24h per-type concurrency; resolve before deferred dispatch |
+| AI/STT | Synthetic selected-model evaluation, strict schema/semantic checks, no write authority/fallback, parallel budget cap, 55s limit, transcript edit -> Send -> review -> confirm, temporary-audio cleanup on all exits |
+| Lifecycle and outages | Chat delete preserves ledger; account delete and restore cannot resurrect; manual with AI down; warning persistence with push/LLM down; denied/revoked permissions; logout/switch isolation |
+| Android | Flutter analysis/widget tests; signed release build installed and updated on physical Android; release Google login, microphone/FCM/permission lifecycle, large text/TalkBack |
+| Operations | Railway HTTPS plus real backend/device UAT, one Beat, backup restoration and deletion/purge dry run with synthetic data, secret/provider privacy controls, measured cost status |
+| Research | Reviewed consent/provider disclosures, pilot identities, questionnaire/interview retention/contact/withdrawal procedure, completion/deletion owner |
+| Handoff | APK/checksum/certificate fingerprint, backend URL, tested commit, install guide, exact results and limitations; all R01-R16 traced to evidence |
+
+For each evidence item record command or UAT steps, tested commit, environment/
+device/OS, timestamp, expected/actual, pass/fail and artifact location. Never put
+participant payloads/secrets in evidence. Application commands remain targets
+until actual scaffold supplies them. iOS verification is separately pending.

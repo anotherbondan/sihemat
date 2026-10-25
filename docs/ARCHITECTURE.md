@@ -4,7 +4,8 @@
 Flutter Android/iOS -> HTTPS -> FastAPI -> PostgreSQL.
 FastAPI dan Celery Worker mengimpor AI Orchestrator dari paket Python backend yang
 sama; modul ini memanggil OpenRouter. Celery Beat menerbitkan tugas terjadwal ke
-Redis, Celery Worker mengerjakannya. FCM untuk push. Railway masih kandidat.
+Redis, Celery Worker mengerjakannya. FCM untuk push. Railway confirmed by user plan;
+Firebase Authentication Google sign-in provides ID tokens verified by FastAPI.
 Kotak AI Orchestrator pada diagram adalah batas logika, bukan layanan HTTP baru.
 Logo pada diagram tidak menetapkan layanan tambahan seperti Supabase Auth.
 

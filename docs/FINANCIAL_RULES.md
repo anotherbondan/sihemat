@@ -62,15 +62,32 @@ aksi baru yang dikonfirmasi dengan expected revision.
   snapshot yang cukup lengkap. Equality tidak memicu kedua aturan ini (E default).
 - Jika input tidak cukup, tampilkan data-needs-review; jangan simpulkan tidak ada
   risiko. Risk faktual current balance tetap bisa dihitung tanpa forecast lengkap.
-- CASHFLOW_DETERIORATED ada di rancangan, tetapi metric/ambang belum diputuskan
-  (D07). Jangan memakai 'LLM merasa buruk' sebagai trigger. Implementasikan seam
-  disabled sampai aturan deterministik dicatat; track sebagai belum lengkap.
+- CASHFLOW_DETERIORATED (confirmed user plan, D07): a confirmed financial change
+  creates a new 30-day shortfall or moves the first shortfall date earlier.
+  Compare complete before/after forecasts at the SAME reference timestamp,
+  timezone, 30-day horizon, rule version and safe threshold. Shortfall uses the
+  strict `< safe_balance` rule above. If old has no breach and new does, trigger;
+  if both breach, trigger only when new first date < old first date. A deeper
+  balance on the same date, a later first date or elapsed time alone does not
+  trigger. Incomplete old/new data -> needs_review, not a claimed comparison.
+  Threshold-only/preference changes recompute ordinary risk, not deterioration.
+  Persist comparison basis with the event; daily refresh does not manufacture
+  a financial-change event. Resolve deterioration when complete current forecast
+  no longer breaches; further changes update the existing active episode (D11
+  implementation default), not new push episodes for every edit.
 - Warning ditulis backend terlepas dari izin push; choice jenis warning mengatur
   cara interupsi, bukan mematikan perhitungan dasar/akses risiko di dasbor.
 - Stable episode: satu warning aktif per owner+rule; perubahan detail mengupdate
   episode, recovery resolves; breach baru setelah recovery membuat episode baru.
-  Worker retry tidak membuat duplicate. Push cooldown/snooze/quiet hours adalah
-  policy terpisah D07; memilih jam/cooldown bukan kewenangan LLM.
+  Worker retry tidak membuat duplicate. D07: recompute after relevant confirmed
+  changes and daily at 08:00 WIB (Asia/Jakarta), using shared backend services.
+  Persist warning immediately even during quiet hours. Push only new/reopened
+  episodes, at most once per owner+warning type per rolling 24 hours across
+  devices. Defer during [21:00, 08:00) WIB, then recheck current episode, revision,
+  preference, permission and cooldown. Recovery before dispatch cancels pending
+  delivery. A delayed push does not create a new episode; no default snooze.
+  Claim outbox attempts atomically; uncertain provider acknowledgement must not
+  cause concurrent/retry sends to bypass the limit. OS delivery is not guaranteed.
 - Push outbox hanya jika enabled, device known-permitted, eligible episode dan
   policy terkonfigurasi. Unknown/denied/revoked tidak eligible. Selalu recheck
   eligibility sebelum dispatch; stale permission tidak bisa diketahui server

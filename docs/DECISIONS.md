@@ -8,19 +8,21 @@ Current user instructions dapat memperbarui keputusan; catat asal dan dampaknya.
 | ID | Status | Keputusan/batas |
 | --- | --- | --- |
 | D01 | CONFIRMED | Flutter Android+iOS, FastAPI, PostgreSQL, Redis, Celery Beat/Worker, OpenRouter, FCM; orchestrator shared Python module (diskusi), bukan service baru |
-| D02 | OPEN | Mekanisme autentikasi dan identitas; M1 memilih standar dengan ownership tests, tidak memakai identitas palsu pada peserta |
-| D03 | OPEN | Exact main/fallback LLM model IDs, provider allowlist dan policy; fake untuk sekarang |
-| D04 | OPEN | Penyedia STT dan penanganan audio oleh provider/OS; aplikasi tidak menyimpan audio permanen |
-| D05 | OPEN | Hosting final; Railway kandidat; tidak membuat akun atau membayar layanan sebagai bagian prep |
+| D02 | CONFIRMED | Google sign-in via Firebase Authentication; FastAPI verifies Firebase ID token and derives owner from verified UID; pilot identity access configured before release |
+| D03 | CONFIRMED | OpenRouter model `google/gemini-2.5-flash-lite`, subject to synthetic evaluation; US$5 total credit limit; automatic model/provider fallback disabled. Exact upstream allowlist/privacy settings still require integration evidence |
+| D04 | CONFIRMED | Google Cloud STT Indonesian (id-ID); US$1 combined development/pilot allowance; visible 55-second recording limit; no permanent application audio. API version/region/retention settings verified before live |
+| D05 | CONFIRMED | Railway; target US$5/month, ceiling US$10/month across required services. Included usage credit is not unlimited usage. Credentials/billing provisioning owned by user |
 | D06 | DEFAULT | Aggregate IDR per akun, Decimal/NUMERIC, API strings, Asia/Jakarta baseline, strict threshold '<', horizon calendar; rincian FINANCIAL_RULES |
-| D07 | OPEN | Definisi numerik cashflow deterioration, jadwal pemeriksaan, cooldown/snooze/quiet hours; tetap buat current/forecast warnings dan in-app fallback |
+| D07 | CONFIRMED | Confirmed financial change creates new 30-day shortfall or earlier first breach, comparing complete old/new forecasts at identical as_of and threshold. Recompute on relevant confirmed changes and daily 08:00 WIB; persist immediately; push new/reopened episodes only, at most once/type/24h; quiet 21:00-08:00 WIB and recheck before delivery. No snooze UI in initial pilot |
 | D08 | DEFAULT | Modular monolith, direct provider adapters, uv/Python + pytest/Ruff, satu Flutter state approach sesudah inspeksi; dependency versions dipilih/locked M0 |
-| D09 | OPEN | PIC teknis final, research_completed_at, research dataset retention, provider retention/privacy review, backup purge implementation |
+| D09 | CONFIRMED / OPEN | Research owner: user, supported by backend developer; no raw app-data research exports; operational purge <=30 days after declared study completion. Exact completion date, separate questionnaire/interview retention, provider privacy review and purge implementation remain OPEN |
 | D10 | CONFIRMED | Batas rencana Rp1000000 untuk development+testing total; bukan realisasi, bukan tarif bulanan |
 | D11 | DEFAULT | Nonpersistent what-if snapshot, revision/idempotency, outbox untuk warning delivery; policy runtime dipastikan sebelum M4/M5 |
 | D12 | OPEN | Widget home-screen, multi-wallet, offline queue dan brand; widget opsional, lainnya bukan MVP yang disahkan |
 | D13 | DEFAULT | PostgreSQL 17 dan Redis 7.4 official image tags hanya infra lokal; patch/digest dikunci M0 sebelum digunakan sungguhan |
 | D14 | DEFAULT | Baseline actual setelah opening_at, partial occurrence allocations; legacy import belum ada, penanganan ambiguity meminta klarifikasi |
+| D15 | CONFIRMED | Full documented MVP signed Android APK + working backend by 31 Oct 2026 23:59 WIB; one full-time backend + one full-time Flutter developer; seven-day study follows accepted delivery; iOS verification separate; failed checks remain incomplete |
+| D16 | DEFAULT | Material 3, Bahasa Indonesia, Beranda/Transaksi/Asisten/Proyeksi; warnings dashboard/list, settings via profile. UX tokens and API extensions are implementation defaults, not findings from the research report |
 
 ## Konflik/ketidaklengkapan yang ditemukan
 - Diagram menampilkan orchestrator sebagai kotak terpisah; diskusi menegaskan modul
@@ -31,10 +33,16 @@ Current user instructions dapat memperbarui keputusan; catat asal dan dampaknya.
   menyebutnya. Tetap masukkan R09; jangan ubah simulasi menjadi transaksi nyata.
 - Footer UAT memiliki label RQ2; pengalaman evaluasi pada rumusan utama adalah RQ3.
   Ini isu konsistensi laporan, bukan alasan mengganti behavior produk.
-- Jadwal/angka cooldown, auth, exact models dan STT belum tersedia. Skeleton/fake
-  tetap dapat dibuat tanpa mengisi klaim palsu atau memaksa push permission.
+- User delivery plan resolves auth/model/STT/hosting and warning timing; integration
+  credentials, evaluated routing/privacy and measured costs are still not evidence.
 
 ## Rekam perubahan
 Tambahkan: tanggal, ID, status baru, alasan, sumber keputusan, affected requirements,
 migration/data impact dan checks. Jangan menimpa catatan confirmed dengan asumsi
 agent. Label research hypothesis berbeda dari observed interview finding.
+
+2026-10-25: user-supplied Android pilot/two-developer delivery plan confirms
+D02/D03/D04/D05/D07/D09/D15. Affects R01/R04/R05/R11-R16. No data migration or
+live service activated by this documentation change. D09 external research material
+retention remains open. D16 and contract extensions are engineering defaults.
+Verification: preparation checks only; application release checks pending.

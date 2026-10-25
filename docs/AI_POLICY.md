@@ -30,15 +30,16 @@ estimate basis. Isi chat hanya di storage chat yang terkontrol, bukan log teknis
 Perubahan model/prompts dicatat sebelum evaluasi; hasil evaluasi tidak boleh
 menggunakan model yang berubah diam-diam.
 
-## Model utama/fallback masih OPEN (D03)
-Kandidat GPT/Gemini/DeepSeek lewat OpenRouter tidak berarti semuanya otomatis
-boleh menerima data. Selama development gunakan fake. Sebelum live:
+## Model and routing (D03, confirmed user delivery plan)
+Use `google/gemini-2.5-flash-lite` through OpenRouter, with US$5 total credit limit,
+subject to synthetic evaluation. Automatic model AND provider fallback disabled.
+No alternate model on exhaustion/failure/missing key. Development/tests use fake.
+Before live:
 1. Evaluasi fixtures Indonesia, output validity, correction needs, latency, biaya.
-2. Pilih exact model IDs dan provider routing yang memenuhi kebijakan data.
-3. Tetapkan allowlist dan policy yang diuji. Candidate default: paling banyak satu
-   retry transient/timeout/429/5xx, lalu satu fallback allowlisted dalam budget;
-   policy ini belum disahkan. Jangan fallback untuk input invalid/401/403/config
-   error. Invalid schema -> clarification/manual; jangan memperluas paparan data.
+2. Pin the selected model, exact upstream provider allowlist and privacy settings.
+3. Test fail-closed routing with automatic provider/model fallback off. Retries
+   require fresh budget reservation and bounded policy; do not retry invalid input,
+   401/403/config errors blindly. Invalid schema -> clarification/manual.
 4. Periksa apakah OpenRouter sendiri bisa merutekan ke provider berbeda; konfigurasi
    sesuai allowlist. Jangan mengasumsikan endpoint yang sama berarti retensi sama.
 5. Configure timeout, max tokens, per-user/request limits dan total budget guard.
@@ -46,12 +47,18 @@ boleh menerima data. Selama development gunakan fake. Sebelum live:
 
 Batas Rp1000000 mencakup seluruh development/testing, bukan hanya token dan bukan
 anggaran bulanan. Catat biaya hosting/database/backup/STT/LLM terpisah. Provider
-pricing/currency belum diverifikasi. Guard perlu reservation agar request paralel
+pricing/currency must be recorded at integration. Guard perlu reservation agar request paralel
 + retries tidak melampaui plafon; nilai null pada budget berarti live disabled,
 bukan unlimited. Demo manual/fake tetap berjalan tanpa pengeluaran layanan.
 
 ## Suara
-STT provider belum dipilih. Record -> stop -> transcript editable -> Send -> LLM.
+Google Cloud STT, Indonesian id-ID, US$1 combined development/pilot allowance.
+Visible recording timer stops at 55 seconds. Record -> stop -> transcript editable
+-> explicit Send -> LLM -> draft review -> confirm. Transcription is separate
+from assistant submission and cannot commit anything. Server validates actual audio
+duration/size/format; client timer alone is not a billing guard. Exhaustion leaves
+text/manual entry. API version/region/rate/billing granularity and project data
+logging settings must be recorded and verified before live activation.
 Microphone denied -> text/manual. Hapus temporary audio pada success, cancellation,
 error dan timeout; periksa crash recovery. Periksa provider retention/OS STT remote
 processing sebelum peserta; tidak menjanjikan 'on-device' tanpa bukti.

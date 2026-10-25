@@ -1,5 +1,20 @@
 # Urutan implementasi - satu slice per tugas
 
+## Delivery overlay — user plan 2026-10-25
+
+Full documented MVP target: **31 Oct 2026 23:59 WIB**, signed Android APK plus
+working Railway backend. Two full-time developers, daily 17:00–18:00 WIB integration;
+calendar/ownership/checkpoints in [TEAM_WORKFLOW](TEAM_WORKFLOW.md). Seven-day study
+follows accepted delivery; iOS checks separate. This overlay changes sequencing,
+not acceptance: 26 Oct M0/M1 baseline; 27 Oct M2; 28 Oct M4 and warning predicates;
+29 Oct M3/M6 AI/voice; 30 Oct M5/M7 lifecycle/UAT; 31 Oct fixes/release evidence.
+Each remains a reviewable slice. Failed gates are incomplete work at the deadline.
+
+Completed preparation slice: UX/team/research/runbook guides and design contract
+extensions. No M0-M7 application slice completed by creating these documents.
+Next implementation: refresh M0a audit (Git and uv now available), then M0b-M0e
+with the acceptance below; add Firebase M1 only after baseline health is real.
+
 Implementasi semua milestone di bawah BELUM dimulai. Audit setup awal M0 telah
 dilakukan pada 2026-10-17; lihat [SETUP_AUDIT](SETUP_AUDIT.md). Persiapan dokumen
 selesai bukan bukti fitur selesai. Setiap slice: baca konteks relevan -> acceptance -> implementasi
@@ -36,14 +51,16 @@ rahasia dengan workspace yang memiliki `.env`/`.venv`; jangan sekadar menghapus
 perlindungan secrets. Database migration/schema domain dimulai pada slice yang
 membutuhkannya; jangan membuat ledger atau auth sementara pada health baseline.
 
-Lingkungan audit: Python/Flutter/Compose tersedia; uv belum ada, folder belum Git,
+Historical 17 Oct audit: Python/Flutter/Compose tersedia; uv belum ada, folder belum Git,
 Docker Engine tidak terhubung, Android licenses belum lengkap. Tinjau lisensi
 sebelum menerima; Visual Studio Windows desktop bukan prasyarat target Android/iOS.
 Versi final dependencies dan kompatibilitas Java/Gradle dibuktikan selama M0,
 bukan dianggap lulus dari output doctor.
+Refresh 25 Oct: Git and uv paths now available; see STATUS for actual evidence.
 
 ## M1 - identity dan ownership sebelum data pribadi
-Pilih auth mekanisme D02 dengan alasan, profil owner, migration, login/logout
+Implement Firebase Google sign-in D02, verified ID-token ownership, profil owner,
+migration, login/logout
 storage, permission boundaries, fake identity hanya pada fixtures/tests.
 Done: authenticated owner filter untuk contoh resource, invalid/expired token
 failure, A tidak bisa akses B, tidak ada bypass pada participant environment.
@@ -58,7 +75,7 @@ indicator boleh dibuat, worker/push belum dibutuhkan.
 ## M3 - NLP draft dan assistant history
 Schema -> fake LLM -> draft UI -> correction -> confirmation. Read-only dashboard
 insight via backend; history owner-only and deletion. Real provider behind flag,
-model tetap belum dipilih jika belum disahkan. Confirmation tidak tertanam di chat
+selected model/config per D03; no automatic fallback. Confirmation tidak tertanam di chat
 parser. Done: ambiguous/multiple inputs, stale/duplicate drafts, prompt injection,
 provider outage manual fallback, history deletion preserving confirmed ledger.
 
@@ -71,13 +88,13 @@ Done: golden fixtures + recurrence month-end/leap-day + double-count prevention
 ## M5 - deterministic warnings dan notification lifecycle
 Persist current/forecast warnings + retry-safe episodes/outbox; shared service
 called on relevant writes/refresh and worker; one Beat schedule. Fake FCM dahulu.
-D07 policy/jadwal/cooldown dan deterioration dicatat sebelum diaktifkan; list
+D07 policy/jadwal/cooldown dan deterioration sudah dikonfirmasi; implement/test them; list
 fitur OPEN sebagai outstanding, jangan menyatakan seluruh R12 selesai.
 Done: denied initially, revoked later, LLM/FCM outage, duplicate/stale tasks,
 preferences changed while queued, in-app risk always accessible, generic payload.
 
 ## M6 - voice dan external adapter readiness
-STT provider/privacy choice, transcript preview+explicit Send, temp audio cleanup;
+Google Cloud STT D04/privacy verification, transcript preview+explicit Send, temp audio cleanup;
 LLM candidate eval using synthetic cases; final model/routing policies + cost
 reservation guard; opt-in real FCM with platform setup. Provider retention tidak
 boleh dianggap sama dengan retention aplikasi. Pin configs used for evaluation.

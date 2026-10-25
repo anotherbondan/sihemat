@@ -1,17 +1,20 @@
 # Data, akses dan operasi
 
 ## Identitas dan authorization
-Mekanisme autentikasi final masih D02. API domain menerima current_user dari
-verifikasi kredensial backend, bukan body/query/header user_id arbitrer. Pada M1
-pilih satu mekanisme standar dan documented; password jika dipakai harus di-hash
-oleh library yang sesuai, credential tokens tidak berada di log/storage biasa.
+Google sign-in uses Firebase Authentication (D02). API domain accepts a Firebase
+ID token via Authorization: Bearer; FastAPI verifies signature, issuer, audience,
+expiry and revoked/disabled identity handling with the configured Firebase project.
+Derive current_user/owner from verified UID, never body/query/header user_id.
+Do not accept Google access tokens, custom Firebase tokens or an unverified JWT
+decode as equivalent ID-token verification. Credential tokens never enter logs.
 Fake identity hanya pada test/development yang fail-closed di deployment peserta.
 
 Seluruh transaksi, draft, asumsi, snapshots, chat, warnings, device tokens, jobs,
 exports dan cache entries di-scope owner. Uji A tidak bisa akses ID milik B pada
 read/update/delete/confirm, termasuk job results. UUID acak bukan authorization.
 Tidak ada public admin endpoint/raw database browser pada deployment peserta.
-PIC backend operasional belum disahkan; data penelitian terpisah/pseudonimisasi.
+Backend developer owns operations; user owns research, supported by backend.
+No raw application-data research exports. Questionnaires/interviews remain separate.
 
 ## Rahasia dan jaringan
 DB/Redis/OpenRouter/FCM credentials hanya backend/server environment. `.env`

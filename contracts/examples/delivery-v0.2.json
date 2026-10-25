@@ -1,0 +1,16 @@
+{
+  "contract_version": "0.2.0",
+  "synthetic": true,
+  "cases": [
+    {"operation_id": "getProfile", "status": "200", "response": {"timezone": "Asia/Jakarta", "financial_revision": 0, "onboarding_complete": false}},
+    {"operation_id": "getProfile", "status": "401", "response": {"error": {"code": "UNAUTHENTICATED", "message": "Silakan masuk kembali.", "request_id": "synthetic-auth", "details": {}}}},
+    {"operation_id": "getConsent", "status": "200", "response": {"disclosure_version": "pilot-v1", "disclosure_url": "https://example.invalid/disclosures/pilot-v1", "acknowledged_at": null, "voice_processing": false}},
+    {"operation_id": "getConsent", "status": "503", "response": {"error": {"code": "SERVICE_UNAVAILABLE", "message": "Layanan sementara tidak tersedia.", "request_id": "synthetic-consent-read", "details": {}}}},
+    {"operation_id": "acknowledgeConsent", "status": "200", "request": {"disclosure_version": "pilot-v1", "acknowledged": true, "voice_processing": true}, "response": {"disclosure_version": "pilot-v1", "disclosure_url": "https://example.invalid/disclosures/pilot-v1", "acknowledged_at": "2026-10-26T09:00:00+07:00", "voice_processing": true}},
+    {"operation_id": "acknowledgeConsent", "status": "409", "request": {"disclosure_version": "old-version", "acknowledged": true, "voice_processing": false}, "response": {"error": {"code": "DISCLOSURE_STALE", "message": "Periksa pemberitahuan terbaru.", "request_id": "synthetic-consent", "details": {}}}},
+    {"operation_id": "transcribeAudio", "status": "200", "response": {"text": "Dapat freelance lima ratus ribu hari ini", "language_code": "id-ID", "requires_send": true}},
+    {"operation_id": "transcribeAudio", "status": "429", "response": {"error": {"code": "STT_ALLOWANCE_EXHAUSTED", "message": "Suara sementara tidak tersedia. Gunakan teks atau input manual.", "request_id": "synthetic-stt", "details": {}}}},
+    {"operation_id": "deleteAccount", "status": "202", "response": {"request_id": "synthetic-delete", "status": "accepted", "accepted_at": "2026-10-26T09:00:00+07:00"}},
+    {"operation_id": "deleteAccount", "status": "401", "response": {"error": {"code": "RECENT_AUTH_REQUIRED", "message": "Masuk kembali sebelum menghapus akun.", "request_id": "synthetic-delete-auth", "details": {}}}}
+  ]
+}

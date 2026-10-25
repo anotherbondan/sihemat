@@ -16,7 +16,7 @@ DECISIONS. Semua baris adalah target, belum menyatakan sudah diimplementasikan.
 | R09 | Simulasi | Pembelian 500000 dan pengurangan bulanan 200000 mengubah skenario saja; ledger/baseline identik sebelum/sesudah | M4 |
 | R10 | Batas aman | Pengguna menetapkan/mengonfirmasi; AI hanya menyarankan; threshold bukan standar universal | M2/M4 |
 | R11 | Current/forecast warning | Saldo atau proyeksi 30 hari di bawah batas memicu warning backend; tetap ada saat LLM/push gagal | M5 |
-| R12 | Perubahan arus kas | Usulan penyesuaian estimasi perlu confirm; trigger memburuk perlu definisi numerik D07, tidak diaktifkan dengan ambang karangan | M4/M5 |
+| R12 | Perubahan arus kas | Usulan estimasi perlu confirm; confirmed change creates new 30-day shortfall or earlier first date at identical as_of/threshold; complete before/after forecasts per D07 | M4/M5 |
 | R13 | Push opsional | Denied saat onboarding dan revoked setelahnya tidak memblokir fitur; refresh izin saat resume; warning in-app tetap ada | M5 |
 | R14 | Riwayat backend | Owner-only; konteks relevan; chat lama tidak menimpa data baru; hapus chat tidak menghapus ledger | M3 |
 | R15 | Data/retensi | Tanpa kredensial bank/audio permanen; penghapusan operasional <=30 hari setelah riset dinyatakan selesai mencakup backup tim | M6/M7 |

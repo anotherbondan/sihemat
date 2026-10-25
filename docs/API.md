@@ -1,4 +1,4 @@
-# Kontrak API draft v0.1
+# Kontrak API draft v0.2
 
 Ini kontrak desain, belum endpoint terimplementasi/OpenAPI hasil runtime. M1-M6
 menghasilkan DTO typed dan OpenAPI aktual dari FastAPI, lalu menyelaraskan klien.
@@ -44,9 +44,42 @@ expected_revision menghindari apply usulan berdasarkan state yang kedaluwarsa.
 | GET/POST /conversations/{id}/messages | Owner-only, bounded context, server action classification, message pagination |
 | DELETE /conversations/{id} | Remove chat/pending sources; do not delete confirmed ledger |
 
-Auth route family/provider endpoint, transcript route/on-device boundary and account
-purge operations are chosen in M1/M6; their absence from this draft is not permission
-to skip auth, voice or retention. Record selected routes in runtime OpenAPI.
+## Delivery extensions (design, not runtime)
+
+Versioned [OpenAPI extension contract](../contracts/openapi-v0.2.json) and
+[synthetic examples](../contracts/examples/delivery-v0.2.json) cover this handoff.
+This is a partial design contract; domain endpoints above must gain typed runtime
+schemas/examples before each feature starts. Backend owns changes; Flutter reviews
+and uses identical DTOs for fixed mocks and HTTP repositories.
+
+| Method/path (under /api/v1) | Contract |
+| --- | --- |
+| GET /profile | Firebase ID token in Authorization Bearer, owner from verified UID; auth smoke, not token exchange |
+| GET /consent | Current disclosure version/link, acknowledgement and voice choice |
+| PUT /consent | Explicit version acknowledgement/voice_processing choice, key, server timestamp; stale -> 409 |
+| POST /transcriptions | Authenticated multipart audio <=55s and <=5 MiB (size default); id-ID; editable transcript only |
+| DELETE /account | Recent Firebase authentication (default <=5 minutes), key; accepted deletion receipt, not completed claim |
+
+Google/Firebase SDK sign-in produces the ID token; backend verifies issuer,
+audience, signature, expiry and revoked/disabled identity. Non-pilot identities are
+denied. Logout unbinds device, clears local state and signs out Firebase. Token
+refresh/failure must not leak credentials. No application password endpoint.
+
+Consent is a visible action; voice requires current acknowledgement and explicit
+voice-processing choice, separately from OS microphone permission. PUT can withdraw
+voice choice. Writes replay same key+body and conflict for changed body. STT reserves
+budget before dispatch, validates actual duration/encoding rather than claimed
+client metadata, cleans temp audio on every exit/crash recovery, never auto-sends
+or creates an AI draft. 403 absent consent; 413 oversized audio; 422 invalid
+duration/format; 429 allowance/rate; 503 provider/config unavailable.
+
+Account deletion immediately tombstones owner, blocks domain work, revokes sessions/
+handles Firebase identity and queues owner purge of DB/devices/cache/jobs/outbox/
+managed backups. In-flight jobs and later sign-in cannot recreate deleted state.
+No duplicate purge on retry; minimal receipt/deletion evidence follows SECURITY.
+Recent-auth failure returns 401 requiring fresh Firebase sign-in. Acceptance is
+not completed erasure; operator records completion/provider limitations in M7.
+
 Assistant chat must route write intentions to proposal/confirm flows. It may call
 read-only deterministic services for dashboard/projection/simulation; no arbitrary
 SQL or writable LLM tools. Quote scenario amounts only after server validation.

@@ -2,9 +2,11 @@
 """Kit integrity and synthetic reference arithmetic; NOT application tests."""
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+import argparse
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +22,9 @@ REQUIRED = [
     'tests/fixtures/financial_cases.json', 'tests/fixtures/nlp_cases.json',
     'compose.yaml', '.env.example', '.gitignore', '.editorconfig',
     '.github/workflows/preparation.yml', 'scripts/check_prep.py',
+    'docs/UX_SPEC.md', 'docs/TEAM_WORKFLOW.md', 'docs/RESEARCH_PROTOCOL.md',
+    'docs/RUNBOOK.md', 'contracts/openapi-v0.2.json',
+    'contracts/examples/delivery-v0.2.json', 'scripts/check_delivery_contract.py',
 ]
 
 
@@ -40,7 +45,24 @@ def timestamp(value):
     return result
 
 
-def check_files():
+def check_private_env(root, workspace=False):
+    """Allow a local .env only explicitly, ignored AND absent from Git's index."""
+    if not (root / '.env').exists():
+        return
+    require(workspace, 'Private .env must not be bundled (use --workspace for local checks)')
+    ignored = subprocess.run(
+        ['git', 'check-ignore', '--quiet', '--no-index', '.env'], cwd=root,
+        capture_output=True, check=False,
+    )
+    indexed = subprocess.run(
+        ['git', 'ls-files', '--error-unmatch', '--', '.env'], cwd=root,
+        capture_output=True, check=False,
+    )
+    require(ignored.returncode == 0 and indexed.returncode == 1,
+            'Workspace .env must be Git-ignored and untracked; contents were not read')
+
+
+def check_files(workspace=False):
     for rel in REQUIRED:
         require((ROOT / rel).is_file(), f'Missing file: {rel}')
     for path in ROOT.rglob('*.md'):
@@ -61,7 +83,7 @@ def check_files():
         require(f'{key}=\n' in env, f'{key} must be empty placeholder')
     for key in ('LLM_ADAPTER', 'STT_ADAPTER', 'PUSH_ADAPTER'):
         require(f'{key}=fake' in env, f'{key} must default to fake')
-    require(not (ROOT / '.env').exists(), 'Private .env must not be bundled')
+    check_private_env(ROOT, workspace)
     for path in ROOT.rglob('*.json'):
         json.loads(path.read_text(encoding='utf-8'))
     print(f'PASS: {len(REQUIRED)} paths; local links; instruction budget; fake defaults; JSON parse')
@@ -140,8 +162,12 @@ def check_nlp_shapes():
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--workspace', action='store_true',
+                        help='Permit an ignored, untracked local .env; not for kit packaging')
+    args = parser.parse_args()
     try:
-        check_files()
+        check_files(args.workspace)
         check_financial_references()
         check_nlp_shapes()
     except (ValueError, KeyError, OSError) as exc:
