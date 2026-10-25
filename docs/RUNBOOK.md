@@ -9,11 +9,17 @@ filled and executed when application code exists. Never run an invented command.
 
 From repository root: `python scripts/check_prep.py` checks preparation only.
 For a local ignored/untracked `.env`, use `python scripts/check_prep.py --workspace`;
-packaging/CI use strict default mode. No existing private `.env` was read or changed.
+packaging/CI use strict default mode. M0 updates only local image pins/DB host port;
+credential values remain private and unchanged.
 [SETUP_AUDIT](SETUP_AUDIT.md) is historical; refresh toolchain/engine/device status
 during M0. Backend/Flutter install/test commands are targets in [QUALITY](QUALITY.md).
 Keep locked dependencies, exact runtime versions and fresh-install steps when added.
-No service URL, migration runner, APK or signing configuration exists at this slice.
+Local API launch from backend:
+`uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000`.
+GET http://127.0.0.1:8000/api/v1/health/ready checks DB/Redis. Health-only baseline;
+no deployed URL, migration runner, production authentication or release signing.
+Fresh-install commands: [backend](../backend/README.md), [mobile](../mobile/README.md).
+Keep local HTTP/debug builds separate from participant deployment.
 
 ## Credentials inventory (values never in this document)
 

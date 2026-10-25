@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -65,7 +66,8 @@ def check_private_env(root, workspace=False):
 def check_files(workspace=False):
     for rel in REQUIRED:
         require((ROOT / rel).is_file(), f'Missing file: {rel}')
-    for path in ROOT.rglob('*.md'):
+    paths = list(source_files())
+    for path in (p for p in paths if p.suffix == '.md'):
         text = path.read_text(encoding='utf-8')
         for target in re.findall(r'\[[^\]\n]+\]\(([^)]+)\)', text):
             if re.match(r'^[a-zA-Z][a-zA-Z0-9+.-]*:', target) or target.startswith('#'):
@@ -74,7 +76,7 @@ def check_files(workspace=False):
             resolved = (path.parent / target).resolve()
             require(resolved.is_relative_to(ROOT), f'Link outside kit: {target}')
             require(resolved.exists(), f'Broken link: {path}: {target}')
-    instructions = list(ROOT.rglob('AGENTS.md'))
+    instructions = [p for p in paths if p.name == 'AGENTS.md']
     require(sum(p.stat().st_size for p in instructions) < 32768, 'Instructions exceed 32 KiB')
     require(all(p.stat().st_size <= 8192 for p in instructions), 'Instruction file exceeds 8 KiB')
     env = (ROOT / '.env.example').read_text()
@@ -84,9 +86,28 @@ def check_files(workspace=False):
     for key in ('LLM_ADAPTER', 'STT_ADAPTER', 'PUSH_ADAPTER'):
         require(f'{key}=fake' in env, f'{key} must default to fake')
     check_private_env(ROOT, workspace)
-    for path in ROOT.rglob('*.json'):
+    for path in (p for p in paths if p.suffix == '.json'):
         json.loads(path.read_text(encoding='utf-8'))
     print(f'PASS: {len(REQUIRED)} paths; local links; instruction budget; fake defaults; JSON parse')
+
+
+def source_files(root=None):
+    """Skip known generated/cache/private trees; keep all source/contract checks."""
+    root = ROOT if root is None else root
+    excluded = {
+        '.git', '.venv', '__pycache__', '.pytest_cache', '.ruff_cache', '.dart_tool',
+        '.gradle', '.idea', 'build', 'Pods', '.symlinks', 'backups', 'logs', 'tmp',
+    }
+    for directory, children, filenames in os.walk(root, followlinks=False):
+        base = Path(directory)
+        children[:] = [name for name in children if name not in excluded
+                       and not (base / name).is_symlink()
+                       and not (base / name).is_junction()
+                       and (base / name).relative_to(root).as_posix() != 'data/private']
+        for name in filenames:
+            path = base / name
+            if not path.is_symlink():
+                yield path
 
 
 def check_financial_references():
@@ -173,7 +194,7 @@ def main():
     except (ValueError, KeyError, OSError) as exc:
         print(f'FAIL: {exc}', file=sys.stderr)
         return 1
-    print('PASS: preparation integrity only; application/runtime checks remain pending.')
+    print('PASS: preparation integrity only; application/runtime checks are separate.')
     return 0
 
 

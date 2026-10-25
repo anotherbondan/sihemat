@@ -22,7 +22,18 @@ Logo pada diagram tidak menetapkan layanan tambahan seperti Supabase Auth.
 | PostgreSQL | Ledger, drafts, assumptions, warnings, chats, ownership, outbox | Menyimpan audio aplikasi permanen |
 | Redis | Queue/cache sementara, invalidation by owner+revision | Satu-satunya sumber warning atau data finansial |
 
-## Struktur target (belum dibuat)
+## Current baseline and remaining target
+
+M0: `backend/app` contains settings, health service, app factory and fake provider
+interfaces; Flutter `features/health` has HTTP/mock repositories and status/retry UI.
+Synchronous Psycopg/Redis probes execute in FastAPI's sync route thread pool with
+short timeouts and connection cleanup. No network clients or schema writes on
+module import, no domain schema/auth/worker yet. Stateless probes do not need a
+startup connection pool. PostgreSQL migrations start with M1's first domain table.
+Flutter uses constructor injection, StatefulWidget/FutureBuilder and Material 3;
+no state/router package needed for this single-screen slice.
+
+Remaining target (create only when needed):
 `backend/app/api`, `core`, `domain`, `services`, `repositories`, `schemas`,
 `integrations/llm`, `integrations/stt`, `integrations/push`, `workers`;
 `backend/tests`; `mobile/lib/features/{auth,onboarding,transactions,dashboard,

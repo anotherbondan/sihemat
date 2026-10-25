@@ -2,7 +2,9 @@
 
 Paket ini menerjemahkan laporan kajian dan diagram 17 Oktober 2026 menjadi
 konteks kerja agent yang ringkas, dapat ditelusuri, dan siap ditempatkan di repo.
-Belum ada kode aplikasi, autentikasi aktif, atau integrasi layanan eksternal.
+M0 now supplies a health-only FastAPI backend and Flutter connection screen with
+locked dependencies and real checks. Authentication, financial features, live
+providers and participant release are not implemented yet.
 
 ## Mulai dalam tiga langkah
 1. Ekstrak ZIP. Untuk repo baru, gunakan isi folder ini sebagai root proyek.
@@ -13,7 +15,8 @@ Belum ada kode aplikasi, autentikasi aktif, atau integrasi layanan eksternal.
 2. Jalankan `python3 scripts/check_prep.py` (Windows: `py -3 scripts/check_prep.py`).
    Ini hanya memeriksa integritas paket, tautan lokal dan aritmetika fixture.
 3. Buka Codex dari root repo dan gunakan [prompt awal](prompts/START.md).
-   Minta M0 saja terlebih dahulu; sesudah berhasil, lanjutkan M1 dan seterusnya.
+   M0 setup/run instructions: [backend](backend/README.md), [mobile](mobile/README.md).
+   Consult STATUS for actual evidence before moving to M1.
 
 Gunakan nama tepat `AGENTS.md`. Panduan root berlaku umum, sedangkan
 [backend](backend/AGENTS.md) dan [mobile](mobile/AGENTS.md) berisi aturan setempat.

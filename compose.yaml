@@ -1,13 +1,13 @@
 # Local infra only. API/worker/mobile services are added after M0 scaffold.
 services:
   db:
-    image: ${POSTGRES_IMAGE:-postgres:17}
+    image: ${POSTGRES_IMAGE:-postgres:17@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3}
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-hebat_dev}
       POSTGRES_USER: ${POSTGRES_USER:-hebat_dev}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in local .env}
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
     volumes:
       - hebat_pg:/var/lib/postgresql/data
     healthcheck:
@@ -16,7 +16,7 @@ services:
       timeout: 3s
       retries: 10
   redis:
-    image: ${REDIS_IMAGE:-redis:7.4}
+    image: ${REDIS_IMAGE:-redis:7.4@sha256:4fa24486b8bcca8eec45ee0eb166edc674795e53a2b53d1a9ef263eecebaac85}
     ports:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     command: ["redis-server", "--save", "", "--appendonly", "no"]

@@ -1,0 +1,11 @@
+{
+  "contract_version": "0.1.0",
+  "synthetic": true,
+  "live": {"status": "alive"},
+  "readiness": [
+    {"status": 200, "body": {"status": "ready", "dependencies": {"postgres": "up", "redis": "up"}}},
+    {"status": 503, "body": {"status": "not_ready", "dependencies": {"postgres": "down", "redis": "up"}}},
+    {"status": 503, "body": {"status": "not_ready", "dependencies": {"postgres": "up", "redis": "down"}}},
+    {"status": 503, "body": {"status": "not_ready", "dependencies": {"postgres": "down", "redis": "down"}}}
+  ]
+}

@@ -3,38 +3,33 @@
 Updated: 2026-10-25
 
 ## Current
-- Delivery preparation: UX_SPEC, TEAM_WORKFLOW, RESEARCH_PROTOCOL, RUNBOOK added;
-  user decisions and partial versioned API handoff recorded. No application slice
-  is completed by these documents.
-- Target full MVP signed Android APK + Railway backend: 31 Oct 2026 23:59 WIB;
-  seven-day study after accepted delivery; iOS verification separate.
-- Paket persiapan disusun dari PDF/diagram terbaru; sumber dan keputusan tercatat.
-- Backend/mobile contain only scoped instructions, no application source yet.
-- Tidak ada FastAPI/Flutter/Celery application, migrations, auth atau live provider.
-- Audit setup awal M0 sudah dilakukan; implementasi M0 belum dimulai.
-  M1-M7 belum dimulai. Semua requirement adalah target.
-- Prep checker/fixture reference bisa dijalankan; itu bukan application tests.
+- M0 backend health API, validated settings and fake provider interfaces implemented;
+  uv.lock and Python pin supplied. Real PostgreSQL/Redis probes; no domain data.
+- Flutter Android/iOS scaffolds, Indonesian health screen, interchangeable mock/HTTP
+  repositories and locked packages implemented. Android debug build and real
+  emulator-to-backend integration pass. M0 local Android baseline verified.
+- Local PostgreSQL 17.11 (127.0.0.1:15432) and Redis 7.4.11 (127.0.0.1:6379)
+  healthy, image digests pinned; volumes preserved.
+- Real application CI added; hosted execution not yet observed. M1-M7 not started:
+  no authentication, migrations, financial features, worker or live provider/deployment.
+- Full MVP target remains 31 Oct 2026 23:59 WIB; seven-day study after acceptance.
+  No participant readiness or signed release claimed; iOS build requires macOS.
 
 ## Evidence
-Penyusunan memeriksa local links, JSON fixture structure dan arithmetic oracle.
-Lihat `CHECK_RESULTS.md` di root untuk hasil actual validation paket.
-Audit lokal 2026-10-17: `python scripts/check_prep.py` lulus (30 paths,
-12 referensi finansial, 10 bentuk kasus NLP); validasi Compose lulus dengan
-password dummy sementara. Python 3.13.7, Flutter 3.35.7/Dart 3.9.2 dan Compose
-v2.39.1 tersedia. Docker Engine belum dapat dihubungi; Android licenses belum
-lengkap, belum ada device Android aktif; uv dan Git repository belum tersedia.
-`flutter doctor -v` dijalankan, tetapi tidak ada application tests/build.
-Detail commands, batasan dan rencana ada di [SETUP_AUDIT](SETUP_AUDIT.md).
-Tidak ada container aplikasi, API spend atau deployment.
-
-Refresh 2026-10-25: `git log -1 --oneline` -> `36ee87e init`; Python 3.13.7.
-Flutter, uv and Docker command paths available; engine/device/license status not
-refreshed. Preparation checks: see CHECK_RESULTS. No configured credentials,
-provider privacy settings, billing balance, application tests or APK inspected.
+Backend: 21 tests pass including 3 real-infrastructure tests, also after fresh
+frozen install; Ruff lint/format and runtime health OpenAPI parity pass. Real HTTP
+live/ready both 200. Flutter: analysis, format, 8 tests and 1 real emulator test pass.
+Android debug APK built. Hosted CI and iOS/physical-device checks not run. Preparation:
+37 paths, 12 financial references, 10 NLP shapes and 6 secret/inventory tests pass.
+Docker Engine started; Android licenses accepted. Isolated headless API 36.1 AVD
+uses Command-line Tools 22.0, SwiftShader and no snapshots; original AVD preserved.
+Exact commands/build/device outcomes recorded in [M0_RESULTS](M0_RESULTS.md).
+Historical audit remains [SETUP_AUDIT](SETUP_AUDIT.md); it predates this implementation.
+No paid calls; external billing balances/privacy settings not inspected.
 
 ## Next slice
-M0a: refresh baseline Git/runtime/uv (Git/uv now available); lalu infra, minimal FastAPI+Flutter, lockfiles,
-checks nyata dan CI sesuai breakdown di IMPLEMENTATION_PLAN. Pakai prompts/START.md.
+M1 Firebase verification/ownership and Google sign-in. M0 iOS build remains blocked
+on macOS/Xcode. No temporary auth bypass in health baseline.
 
 ## Open decisions
 User plan confirms D02 Firebase, D03 selected model/US$5/no fallback, D04 Google
@@ -44,11 +39,4 @@ credentials, release checks and separate research-material retention/contact rev
 D12 optional widget remains open. Defaults D06/D08/D11/D13/D14/D16
 boleh membantu local work tetapi bukan keputusan produk yang disahkan laporan.
 
-## Handoff template
-Task/requirement IDs:
-Behavior changed:
-Files touched:
-Commands run + exact results:
-Unrun/blocked checks:
-Decision changes:
-Next one slice:
+Setup commands: [backend](../backend/README.md), [mobile](../mobile/README.md).

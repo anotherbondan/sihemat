@@ -10,14 +10,14 @@ not acceptance: 26 Oct M0/M1 baseline; 27 Oct M2; 28 Oct M4 and warning predicat
 29 Oct M3/M6 AI/voice; 30 Oct M5/M7 lifecycle/UAT; 31 Oct fixes/release evidence.
 Each remains a reviewable slice. Failed gates are incomplete work at the deadline.
 
-Completed preparation slice: UX/team/research/runbook guides and design contract
-extensions. No M0-M7 application slice completed by creating these documents.
-Next implementation: refresh M0a audit (Git and uv now available), then M0b-M0e
-with the acceptance below; add Firebase M1 only after baseline health is real.
+Preparation guides/contracts are committed. M0 backend/infra and Flutter baseline
+are implemented and locally verified, including Android build/emulator flow.
+iOS build is unverified pending macOS/Xcode; hosted CI has not run. See STATUS and
+M0_RESULTS. Next slice: Firebase M1, without a temporary auth bypass.
 
-Implementasi semua milestone di bawah BELUM dimulai. Audit setup awal M0 telah
-dilakukan pada 2026-10-17; lihat [SETUP_AUDIT](SETUP_AUDIT.md). Persiapan dokumen
-selesai bukan bukti fitur selesai. Setiap slice: baca konteks relevan -> acceptance -> implementasi
+M1-M7 remain unimplemented. The [SETUP_AUDIT](SETUP_AUDIT.md) is historical
+(17 Oct); M0 evidence is refreshed in STATUS. Preparation document completion is
+not feature completion. Setiap slice: baca konteks relevan -> acceptance -> implementasi
 minimal -> checks nyata -> update STATUS -> handoff. Prioritaskan backend core
 terlebih dahulu, kemudian Flutter vertical flow yang memakainya.
 

@@ -46,6 +46,21 @@ Official pages opened during this slice:
 
 No provider account, privacy setting, spending balance or credential was inspected.
 
+## M0 implementation references — 2026-10-25
+
+Opened official documentation before SDK integration:
+- [FastAPI lifecycle](https://fastapi.tiangolo.com/advanced/events/): baseline has no persistent startup resource; factory avoids network at module import.
+- [Psycopg basic usage](https://www.psycopg.org/psycopg3/docs/basic/usage.html): sync connections/cursor context cleanup and read-only probe.
+- [Redis connections](https://redis.readthedocs.io/en/stable/connections.html): timeouts and client lifecycle; async example was consulted but sync baseline chosen.
+- [Starlette TestClient](https://starlette.dev/testclient/): current TestClient prefers httpx2; installed/locked for tests after an observed httpx deprecation warning.
+- [Flutter networking](https://docs.flutter.dev/cookbook/networking/fetch-data): http client/DTO/error UI.
+- [Flutter integration tests](https://docs.flutter.dev/testing/integration-tests): real Android/backend integration test setup.
+- [uv in GitHub Actions](https://docs.astral.sh/uv/guides/integration/github/): versioned setup and frozen dependency installation.
+- [Android SDK package management](https://developer.android.com/tools/sdkmanager): installed Command-line Tools 22.0 alongside 19.0 to create correct API 36.1 AVD metadata; emulator CLI help supplied supported graphics flags.
+
+Runtime versions and installed image digests are measured local evidence rather
+than claims of latest available versions. No live LLM/STT/push SDK integrated.
+
 ## Rujukan teknis resmi yang diperiksa untuk prep
 - https://developers.openai.com/codex/guides/agents-md
 - https://developers.openai.com/codex/config-basic

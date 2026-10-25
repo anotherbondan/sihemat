@@ -46,5 +46,26 @@ class PrivateEnvironmentPolicy(unittest.TestCase):
             prep.check_private_env(self.root, workspace=True)
 
 
+class SourceInventoryPolicy(unittest.TestCase):
+    def test_source_files_checked_but_generated_private_trees_skipped(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ('docs/STATUS.md', 'contracts/example.json',
+                         'backend/.venv/dependency/README.md',
+                         'mobile/build/generated.json', 'data/private/session.json'):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('synthetic', encoding='utf-8')
+            found = {p.relative_to(root).as_posix() for p in prep.source_files(root)}
+            self.assertEqual(found, {'docs/STATUS.md', 'contracts/example.json'})
+
+    def test_broken_source_json_is_not_hidden_by_workspace_mode(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / 'malformed.json'
+            path.write_text('not JSON', encoding='utf-8')
+            self.assertIn(path, list(prep.source_files(root)))
+
+
 if __name__ == '__main__':
     unittest.main()

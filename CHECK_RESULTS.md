@@ -1,5 +1,13 @@
 # Hasil verifikasi paket persiapan
 
+## M0 application baseline — 2026-10-25
+
+FastAPI/Flutter scaffolds and real local checks now exist. See
+[M0 results](docs/M0_RESULTS.md) for exact commands, 21 backend tests including
+real PostgreSQL/Redis failures, 8 Flutter tests, Android debug build and one real
+emulator/backend integration test. Hosted CI, iOS and participant release remain
+unverified. Earlier preparation-only results below are historical snapshots.
+
 ## Delivery preparation update — 2026-10-25
 
 Changed behavior: four focused delivery guides, confirmed user choices separated

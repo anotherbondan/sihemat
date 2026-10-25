@@ -5,7 +5,8 @@ Build a Flutter Android/iOS research prototype that helps students with fluctuat
 income understand cash flow and consider future spending. The backend is FastAPI.
 Current user instructions take priority over this guide. Preserve unrelated work.
 
-This repository is a preparation kit, not a working application. Check files and
+This repository began as a preparation kit; implemented slices are recorded in
+status, and the full MVP is not complete. Check files and
 `docs/STATUS.md` before claiming a service, command, test or feature exists.
 `docs/SOURCES.md` records evidence. `docs/DECISIONS.md` distinguishes confirmed
 requirements, engineering defaults and unresolved choices. Do not present a

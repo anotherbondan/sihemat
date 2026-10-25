@@ -1,0 +1,41 @@
+"""Validated local baseline settings; secrets never appear in repr/errors."""
+
+from pathlib import Path
+from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=ROOT / ".env", extra="ignore", hide_input_in_errors=True
+    )
+
+    # Participant/production startup deliberately unsupported until M1 authentication.
+    app_env: Literal["development", "test"] = "development"
+    app_timezone: str = "Asia/Jakarta"
+    postgres_host: str = "127.0.0.1"
+    postgres_port: int = Field(default=15432, ge=1, le=65535)
+    postgres_db: str = "hebat_dev"
+    postgres_user: str = "hebat_dev"
+    postgres_password: SecretStr = SecretStr("")
+    database_url: SecretStr | None = None
+    redis_url: SecretStr | None = None
+    redis_host: str = "127.0.0.1"
+    redis_port: int = Field(default=6379, ge=1, le=65535)
+    llm_adapter: Literal["fake"] = "fake"
+    stt_adapter: Literal["fake"] = "fake"
+    push_adapter: Literal["fake"] = "fake"
+
+    @field_validator("app_timezone")
+    @classmethod
+    def valid_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError("APP_TIMEZONE must be an IANA timezone") from exc
+        return value

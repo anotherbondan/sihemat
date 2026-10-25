@@ -23,6 +23,8 @@ Current user instructions dapat memperbarui keputusan; catat asal dan dampaknya.
 | D14 | DEFAULT | Baseline actual setelah opening_at, partial occurrence allocations; legacy import belum ada, penanganan ambiguity meminta klarifikasi |
 | D15 | CONFIRMED | Full documented MVP signed Android APK + working backend by 31 Oct 2026 23:59 WIB; one full-time backend + one full-time Flutter developer; seven-day study follows accepted delivery; iOS verification separate; failed checks remain incomplete |
 | D16 | DEFAULT | Material 3, Bahasa Indonesia, Beranda/Transaksi/Asisten/Proyeksi; warnings dashboard/list, settings via profile. UX tokens and API extensions are implementation defaults, not findings from the research report |
+| D17 | DEFAULT | M0: Python 3.13.7 / uv 0.13.1, locked FastAPI/Psycopg 3 sync baseline; Flutter 3.35.7/Dart 3.9.2, http, constructor injection + StatefulWidget/FutureBuilder; JDK 21 Gradle daemon. Command-line Tools 22.0 for isolated API 36.1 emulator. No ORM/migrations/state package until needed |
+| D18 | DEFAULT | Local PostgreSQL host port 15432 (5432 bind refused by Windows); Redis 6379; loopback only. PostgreSQL 17.11/Redis 7.4.11 official images pinned by inspected digest. No volume deletion |
 
 ## Konflik/ketidaklengkapan yang ditemukan
 - Diagram menampilkan orchestrator sebagai kotak terpisah; diskusi menegaskan modul
@@ -46,3 +48,9 @@ D02/D03/D04/D05/D07/D09/D15. Affects R01/R04/R05/R11-R16. No data migration or
 live service activated by this documentation change. D09 external research material
 retention remains open. D16 and contract extensions are engineering defaults.
 Verification: preparation checks only; application release checks pending.
+
+2026-10-25 M0: D17/D18 engineering choices implemented with lockfiles and actual
+application checks. Backend is development/test health-only, rejects live adapter
+and production settings. Release signing unconfigured (no silent debug signing of
+release). Root local .env infrastructure port/image pins updated without changing
+credential values. No paid/provider integration or deployment.

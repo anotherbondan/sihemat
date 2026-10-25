@@ -9,7 +9,7 @@ This mode checks the file is Git-ignored and untracked without reading its conte
 strict packaging mode still rejects any `.env`. Neither mode is a full secret scanner.
 `python -m unittest discover -s tests -p test_prep_safety.py` exercises that policy.
 `docker compose config --quiet` memvalidasi Compose bila Docker tersedia dan .env
-diisi. Compose belum dieksekusi dalam lingkungan penyusunan paket ini.
+diisi. Actual Compose and application verification is recorded in M0_RESULTS.
 `python scripts/check_delivery_contract.py` validates the versioned delivery design
 contract, local references and synthetic example mappings (structural checks only,
 not full OpenAPI/schema validation). With local jsonschema already installed,
@@ -19,12 +19,25 @@ Workflow `.github/workflows/preparation.yml` runs these two preparation checkers
 bernama jelas. Agent harus menambah job aplikasi setelah scaffold, bukan mengklaim
 CI preparation sebagai passing backend/mobile tests.
 
-## Target commands setelah M0 (belum terpasang)
-Dari backend: `uv sync --frozen`, `uv run ruff check .`, `uv run ruff format --check .`,
-`uv run pytest`. Dari mobile: `flutter pub get`, `dart format --output=none
---set-exit-if-changed lib test`, `flutter analyze`, `flutter test`.
-Pilih versi runtime/toolchain di M0, ubah ini menjadi commands aktual beserta
-path, prerequisites dan test DB. Commit uv.lock/pubspec.lock untuk application.
+## Installed M0 application checks
+
+From backend: `uv sync --frozen`, `uv run ruff check .`,
+`uv run ruff format --check .`, `uv run pytest --run-integration`,
+`uv run python -m app.export_openapi --check`. `uv run pytest` explicitly skips
+the three real PostgreSQL/Redis tests; it cannot prove infrastructure health.
+From mobile: `flutter pub get --enforce-lockfile`,
+`dart format --output=none --set-exit-if-changed lib test integration_test`,
+`flutter analyze`, `flutter test`, `flutter build apk --debug --no-pub`.
+Real API/emulator flow: `flutter test integration_test/health_flow_test.dart
+-d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:8000` with running API/DB/Redis.
+See backend/mobile READMEs for setup and the local JDK override. Application CI is
+`.github/workflows/application.yml`, distinct from preparation CI. Hosted CI
+execution is separate evidence from local command results.
+
+## Later milestone verification targets
+Extend the actual checks above with domain migrations/DB constraints and participant
+release evidence in their owning milestones. uv.lock/pubspec.lock and runtime pins
+are supplied by M0; they do not establish later feature correctness.
 Jalankan hanya checks yang relevan dulu, lalu required CI; tidak perlu mengulang
 seluruh suite tanpa perubahan/risiko baru. Tidak mengarang coverage pass rate.
 
@@ -52,10 +65,12 @@ produk tetap perlu dibandingkan dengan expected outcomes melalui public services
 Hitungan correctness jangan dipindahkan dari checker ke produk tanpa review.
 Tambahkan tests baru untuk behavior nyata, bukan tests yang hanya menyalin kode.
 
-## Android participant release gate — all pending
+## Android participant release gate — incomplete
 
 Backend owns test/DB/deploy evidence; Flutter owns analysis/widgets/signing/device;
 user owns research disclosure/access review. Deadline does not waive a failure.
+M0 local baseline evidence is recorded in M0_RESULTS. Domain/participant-release
+checks below are still pending; a debug emulator test does not establish them.
 
 | Gate | Required evidence |
 | --- | --- |
@@ -72,5 +87,5 @@ user owns research disclosure/access review. Deadline does not waive a failure.
 
 For each evidence item record command or UAT steps, tested commit, environment/
 device/OS, timestamp, expected/actual, pass/fail and artifact location. Never put
-participant payloads/secrets in evidence. Application commands remain targets
-until actual scaffold supplies them. iOS verification is separately pending.
+participant payloads/secrets in evidence. Installed M0 checks above are distinct
+from future domain/release checks. iOS verification is separately pending.

@@ -1,6 +1,6 @@
 # Flutter scope
-Read root AGENTS plus PRODUCT/API before relevant work. No Flutter project exists
-yet; preserve this file when running Flutter scaffold commands in M0.
+Read root AGENTS plus PRODUCT/API before relevant work. M0 Flutter health screen
+exists; preserve this file when regenerating platform scaffold. Consult STATUS.
 
 - Android and iOS; feature-oriented modules. Use one consistent state/navigation
   approach chosen at M0, not multiple frameworks for different screens.

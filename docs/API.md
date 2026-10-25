@@ -1,11 +1,24 @@
 # Kontrak API draft v0.2
 
-Ini kontrak desain, belum endpoint terimplementasi/OpenAPI hasil runtime. M1-M6
+Health endpoints are implemented in M0; remaining domain routes below are design
+targets, not running endpoints. M1-M6
 menghasilkan DTO typed dan OpenAPI aktual dari FastAPI, lalu menyelaraskan klien.
 Base `/api/v1`; semua domain route terautentikasi. Owner hanya dari verified
 current_user. Amount strings dua pecahan, currency IDR; timestamps offset-aware.
 Dates schedule memakai timezone profil; ID opaque server-generated. Listing
 memakai cursor/limit, bukan seluruh histori tanpa batas.
+
+## M0 implemented health contract
+
+Public `GET /api/v1/health/live` returns 200 `{"status":"alive"}` without probing
+dependencies. `GET /api/v1/health/ready` returns 200 when PostgreSQL and Redis are
+up, or 503 with `status=not_ready`; both return `Cache-Control: no-store`.
+Readiness shape: `{"status":"ready","dependencies":{"postgres":"up","redis":"up"}}`.
+Each dependency is `up` or `down`; no credentials/driver errors. The health 503 is
+this typed readiness payload, not the domain error envelope below. Probes do only
+SELECT 1/PING; worker/provider health and schema migration readiness are not claimed.
+Actual generated schema: [health OpenAPI](../contracts/openapi-health-v0.1.json),
+shared [success/failure fixtures](../contracts/examples/health-v0.1.json).
 
 ## Konvensi
 Errors: `{ "error": { "code": "DRAFT_STALE", "message": "Periksa ulang draf.",
