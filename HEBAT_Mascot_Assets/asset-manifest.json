@@ -1,0 +1,66 @@
+{
+  "set": "HEBAT financial-app mascot",
+  "working_character_id": "heba",
+  "assets": [
+    {
+      "file": "assets/mascot/heba_welcome.png",
+      "state": "welcome",
+      "use": "Onboarding and assistant introduction",
+      "width": 1254,
+      "height": 1254,
+      "format": "PNG",
+      "alpha": true,
+      "sha256": "4f4b51f2044ce47af50872a1fe816af3f982f5487a2b5e6be26a04e7cd818f98"
+    },
+    {
+      "file": "assets/mascot/heba_record.png",
+      "state": "record",
+      "use": "Transaction input, review and confirmation",
+      "width": 1254,
+      "height": 1254,
+      "format": "PNG",
+      "alpha": true,
+      "sha256": "3cb0ac46651fb63103c1b9646b39ab0e2c744e758d744569af163024cc32b71e"
+    },
+    {
+      "file": "assets/mascot/heba_projection.png",
+      "state": "projection",
+      "use": "Cash-flow projections and what-if exploration",
+      "width": 1254,
+      "height": 1254,
+      "format": "PNG",
+      "alpha": true,
+      "sha256": "2371d2d0a9b0c9b6a2494d8197cec5380405b39d12585e54f0ec9764a53d6708"
+    },
+    {
+      "file": "assets/mascot/heba_alert.png",
+      "state": "alert",
+      "use": "Gentle balance/risk attention; pair with accessible text",
+      "width": 1254,
+      "height": 1254,
+      "format": "PNG",
+      "alpha": true,
+      "sha256": "747de40e7ca54f1c0f717ed9865fb68e966f0d84fc6dcfadd5bff179256d4f95"
+    },
+    {
+      "file": "assets/mascot/heba_success.png",
+      "state": "success",
+      "use": "Transaction saved or task completed",
+      "width": 1254,
+      "height": 1254,
+      "format": "PNG",
+      "alpha": true,
+      "sha256": "04622c76e6184f10e255dd7f68beda619d068f11006feeccc5086bb300369e78"
+    },
+    {
+      "file": "assets/mascot/heba_empty.png",
+      "state": "empty",
+      "use": "No transactions yet and getting started",
+      "width": 1254,
+      "height": 1254,
+      "format": "PNG",
+      "alpha": true,
+      "sha256": "6b05fbe8fb52160ec9904a0bf0fb4958b2a8abba85063925d5838d2b5fe8c2cb"
+    }
+  ]
+}

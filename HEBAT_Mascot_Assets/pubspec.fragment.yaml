@@ -1,0 +1,5 @@
+# Merge this entry into the existing flutter/assets section of pubspec.yaml.
+# Do not create a second flutter: section or replace existing assets.
+flutter:
+  assets:
+    - assets/mascot/
