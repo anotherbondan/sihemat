@@ -27,7 +27,10 @@ DECISIONS. Semua baris adalah target, belum menyatakan sudah diimplementasikan.
 
 M2 status: R02 partial (opening anchor/optional safe balance implemented; schedules
 and warning preferences pending M4/M5). R03 and dashboard portion of R07 have local
-verification in M2_RESULTS; assistant insight/classification/forecast remain later.
+verification in M2_RESULTS; assistant insight/classification remain later.
+M4 local status: confirmed schedules/allocations, R08/R09 and pure R12 comparison
+are verified in M4_RESULTS. R02 remains partial until M5 warning preferences;
+warning persistence/push and participant readiness are not established.
 
 Pemetaan UAT laporan: catat freelance 500000 -> R04; ringkasan bulanan -> R07;
 pola kategori -> R07; proyeksi bulan berikutnya -> R08; pembelian 500000 dan

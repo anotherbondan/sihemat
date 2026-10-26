@@ -92,3 +92,39 @@ aksi baru yang dikonfirmasi dengan expected revision.
   policy terkonfigurasi. Unknown/denied/revoked tidak eligible. Selalu recheck
   eligibility sebelum dispatch; stale permission tidak bisa diketahui server
   seketika, refresh pada app resume. Jangan menjanjikan OS menampilkan setiap push.
+
+## M4 confirmed plan and implementation (26 Oct 2026)
+
+The M4 user plan confirms once/daily/weekly/monthly schedules, conditional forecasts
+with needs_review, all four calendar horizons, explicit partial realization and
+read-only scenarios. These supersede the earlier "usulan" wording for the M4 scope;
+other D06 engineering defaults remain distinct from research findings.
+
+Monthly recurrence always derives from first_on: Jan31 -> Feb28/29 -> Mar31.
+Rule edits take effect tomorrow in the profile timezone by original occurrence date;
+historical unpaid obligations remain. Stop is a versioned cancellation of future
+plans. Rescheduling changes due_on while preserving (schedule_id, occurrence_on).
+Closing a remainder requires an explicit reason; reopening restores amount minus
+allocations. A moved already-due obligation must be reviewed before a rule edit can
+remove its future original identity. Allocated occurrences cannot disappear or
+change direction; reductions cannot fall below realization.
+
+B0 includes all confirmed actual transactions through the one server as_of.
+Future uses only occurrence amount minus explicit realization (or zero for a closed
+remainder). An actual above the plan affects B0 in full, while fulfillment is capped
+at the plan. Deleting the actual releases its allocations in the same transaction;
+an explicitly closed remainder stays closed. No date/category/amount auto-match.
+
+Each direction requires confirmed_through coverage for the requested horizon.
+No numeric schedules requires explicit no_known_schedules or unknown_details;
+unknown details always keep the forecast incomplete. Today/overdue unpaid items
+appear separately and are never rolled forward automatically. Future balances,
+minimum and conditional first breach are still shown, but forecast risk is null.
+Minimum excludes B0; current risk remains independently factual. Equality to the
+safe threshold is not a breach. A null threshold gives null risk.
+
+Simulation Rp500000 is one extra future expense. Rp200000/month reduces each
+selected monthly occurrence, including an explicitly moved occurrence, without
+reducing allocated money. Baseline/scenario are evaluated with identical basis;
+D07 compares their 30-day projections independently of the display horizon.
+Persistence, event/episode lifecycle and push remain M5.

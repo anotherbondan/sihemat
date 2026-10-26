@@ -1,7 +1,7 @@
 # Kontrak API draft v0.2
 
 Health (M0), authenticated GET /profile (M1), and the M2 ledger routes described
-below are implemented; other domain routes remain design targets. M3-M6
+below and the M4 planning routes are implemented; remaining domain routes are design targets. M3/M5/M6
 menghasilkan DTO typed dan OpenAPI aktual dari FastAPI, lalu menyelaraskan klien.
 Base `/api/v1`; semua domain route terautentikasi. Owner hanya dari verified
 current_user. Amount strings dua pecahan, currency IDR; timestamps offset-aware.
@@ -202,3 +202,67 @@ warning preference updates also invalidate affected risk results with a revision
 Every numerical AI explanation is tied to a snapshot version/as_of. Stale result
 is visibly stale or recomputed; never silently apply it. JSON Schema is draft;
 run contract parity tests when generating Pydantic/Flutter DTOs in M3.
+
+## M4 implemented planning contract
+
+Migration 003 adds owner-scoped confirmed schedules, effective-dated rule versions,
+occurrence resolutions, allocations and per-direction planning coverage. Existing
+001/002 and M2 receipt hashes/results remain unchanged. All writes use the profile
+lock, expected_revision and the same owner-wide Idempotency-Key receipts. A request
+replay is checked before revision/resource validation. Projection/simulation POSTs
+are read-only, require expected_revision, and never create receipts.
+
+| Method/path | Runtime behavior |
+| --- | --- |
+| GET/POST /schedules | List confirmed schedules with historical/pending versions; confirm a new schedule |
+| GET/PATCH/DELETE /schedules/{sid} | Read, confirm replacement from tomorrow local, or stop future occurrences |
+| GET /occurrences?start=YYYY-MM-DD&end=YYYY-MM-DD | Inclusive due-date range, at most 367 dates; stable original identity and remaining amounts |
+| PUT /schedules/{sid}/occurrences/{on} | Confirm due_on, closed and reason for this original occurrence identity |
+| GET/PUT /planning-status | Read/confirm kind, confirmed_through, no_known_schedules and nullable unknown_details |
+| GET/PUT /transactions/{item_id}/allocations | Read/replace explicit allocations; PUT requires revision and list |
+| POST /projections | horizon 30d/3m/6m/12m and expected_revision |
+| POST /simulations | Projection input plus purchase_amount/purchase_on and/or schedule_id/monthly_reduction |
+
+Schedule fields: kind, positive exact amount, first_on, repeat
+(once/daily/weekly/monthly), optional end_on/category, required source, optional
+uncertainty. Unknown amounts/dates belong in planning-status. Creation may include
+an explicitly reviewed historical first date; unresolved past/today occurrences
+require review. Edits affect original occurrence dates from tomorrow, preserving
+historical versions. An edit/stop cannot eliminate allocated occurrences or make
+the amount lower than realization; detach allocations first. A future identity
+rescheduled to an already-due unpaid obligation must be closed/reviewed first.
+Stopping never deletes transactions or historical outstanding occurrences.
+
+Schedule lists have UUID forward cursors; occurrence lists have integer offset
+cursors, both default 50/max100. Reload after revision changes. Planning status is
+bounded to the two directions. Allocation lists are bounded to100 entries per
+transaction. All ownership uses verified Firebase project+UID; absent/foreign IDs
+return404. Routes retain typed error envelopes/no-store; DB failures use the
+existing generic LEDGER_UNAVAILABLE response.
+
+POST/PATCH transactions optionally accept allocations=[{schedule_id,
+occurrence_on,amount}]. Missing/null retains existing allocations on PATCH;
+[] explicitly detaches them. Allocation sums cannot exceed actual amount or
+occurrence amount, directions must match, and closed occurrences cannot receive
+new allocations. Actual amount may exceed a plan, but only the explicit allocated
+part fulfills it. Edit/delete and allocation validation share one DB transaction.
+Old requests omitting allocations hash exactly as M2; old receipts still replay.
+
+Projection uses one owner-locked read, one server as_of, profile timezone and
+rule_version=m4-calendar-v1. It returns financial_revision, recorded/safe balance,
+current risk, start/end, daily timeline, future minimum/ending balance, first strict
+breach, remaining occurrences, unresolved due items, assumptions and issues.
+Missing/short coverage, unknown_details or unsettled today/overdue items produce
+needs_review and forecast_below_safe=null. Numerical future results and their first
+conditional breach remain available. Missing threshold also yields null forecast
+risk. No claim of safety follows an empty schedule list without explicit coverage.
+Onboarding missing fields use actual current coverage; warning_preferences remains
+missing and onboarding_complete stays false until the later slice.
+
+Simulation recomputes baseline/scenario from the same snapshot/as_of. Purchases
+must fall tomorrow through the inclusive horizon end; reductions select one
+monthly expense schedule and may not reduce below already allocated amounts.
+Returns both forecasts, an optional backend-computed schedule_edit proposal, exact
+ending/minimum deltas and the D07 comparison using
+30-day bases. Applying a scenario is a separate schedule form/review/confirmation.
+No simulation changes ledger, schedule, revision, receipt or push state.

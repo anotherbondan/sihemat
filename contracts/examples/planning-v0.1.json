@@ -1,0 +1,6 @@
+{
+  "description": "Synthetic independent arithmetic: 2m opening -100k actual -500k rescheduled Jan remainder -600k Feb -600k Mar -600k Apr.",
+  "expected_baseline": {"recorded_balance":"1900000.00","ending_balance":"-400000.00","minimum_balance":"-400000.00"},
+  "purchase_ending":"-900000.00",
+  "reduction_ending":"400000.00"
+}

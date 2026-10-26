@@ -15,10 +15,11 @@ are implemented and locally verified, including Android build/emulator flow.
 iOS build is unverified pending macOS/Xcode; hosted CI has not run. See STATUS and
 M0_RESULTS. M1 local identity/profile slice is verified in M1_RESULTS; live Google
 configuration/device verification remains pending. M2 ledger evidence is in M2_RESULTS;
-next slice from the accepted M2 plan: M4 confirmed schedules/projections/simulation.
+M4 confirmed schedules/projections/simulation implementation is recorded in M4_RESULTS;
+next slice is M3 text drafts/history with fake adapters.
 
 M2 ledger-first implementation and evidence are recorded in M2_RESULTS; R02 is partial
-with schedules deferred to M4. M3-M7 remain unimplemented. M1 live acceptance remains incomplete. The [SETUP_AUDIT](SETUP_AUDIT.md) is historical
+with schedules deferred to M4. M3/M5-M7 remain unimplemented; M4 local evidence is in M4_RESULTS. M1 live acceptance remains incomplete. The [SETUP_AUDIT](SETUP_AUDIT.md) is historical
 (17 Oct); M0 evidence is refreshed in STATUS. Preparation document completion is
 not feature completion. Setiap slice: baca konteks relevan -> acceptance -> implementasi
 minimal -> checks nyata -> update STATUS -> handoff. Prioritaskan backend core
@@ -90,6 +91,8 @@ Expand confirmed schedules; occurrence allocations; 30d/3m/6m/12m, assumptions,
 late/uncertain data, simulation read-only, confirm estimated changes separately.
 Done: golden fixtures + recurrence month-end/leap-day + double-count prevention
 + scenario leaves persisted state unchanged. Simulasi UAT 500000 dan 200000/bulan.
+Local implementation/evidence: [M4_RESULTS](M4_RESULTS.md), including real PostgreSQL,
+Firebase Emulator and Android two-account flow. Participant/live gates remain open.
 
 ## M5 - deterministic warnings dan notification lifecycle
 Persist current/forecast warnings + retry-safe episodes/outbox; shared service

@@ -74,3 +74,18 @@ application checks. M0 backend was development/test health-only, rejecting live 
 and production settings. Release signing unconfigured (no silent debug signing of
 release). Root local .env infrastructure port/image pins updated without changing
 credential values. No paid/provider integration or deployment.
+
+2026-10-26 M4 user plan: once/daily/weekly/monthly schedules; conditional numbers
+with needs_review when incomplete; 30d/3m/6m/12m calendar horizons; explicit partial
+allocations; local Firebase Auth Emulator without real Google credentials. These
+are confirmed scope choices, not inferred from the research report.
+M4 engineering choices: effective-date versions by original occurrence identity;
+pending tomorrow rules may be reviewed/replaced before taking effect. Confirmed
+historical first dates are allowed and create visible overdue review items. Stop
+preserves past obligations; due moved future identities must be reviewed before
+removal. Missing/null allocations preserves PATCH links, [] releases them; omitted
+field preserves M2 hashes. Occurrence queries are bounded to367 dates with offset
+pagination; schedule lists use UUID cursors, default50/max100. Scenario apply opens
+a separate edit form with the backend-computed proposed amount for fresh review; Flutter does no
+financial subtraction. D07 compares 30-day bases even when displaying3/6/12 months.
+No dependency/provider SDK changes, paid calls or deployment in this slice.

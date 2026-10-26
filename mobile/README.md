@@ -2,8 +2,9 @@
 
 Flutter 3.35.7 / Dart 3.9.2. Android/iOS scaffolds, Indonesian backend health,
 Google login/profile/logout, opening review, manual confirm/edit/delete and dashboard
-are implemented through M2;
-live Google configuration is pending. Schedules remain M4 and onboarding incomplete.
+are implemented through M2. M4 adds confirmed schedules, explicit realization,
+calendar projections and read-only scenarios; see docs/M4_RESULTS.md. Live Google
+configuration and M5 warning preferences remain pending; onboarding is incomplete.
 
 From mobile:
 
@@ -102,3 +103,9 @@ same operation key and immutable body in memory; conflicts require reload/review
 Pending state is cleared on logout/account switch. App termination loses pending
 UI state; users should reload and inspect the ledger before making a new operation.
 No offline queue, schedules, AI, voice, forecasts or persisted warning episodes.
+
+M4 local Android integration uses the existing Firebase Auth Emulator on9099 and
+the backend emulator configuration from backend/README.md with --port 8002 and
+POSTGRES_PORT=15433. Run `flutter test integration_test/planning_flow_test.dart
+-d emulator-5554` from mobile, then rebuild the normal debug APK. The integration
+entry point uses synthetic accounts and no paid services; it is not a pilot build.

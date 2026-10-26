@@ -1,8 +1,9 @@
 # HEBAT backend baseline
 
 Python 3.13.7 and uv 0.13.1. FastAPI health + Firebase-authenticated self profile and transactional SQL migrations.
-M2 opening/manual ledger/dashboard is implemented; schedules, forecasts and worker
-remain unimplemented. No participant deployment yet. See docs/M2_RESULTS.md.
+M2 ledger/dashboard and M4 confirmed schedules/allocations/calendar projections/
+read-only simulations are implemented. Worker/AI/voice/push remain unimplemented.
+No participant deployment yet. See docs/M4_RESULTS.md.
 
 From repository root, copy `.env.example` to `.env` only if no local file exists,
 set a private POSTGRES_PASSWORD, then `docker compose up -d --wait db redis`.

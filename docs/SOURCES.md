@@ -86,3 +86,11 @@ Paket tidak mengubah PDF dan tidak menyatakan hasil wawancara/UAT sudah tersedia
 Measured SDK compatibility failure: native firebase-auth 25.0.0 (via FlutterFire 7.0.1)
 requires Kotlin metadata 2.4, while M0 uses Kotlin 2.1. Those mobile dependencies
 were removed; no failed build is counted as passing. Local evidence is M1_RESULTS.
+
+## M4 implementation evidence
+
+M4 calculations and integration checks use synthetic fixtures, local PostgreSQL
+15433 and the Firebase Auth Emulator. No new external SDK/provider integration was
+introduced. Independent expected arithmetic is in contracts/examples/planning-v0.1.json;
+actual commands/results and limits are recorded in M4_RESULTS.md. This is local
+engineering evidence, not participant/research outcome evidence.

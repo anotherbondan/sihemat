@@ -84,7 +84,10 @@ class HttpLedgerRepository implements LedgerRepository {
             (data['financial_revision'] as int) < 0) {
           throw LedgerFailure.unavailable;
         }
-        if (op != null) {
+        if (op != null &&
+            (path == 'onboarding' ||
+                path.startsWith('transactions') &&
+                    !path.endsWith('/allocations'))) {
           final field = method == 'DELETE'
               ? 'deleted_id'
               : path == 'onboarding'
@@ -95,6 +98,30 @@ class HttpLedgerRepository implements LedgerRepository {
               : data[field] is! Map<String, dynamic>) {
             throw LedgerFailure.unavailable;
           }
+        }
+        if (op != null) {
+          final valid = switch (path.split('?').first) {
+            'projections' =>
+              data['timeline'] is List &&
+                  data['status'] is String &&
+                  data['as_of'] is String,
+            'simulations' =>
+              data['baseline'] is Map<String, dynamic> &&
+                  data['scenario'] is Map<String, dynamic> &&
+                  data['ending_delta'] is String,
+            'planning-status' => data['planning'] is Map<String, dynamic>,
+            _ =>
+              path.endsWith('/allocations')
+                  ? data['allocations'] is List
+                  : path.contains('/occurrences/')
+                  ? data['occurrence'] is Map<String, dynamic>
+                  : path.startsWith('schedules')
+                  ? method == 'DELETE'
+                        ? data['deleted_id'] is String
+                        : data['schedule'] is Map<String, dynamic>
+                  : true,
+          };
+          if (!valid) throw LedgerFailure.unavailable;
         }
         return data;
       }

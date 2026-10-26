@@ -49,12 +49,27 @@ class OpeningInput(Input):
         return value
 
 
+class Allocation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    schedule_id: UUID
+    occurrence_on: date
+    amount: Money
+
+    @field_validator("amount")
+    @classmethod
+    def positive(cls, value):
+        if Decimal(value) <= 0:
+            raise ValueError("Positive allocation required")
+        return value
+
+
 class TransactionInput(Input):
     amount: Money
     kind: Literal["income", "expense"]
     occurred_at: AwareDatetime
     category: str | None = Field(default=None, min_length=1, max_length=80)
     note: str | None = Field(default=None, min_length=1, max_length=500)
+    allocations: list[Allocation] | None = Field(default=None, max_length=100)
 
     @field_validator("amount")
     @classmethod
@@ -225,8 +240,23 @@ class LedgerService:
         except (psycopg.Error, RuntimeError):
             raise ApiError(503, "LEDGER_UNAVAILABLE", "Data sementara tidak tersedia.") from None
 
+    @staticmethod
+    def setup_view(c, p, o):
+        result = onboarding(p)
+        covered = c.execute(
+            "SELECT kind FROM planning_status JOIN account_profiles USING "
+            "(firebase_project_id,owner_uid) WHERE firebase_project_id=%s "
+            "AND owner_uid=%s AND confirmed_through>=(CURRENT_TIMESTAMP AT "
+            "TIME ZONE account_profiles.timezone)::date AND "
+            "unknown_details IS NULL",
+            o,
+        ).fetchall()
+        for row in covered:
+            result.missing_setup_fields.remove(row["kind"] + "_schedules")
+        return result
+
     def setup(self, identity):
-        return self.run(identity, lambda c, p, o: onboarding(p))
+        return self.run(identity, self.setup_view)
 
     def dashboard(self, identity, start=None, end=None):
         return self.run(
@@ -246,6 +276,9 @@ class LedgerService:
 
     def write(self, identity, key, operation, body, item_id=None):
         payload = body.model_dump(mode="json") if isinstance(body, BaseModel) else body
+        # M2 omitted allocations entirely: preserve existing durable request hashes.
+        if isinstance(body, TransactionInput) and "allocations" not in body.model_fields_set:
+            payload.pop("allocations", None)
         digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
         def apply(c, p, owner):
@@ -310,6 +343,9 @@ class LedgerService:
                         "WHERE id=%s AND firebase_project_id=%s AND owner_uid=%s",
                         (now, now, item_id, *owner),
                     )
+                    c.execute(
+                        "DELETE FROM occurrence_allocations WHERE transaction_id=%s", (item_id,)
+                    )
                     result.deleted_id = item_id
                 else:
                     if not p["opening_at"] < body.occurred_at <= now:
@@ -341,6 +377,15 @@ class LedgerService:
                             "AND firebase_project_id=%s AND owner_uid=%s RETURNING *",
                             (*values, now, item_id, *owner),
                         ).fetchone()
+                    from app.services.planning import replace_allocations
+
+                    supplied = body.allocations
+                    replace_allocations(
+                        c,
+                        owner,
+                        row,
+                        None if supplied is None else supplied,
+                    )
                     result.transaction = transaction(row)
             updated = c.execute(
                 "UPDATE account_profiles SET financial_revision=financial_revision+1 "
@@ -348,7 +393,7 @@ class LedgerService:
                 owner,
             ).fetchone()
             if operation == "onboarding":
-                result.onboarding = onboarding(updated)
+                result.onboarding = self.setup_view(c, updated, owner)
             c.execute(
                 "INSERT INTO financial_receipts "
                 "(firebase_project_id,owner_uid,operation_key,operation,body_hash,result) "

@@ -1,0 +1,270 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hebat/app.dart';
+import 'package:hebat/features/health/health_repository.dart';
+import 'package:hebat/features/ledger/ledger_repository.dart';
+import 'package:hebat/features/ledger/ledger_screen.dart';
+import 'package:hebat/features/planning/planning_screen.dart';
+import 'support/auth_fakes.dart';
+
+class PlanningFake implements LedgerRepository {
+  final operations = <LedgerOperation>[];
+  bool fail = false, conflict = false;
+  Completer<Map<String, dynamic>>? delayed;
+  final setup = <String, dynamic>{
+    'financial_revision': 1,
+    'timezone': 'Asia/Jakarta',
+    'opening_at': '2026-01-01T00:00:00Z',
+    'missing_setup_fields': [
+      'income_schedules',
+      'expense_schedules',
+      'warning_preferences',
+    ],
+  };
+  @override
+  Future<Map<String, dynamic>> read(String path) async {
+    if (path == 'onboarding') return setup;
+    if (path == 'dashboard') {
+      return {
+        'financial_revision': 1,
+        'as_of': '2026-01-30T00:00:00Z',
+        'recorded_balance': '2000000.00',
+        'period_opening_balance': '2000000.00',
+        'period_closing_balance': '2000000.00',
+        'income': '0.00',
+        'expense': '0.00',
+        'categories': [],
+      };
+    }
+    if (path.startsWith('occurrences')) {
+      return {
+        'financial_revision': 1,
+        'items': [
+          {
+            'schedule_id': 'synthetic-schedule',
+            'occurrence_on': '2026-01-31',
+            'due_on': '2026-01-31',
+            'source': 'Sewa',
+            'amount': '600000.00',
+            'remaining': '600000.00',
+            'allocated': '0.00',
+            'closed': false,
+          },
+        ],
+        'next_cursor': null,
+      };
+    }
+    if (path.endsWith('/allocations')) {
+      return {'financial_revision': 1, 'allocations': []};
+    }
+    return {'financial_revision': 1, 'items': [], 'next_cursor': null};
+  }
+
+  @override
+  Future<Map<String, dynamic>> save(LedgerOperation op) async {
+    operations.add(op);
+    if (conflict) throw LedgerFailure.stale;
+    if (fail) throw LedgerFailure.unavailable;
+    if (delayed != null) return delayed!.future;
+    if (op.path == 'projections') {
+      final fixture =
+          jsonDecode(
+                File(
+                  '../contracts/examples/planning-v0.1.json',
+                ).readAsStringSync(),
+              )
+              as Map<String, dynamic>;
+      return {
+        'financial_revision': 1,
+        'as_of': '2026-01-31T00:00:00Z',
+        'timezone': 'Asia/Jakarta',
+        'rule_version': 'm4-calendar-v1',
+        'status': 'needs_review',
+        'starts_on': '2026-02-01',
+        'ends_on': '2026-04-30',
+        ...fixture['expected_baseline'] as Map<String, dynamic>,
+        'forecast_below_safe': null,
+        'first_below_safe': null,
+        'issues': ['income_coverage_missing'],
+        'assumptions': ['Hanya jadwal terkonfirmasi'],
+        'unresolved': [],
+        'occurrences': [],
+        'timeline': [],
+      };
+    }
+    return {'financial_revision': 2};
+  }
+
+  @override
+  void close() {}
+}
+
+Future<void> tap(WidgetTester t, String text) async {
+  final target = find.text(text);
+  if (target.evaluate().isEmpty) {
+    await t.scrollUntilVisible(
+      target,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
+  final f = target.last;
+  await t.ensureVisible(f);
+  await t.tap(f);
+  await t.pumpAndSettle();
+}
+
+Future<void> fill(WidgetTester t, String label, String text) async {
+  final f = find.widgetWithText(TextField, label);
+  await t.ensureVisible(f);
+  await t.enterText(f, text);
+  t.testTextInput.hide();
+  await t.pumpAndSettle();
+}
+
+void main() {
+  testWidgets(
+    'schedule review and unknown retry keep exact key and body; double tap blocked',
+    (t) async {
+      final repo = PlanningFake()..fail = true;
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlanningScreen(repository: repo, close: () {}),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await tap(t, 'Tambah jadwal');
+      await fill(t, 'Nominal estimasi IDR (600000.00)', '600000.00');
+      await fill(t, 'Tanggal pertama YYYY-MM-DD', '2026-01-31');
+      await fill(t, 'Sumber / uraian', 'Sewa');
+      expect(repo.operations, isEmpty);
+      await tap(t, 'Tinjau jadwal');
+      expect(repo.operations, isEmpty);
+      await tap(t, 'Konfirmasi simpan jadwal');
+      expect(repo.operations.length, 1);
+      final old = repo.operations.single;
+      expect(old.body['amount'], '600000.00');
+      await tap(t, 'Konfirmasi simpan jadwal');
+      expect(repo.operations.last, same(old));
+      repo.fail = false;
+      repo.delayed = Completer();
+      final button = find.text('Konfirmasi simpan jadwal');
+      await t.tap(button);
+      await t.pump();
+      await t.tap(button);
+      await t.pump();
+      expect(repo.operations.length, 3);
+      repo.delayed!.complete({'financial_revision': 2});
+      await t.pumpAndSettle();
+    },
+  );
+  testWidgets(
+    'conditional projection shows completeness and stale requires reload',
+    (t) async {
+      final repo = PlanningFake();
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlanningScreen(
+              repository: repo,
+              close: () {},
+              initialProjection: true,
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await tap(t, 'Hitung proyeksi');
+      expect(find.textContaining('Perlu ditinjau'), findsWidgets);
+      expect(find.textContaining('Saldo akhir: -Rp400.000,00'), findsOneWidget);
+      expect(find.textContaining('Belum dapat disimpulkan'), findsOneWidget);
+      repo.conflict = true;
+      await tap(t, 'Hitung proyeksi');
+      expect(
+        find.text('Proyeksi kedaluwarsa. Muat ulang dan tinjau.'),
+        findsOneWidget,
+      );
+      expect(
+        t
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Hitung proyeksi'),
+            )
+            .onPressed,
+        isNull,
+      );
+    },
+  );
+  testWidgets(
+    'manual transaction sends only user selected allocation atomically',
+    (t) async {
+      final repo = PlanningFake()..fail = true;
+      await t.pumpWidget(
+        MaterialApp(
+          home: LedgerScreen(repository: repo, logout: () async {}),
+        ),
+      );
+      await t.pumpAndSettle();
+      await tap(t, 'Tambah transaksi');
+      await fill(t, 'Nominal IDR (contoh 25000.00)', '150000.00');
+      await tap(t, 'Pilih occurrence untuk realisasi');
+      final dropdown = find.byType(DropdownButton<String>).last;
+      await t.ensureVisible(dropdown);
+      await t.pumpAndSettle();
+      await t.tap(dropdown);
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining('Sewa').last);
+      await t.pumpAndSettle();
+      await fill(t, 'Nominal realisasi IDR (100000.00)', '100000.00');
+      await tap(t, 'Tambahkan realisasi ke review');
+      await tap(t, 'Tinjau');
+      expect(repo.operations, isEmpty);
+      await tap(t, 'Konfirmasi simpan');
+      expect(repo.operations.single.body['allocations'], [
+        {
+          'schedule_id': 'synthetic-schedule',
+          'occurrence_on': '2026-01-31',
+          'amount': '100000.00',
+        },
+      ]);
+    },
+  );
+  testWidgets(
+    'account switch removes pending schedule and ignores late response',
+    (t) async {
+      final auth = TestAuth(uid: 'a');
+      final repo = PlanningFake();
+      await t.pumpWidget(
+        HebatApp(
+          repository: MockHealthRepository(),
+          auth: auth,
+          profiles: TestProfiles(auth),
+          ledger: repo,
+        ),
+      );
+      await t.pumpAndSettle();
+      await tap(t, 'Jadwal');
+      await tap(t, 'Tambah jadwal');
+      await fill(t, 'Nominal estimasi IDR (600000.00)', '123456.00');
+      await fill(t, 'Tanggal pertama YYYY-MM-DD', '2026-01-31');
+      await fill(t, 'Sumber / uraian', 'A only');
+      await tap(t, 'Tinjau jadwal');
+      repo.delayed = Completer();
+      await t.tap(find.text('Konfirmasi simpan jadwal'));
+      await t.pump();
+      auth.switchTo('b');
+      await t.pumpAndSettle();
+      expect(find.text('Konfirmasi simpan jadwal'), findsNothing);
+      expect(find.textContaining('A only'), findsNothing);
+      repo.delayed!.complete({'financial_revision': 2});
+      await t.pumpAndSettle();
+      expect(find.byType(PlanningScreen), findsNothing);
+      await t.pumpWidget(const SizedBox());
+      await auth.dispose();
+    },
+  );
+}
