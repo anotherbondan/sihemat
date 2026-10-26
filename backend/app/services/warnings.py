@@ -124,12 +124,13 @@ def reconcile_warnings(c, p, owner, now, before=None, financial_change=False):
                 ),
             )
         elif signal is True:
+            wid = uuid4()
             c.execute(
                 "INSERT INTO warning_episodes(id,firebase_project_id,owner_uid,rule,opened_at,"
                 "evaluated_at,financial_revision,evaluation_status,basis,comparison) "
                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                 (
-                    uuid4(),
+                    wid,
                     *owner,
                     rule,
                     now,
@@ -140,6 +141,9 @@ def reconcile_warnings(c, p, owner, now, before=None, financial_change=False):
                     Jsonb(event_basis) if event_basis else None,
                 ),
             )
+            from app.services.notifications import enqueue_new
+
+            enqueue_new(c, p, owner, wid, rule, now)
     rows = c.execute(
         "SELECT * FROM warning_episodes WHERE firebase_project_id=%s AND owner_uid=%s "
         "AND resolved_at IS NULL ORDER BY opened_at,id",

@@ -120,3 +120,15 @@ For each evidence item record command or UAT steps, tested commit, environment/
 device/OS, timestamp, expected/actual, pass/fail and artifact location. Never put
 participant payloads/secrets in evidence. Installed M0 checks above are distinct
 from future domain/release checks. iOS verification is separately pending.
+
+## Installed M5 local checks
+
+`uv run pytest --run-integration --run-auth-emulator` now includes warning episode,
+notification eligibility/outbox/cooldown and real Redis/Celery worker checks. See
+M5_RESULTS for exact local evidence and failed/corrected attempts. `flutter test`
+includes warning review/retry and permission-session synchronization. The owned
+Android AVD flow is runnable with scripts/check_m5_android.ps1 after starting the
+local API8005/Auth Emulator. It changes only the synthetic app's notification
+permission grant and account switching. Native revocation across process restart,
+FCM delivery, physical-device UAT, iOS compilation and participant acceptance remain
+separate gates.

@@ -33,8 +33,15 @@ class ProfileService:
                 )
                 row = connection.execute(
                     """
-                    SELECT timezone, financial_revision, onboarding_complete
-                    FROM account_profiles WHERE firebase_project_id = %s AND owner_uid = %s
+                    SELECT timezone, financial_revision,
+                      (opening_at IS NOT NULL AND safe_balance IS NOT NULL AND EXISTS (
+                        SELECT 1 FROM warning_preferences w WHERE
+                        w.firebase_project_id=p.firebase_project_id AND w.owner_uid=p.owner_uid)
+                       AND (SELECT count(*) FROM planning_status s WHERE
+                        s.firebase_project_id=p.firebase_project_id AND s.owner_uid=p.owner_uid
+                        AND s.unknown_details IS NULL AND s.confirmed_through >=
+                        (CURRENT_TIMESTAMP AT TIME ZONE p.timezone)::date)=2) AS onboarding_complete
+                    FROM account_profiles p WHERE firebase_project_id = %s AND owner_uid = %s
                 """,
                     (identity.project_id, identity.uid),
                 ).fetchone()

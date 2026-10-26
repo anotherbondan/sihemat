@@ -227,9 +227,13 @@ class LedgerService:
     def __init__(self, settings):
         self.settings = settings
 
-    def run(self, identity, action):
+    def run_existing(self, identity, action):
+        return self.run(identity, action, bootstrap=False)
+
+    def run(self, identity, action, bootstrap=True):
         try:
-            ProfileService(self.settings).get(identity)
+            if bootstrap:
+                ProfileService(self.settings).get(identity)
             with database_connection(self.settings) as connection:
                 connection.row_factory = dict_row
                 # Lock also makes multi-query reads coherent with every financial writer.
@@ -238,6 +242,8 @@ class LedgerService:
                     "AND owner_uid=%s FOR UPDATE",
                     (identity.project_id, identity.uid),
                 ).fetchone()
+                if row is None:
+                    return None
                 return action(connection, row, (identity.project_id, identity.uid))
         except (psycopg.Error, RuntimeError):
             raise ApiError(503, "LEDGER_UNAVAILABLE", "Data sementara tidak tersedia.") from None
@@ -255,6 +261,12 @@ class LedgerService:
         ).fetchall()
         for row in covered:
             result.missing_setup_fields.remove(row["kind"] + "_schedules")
+        confirmed = c.execute(
+            "SELECT 1 FROM warning_preferences WHERE firebase_project_id=%s AND owner_uid=%s", o
+        ).fetchone()
+        if confirmed:
+            result.missing_setup_fields.remove("warning_preferences")
+        result.onboarding_complete = not result.missing_setup_fields
         return result
 
     def setup(self, identity):

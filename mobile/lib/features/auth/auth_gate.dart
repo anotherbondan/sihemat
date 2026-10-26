@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../warnings/push_permission.dart';
 import '../ledger/ledger_repository.dart';
 import '../ledger/ledger_screen.dart';
 
@@ -14,11 +15,13 @@ class AuthGate extends StatefulWidget {
     required this.profiles,
     required this.health,
     this.ledger,
+    this.pushPermissions,
   });
   final AuthRepository auth;
   final ProfileRepository profiles;
   final HealthRepository health;
   final LedgerRepository? ledger;
+  final PushPermissionGateway? pushPermissions;
   @override
   State<AuthGate> createState() => _AuthGateState();
 }
@@ -87,6 +90,8 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
             key: ValueKey(user.uid),
             repository: widget.ledger!,
             logout: widget.auth.signOut,
+            pushPermissions: widget.pushPermissions,
+            resume: _resume,
           );
         }
         return ProfileScreen(

@@ -116,3 +116,15 @@ M3 integration: use the backend Auth Emulator configuration with --port 8003 and
 POSTGRES_PORT=15433; run `flutter test integration_test/assistant_flow_test.dart
 -d emulator-5554`. The fake banner is intentional; no live LLM/voice capability is
 claimed by this build.
+
+M5 local flow: Beranda -> Peringatan -> Tinjau preferensi -> Konfirmasi preferensi.
+In-app warnings remain available with push off/denied/revoked. Native permission
+read/request channels are wired; authenticated resume syncs status and refreshes an
+open warning screen. Logout revokes the session device binding before clearing auth;
+uncertain revocation can be retried. Preference saves do not change financial revision.
+
+This build does not register FCM tokens or receive/display push. Permission-only
+records cannot dispatch. Native iOS source remains unbuilt without macOS/Xcode.
+Persistent device rebind, real FCM and OS delivery/deep-link checks remain M6 gates.
+Android integration uses local Auth Emulator plus API8005 and host permission
+handshakes in docs/M5_RESULTS.md. All fixtures are synthetic; this is not a pilot build.

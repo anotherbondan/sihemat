@@ -77,6 +77,8 @@ def test_runtime_routes_are_authenticated():
             "/api/v1/health/ready",
             "/api/v1/profile",
             "/api/v1/warnings",
+            "/api/v1/warning-preferences",
+            "/api/v1/push-devices/{did}",
             "/api/v1/conversations",
             "/api/v1/conversations/{cid}",
             "/api/v1/conversations/{cid}/messages",

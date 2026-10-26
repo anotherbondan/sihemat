@@ -4,7 +4,8 @@ Python 3.13.7 and uv 0.13.1. FastAPI health + Firebase-authenticated self profil
 M2 ledger/dashboard and M4 confirmed schedules/allocations/calendar projections/
 read-only simulations are implemented. M3 adds fake text drafts, explicit atomic
 confirmation and owner-scoped assistant history. M5a adds persisted deterministic warning episodes and authenticated GET /warnings.
-Live LLM/voice/worker/push remain unimplemented. No participant deployment yet. See docs/M3_RESULTS.md.
+M5b adds opt-in preferences/device state, durable outbox and a fake push worker.
+Live LLM/voice/push and participant deployment remain absent. See docs/M5_RESULTS.md.
 
 From repository root, copy `.env.example` to `.env` only if no local file exists,
 set a private POSTGRES_PASSWORD, then `docker compose up -d --wait db redis`.
@@ -106,3 +107,19 @@ version. GET /api/v1/warnings reconciles active episodes on refresh; confirmed
 financial writes persist risk in the same transaction. No provider is called.
 Push outbox/preferences/worker and mobile warnings remain a following slice.
 See docs/M5_RESULTS.md for exact evidence and limitations.
+
+M5b implements preferences, device permission/token state and a durable fake push
+outbox. Apply migration006 before starting API or worker. In separate backend shells
+with the same private DB settings and POSTGRES_PORT override:
+
+```powershell
+uv run celery -A app.worker:app worker --pool=solo --concurrency=1 --loglevel=WARNING
+uv run celery -A app.worker:app beat --loglevel=WARNING --schedule=../tmp/hebat-celerybeat
+```
+
+Run exactly one Beat scheduler. One60s entry handles due outbox work and daily08:00
+WIB catch-up. Windows solo-worker evidence is separate from Linux deployment checks.
+The broker defaults to Redis database1 and queue hebat-warnings, JSON identifier
+arguments and no result backend. REDIS_URL explicitly overrides the broker URL.
+Fake completion is simulated, not FCM delivery. Claimed/uncertain events are not
+auto-resent; do not reset them manually to bypass cooldown. Live push remains absent.

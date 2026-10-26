@@ -199,7 +199,7 @@ Draft valid only if all needed fields are resolved and reference/ownership match
 
 ## Versioning and freshness
 Any ledger/opening/assumption change increments financial_revision; threshold or
-warning preference updates also invalidate affected risk results with a revision.
+warning preference updates use a separate preferences_revision for notification eligibility.
 Every numerical AI explanation is tied to a snapshot version/as_of. Stale result
 is visibly stale or recomputed; never silently apply it. JSON Schema is draft;
 run contract parity tests when generating Pydantic/Flutter DTOs in M3.
@@ -373,3 +373,44 @@ rules. Push permission/LLM/provider availability is not consulted by this servic
 This is M5a only: warning preferences/device APIs, durable push outbox, quiet-hour/
 cooldown dispatch, daily Beat/worker and Flutter warning presentation remain absent.
 The future PATCH /warning-preferences row above is still a design target.
+
+## M5b local notification contract (26 Oct 2026)
+
+Implemented authenticated, no-store routes:
+
+| Route | Request / response |
+| --- | --- |
+| GET /warning-preferences | financial_revision, preferences_revision (0 initially), confirmed, push_enabled (false initially), enabled_types |
+| PATCH /warning-preferences | expected_preferences_revision, explicit push_enabled and enabled_types; returns current preferences |
+| GET /push-devices/{did} | Owner-scoped UUID, device_revision and permission; no token returned |
+| PUT /push-devices/{did} | expected_device_revision (0 on first write), permission unknown/denied/revoked/permitted; optional secret token only when permitted |
+| DELETE /push-devices/{did} | expected_device_revision query; revokes permission, removes token and returns current state |
+
+Mutations require Idempotency-Key. Replays return CURRENT opt-in/device state, so
+a retry cannot reinstate revoked permission or old preferences. Stale revisions
+conflict independently of financial_revision. Receipts retain hashes, never raw
+push tokens. Global token uniqueness prevents simultaneous cross-account binding;
+revoke the old authenticated binding before another account registers the token.
+Foreign/missing devices return404 on GET. A permitted device without a token
+records OS permission but cannot receive push. No owner selector is accepted.
+
+Saving preferences completes that onboarding field even when push is off. Profile
+and setup completeness additionally require opening, threshold and current planning
+coverage. Warning types affect push only; financial revisions remain unchanged.
+
+New eligible episodes enqueue atomically. One event per episode; later opt-in never
+backfills old episodes. Dispatch re-evaluates latest state and rebases the financial
+revision when risk remains eligible. Recovery, unknown evidence, disabled preferences
+or no permitted token cancel pending delivery. Quiet hours use fixed WIB21:00–08:00;
+cooldown is rolling24h per owner/rule across devices. Deferred events stay pending.
+
+Dispatch commits a claim before provider work, then rechecks eligibility under the
+owner lock to serialize server-side revocation with sending. Fake work ends as
+simulated, never OS-delivered. Uncertain acknowledgement/provider exceptions end
+as uncertain; a crash leaving claimed work does not automatically resend it. Every
+reserved attempt counts toward cooldown. This conservative default can miss a push
+but prevents uncertain retries from sending twice. No HTTP dispatch/outbox API exists.
+
+One60s Beat maintenance entry handles due outbox and daily08:00 WIB reconciliation
+with catch-up after downtime. Jobs carry owner identifiers and cannot bootstrap a
+deleted profile. API refresh remains independent of Redis/worker availability.

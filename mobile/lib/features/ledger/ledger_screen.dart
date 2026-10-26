@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'ledger_repository.dart';
+import '../warnings/push_permission.dart';
+import '../warnings/warnings_screen.dart';
 import '../planning/planning_screen.dart';
 import '../assistant/assistant_screen.dart';
 
@@ -9,8 +11,12 @@ class LedgerScreen extends StatefulWidget {
     super.key,
     required this.repository,
     required this.logout,
+    this.pushPermissions,
+    this.resume = 0,
   });
   final LedgerRepository repository;
+  final PushPermissionGateway? pushPermissions;
+  final int resume;
   final Future<void> Function() logout;
   @override
   State<LedgerScreen> createState() => _LedgerScreenState();
@@ -46,10 +52,33 @@ class _LedgerScreenState extends State<LedgerScreen> {
   final note = TextEditingController();
   String kind = 'expense';
   bool leaving = false, needsReload = false, profileTab = false;
+  bool warningsTab = false;
+  PushSession? push;
+
+  Future<void> _syncPush() async {
+    try {
+      await push?.sync();
+    } catch (_) {
+      /* Ledger and in-app warnings stay available. */
+    }
+    if (mounted && !leaving) setState(() {});
+  }
+
+  @override
+  void didUpdateWidget(LedgerScreen old) {
+    super.didUpdateWidget(old);
+    if (old.resume != widget.resume && !leaving) {
+      _syncPush();
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    if (widget.pushPermissions != null) {
+      push = PushSession(widget.repository, widget.pushPermissions!);
+      _syncPush();
+    }
     _load();
   }
 
@@ -463,6 +492,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
               busy = true;
             });
             try {
+              await push?.revoke();
               await widget.logout();
             } catch (_) {
               if (mounted) {
@@ -477,7 +507,17 @@ class _LedgerScreenState extends State<LedgerScreen> {
         ),
       ],
     ),
-    body: assistantTab && !leaving
+    body: warningsTab && !leaving
+        ? WarningsScreen(
+            repository: widget.repository,
+            push: push,
+            resume: widget.resume,
+            close: () {
+              setState(() => warningsTab = false);
+              _load();
+            },
+          )
+        : assistantTab && !leaving
         ? AssistantScreen(
             repository: widget.repository,
             close: () {
@@ -785,12 +825,22 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         }),
                         child: const Text('Profil akun'),
                       ),
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : () => setState(() => warningsTab = true),
+                        child: const Text('Peringatan'),
+                      ),
                     ],
                   ),
                   if (profileTab) ...[
                     const Text('Akun terhubung'),
                     Text('Revisi finansial: $revision'),
-                    const Text('Onboarding finansial belum lengkap.'),
+                    Text(
+                      setup?['onboarding_complete'] == true
+                          ? 'Data awal telah dikonfirmasi.'
+                          : 'Onboarding finansial belum lengkap.',
+                    ),
                   ],
                   if (!transactions && !profileTab && dashboard != null) ...[
                     Text(

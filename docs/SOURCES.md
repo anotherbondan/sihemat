@@ -104,3 +104,13 @@ DTOs are in contracts/examples/assistant-v0.1.json and are consumed by backend a
 Flutter tests. Real PostgreSQL and Auth Emulator evidence, exact commands and limits
 are recorded in M3_RESULTS.md. This does not establish model accuracy, privacy of a
 future provider, participant readiness or a research outcome.
+
+## M5 integration references (checked26 Oct2026)
+
+- [Celery periodic tasks](https://docs.celeryq.dev/en/main/userguide/periodic-tasks.html):
+  single scheduler, timezone and Beat/worker separation; code pins stable5.6.3.
+- [Android notification permission](https://developer.android.com/develop/ui/views/notifications/notification-permission):
+  POST_NOTIFICATIONS, contextual request and granted/denied testing.
+- [Apple notification authorization](https://developer.apple.com/documentation/usernotifications/asking-permission-to-use-notifications):
+  native permission seam only; iOS compilation/device evidence remains absent.
+No live FCM SDK, provider retention or pricing is inferred from these references.

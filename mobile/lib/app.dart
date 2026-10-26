@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'features/warnings/push_permission.dart';
 import 'features/ledger/ledger_repository.dart';
 
 import 'features/health/health_repository.dart';
@@ -14,12 +15,14 @@ class HebatApp extends StatefulWidget {
     this.auth,
     this.profiles,
     this.ledger,
+    this.pushPermissions,
   }) : assert((auth == null) == (profiles == null));
 
   final HealthRepository repository;
   final AuthRepository? auth;
   final ProfileRepository? profiles;
   final LedgerRepository? ledger;
+  final PushPermissionGateway? pushPermissions;
 
   @override
   State<HebatApp> createState() => _HebatAppState();
@@ -49,6 +52,7 @@ class _HebatAppState extends State<HebatApp> {
             profiles: widget.profiles!,
             health: widget.repository,
             ledger: widget.ledger,
+            pushPermissions: widget.pushPermissions,
           ),
   );
 }

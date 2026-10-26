@@ -17,10 +17,10 @@ M0_RESULTS. M1 local identity/profile slice is verified in M1_RESULTS; live Goog
 configuration/device verification remains pending. M2 ledger evidence is in M2_RESULTS;
 M4 confirmed schedules/projections/simulation implementation is recorded in M4_RESULTS;
 M3 fake text/history evidence is in M3_RESULTS; M5a persisted warning episodes are
-implemented; next is M5b preferences/outbox lifecycle.
+implemented; M5b local fake preferences/outbox/worker/mobile flow follows in M5_RESULTS.
 
 M2 ledger-first implementation and evidence are recorded in M2_RESULTS; R02 is partial
-with warning preferences still deferred to M5. M5 is partial (persisted episodes);
+with participant onboarding gates remaining. M5 local fake lifecycle is implemented;
 M6-M7 remain unimplemented; M3 fake/M4
 local evidence is in M3_RESULTS/M4_RESULTS. M1 live acceptance remains incomplete. The [SETUP_AUDIT](SETUP_AUDIT.md) is historical
 (17 Oct); M0 evidence is refreshed in STATUS. Preparation document completion is
@@ -102,8 +102,9 @@ Firebase Emulator and Android two-account flow. Participant/live gates remain op
 ## M5 - deterministic warnings dan notification lifecycle
 M5a: persisted current/forecast/deterioration episodes, atomic financial-write hooks
 and authenticated refresh implemented. Evidence: [M5_RESULTS](M5_RESULTS.md).
-M5b next: preferences/device state, retry-safe outbox and fake dispatch; worker,
-08:00 schedule and Flutter warning flow remain acceptance work.
+M5b: preferences/device state, retry-safe outbox/fake dispatch, one Beat entry and
+shared owner jobs plus Flutter warning review/native permission seam implemented.
+See M5_RESULTS for actual checks and remaining live FCM/device/participant gates.
 
 Persist current/forecast warnings + retry-safe episodes/outbox; shared service
 called on relevant writes/refresh and worker; one Beat schedule. Fake FCM dahulu.

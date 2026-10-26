@@ -120,3 +120,24 @@ preserve that comparison. Internal resolved history is retained for the operatio
 account lifetime; GET exposes active episodes only. Migration005 adds warning data
 without rewriting existing financial receipts. No push eligibility, outbox or
 scheduler is claimed by M5a; those remain the next slice. No new dependencies.
+
+2026-10-26 M5b defaults (D11/D16): preferences start unconfirmed/off, offering all
+warning types without automatic opt-in. Separate preference/device revisions keep
+financial draft freshness independent. Permission-only devices without tokens are
+ineligible. Receipt replay resolves current state. Only newly opened eligible
+episodes enqueue; enabling later does not backfill old/cancelled events. Dispatch
+chooses one most-recent permitted token across devices. A durable claim consumes
+cooldown even on crash/uncertain acknowledgement, with no automatic resend. This
+can miss a push; it is not an exactly-once OS guarantee.
+
+One60s Beat entry handles due work and daily08:00 WIB catch-up using the shared
+service and daily owner marker. Celery5.6.3/Kombu5.6.2/Redis client6.4.0 are locked.
+The M0 Redis client8.1 required prerelease Kombu for this Celery line; stable
+compatibility was chosen. Windows solo-worker evidence is separate from deployment.
+
+Flutter adds warning list and explicit preference review/confirm. Native permission
+is queried at authenticated startup/resume, requested only on a visible button.
+Session device UUID/retry state is memory-only. The native gateway supplies no FCM
+token. Persistent device rebind after process restart, real adapter timeouts, FCM
+configuration and OS delivery/deep-link UAT are M6 gates before live activation.
+Denial never gates ledger access. No live provider or deployment was activated.
