@@ -1,0 +1,123 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:http/http.dart' as http;
+
+import '../auth/auth_repository.dart';
+
+enum LedgerFailure { stale, invalid, unavailable, changed, unauthorized }
+
+class LedgerOperation {
+  LedgerOperation(this.method, this.path, Map<String, dynamic> body)
+    : body = Map.unmodifiable(body),
+      key = List.generate(
+        24,
+        (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
+      ).join();
+  final String method;
+  final String path;
+  final Map<String, dynamic> body;
+  final String key;
+}
+
+abstract interface class LedgerRepository {
+  Future<Map<String, dynamic>> read(String path);
+  Future<Map<String, dynamic>> save(LedgerOperation operation);
+  void close();
+}
+
+class HttpLedgerRepository implements LedgerRepository {
+  HttpLedgerRepository({
+    required this.baseUrl,
+    required this.auth,
+    required this.client,
+    this.timeout = const Duration(seconds: 12),
+  });
+  final Uri baseUrl;
+  final AuthRepository auth;
+  final http.Client client;
+  final Duration timeout;
+  @override
+  Future<Map<String, dynamic>> read(String path) => _request('GET', path, null);
+  @override
+  Future<Map<String, dynamic>> save(LedgerOperation operation) =>
+      _request(operation.method, operation.path, operation);
+
+  Future<Map<String, dynamic>> _request(
+    String method,
+    String path,
+    LedgerOperation? op,
+  ) async {
+    final uid = auth.currentUid;
+    if (uid == null) throw LedgerFailure.unauthorized;
+    try {
+      for (var attempt = 0; attempt < 2; attempt++) {
+        final token = await auth.token(forceRefresh: attempt == 1);
+        if (token.uid != uid || auth.currentUid != uid) {
+          throw LedgerFailure.changed;
+        }
+        final request = http.Request(method, baseUrl.resolve('/api/v1/$path'))
+          ..followRedirects = false
+          ..headers['Authorization'] = 'Bearer ${token.value}';
+        if (op != null) {
+          request.headers['Idempotency-Key'] = op.key;
+          if (method != 'DELETE') {
+            request.headers['Content-Type'] = 'application/json';
+            request.body = jsonEncode(op.body);
+          }
+        }
+        final response = await (() async => http.Response.fromStream(
+          await client.send(request),
+        ))().timeout(timeout);
+        if (auth.currentUid != uid) throw LedgerFailure.changed;
+        if (response.statusCode == 401 && attempt == 0) continue;
+        if (response.statusCode == 409) throw LedgerFailure.stale;
+        if (response.statusCode == 422) throw LedgerFailure.invalid;
+        if (response.statusCode == 401 || response.statusCode == 403) {
+          throw LedgerFailure.unauthorized;
+        }
+        if (response.statusCode != 200) throw LedgerFailure.unavailable;
+        final data = jsonDecode(response.body);
+        if (data is! Map<String, dynamic> ||
+            data['financial_revision'] is! int ||
+            (data['financial_revision'] as int) < 0) {
+          throw LedgerFailure.unavailable;
+        }
+        if (op != null) {
+          final field = method == 'DELETE'
+              ? 'deleted_id'
+              : path == 'onboarding'
+              ? 'onboarding'
+              : 'transaction';
+          if (method == 'DELETE'
+              ? data[field] is! String
+              : data[field] is! Map<String, dynamic>) {
+            throw LedgerFailure.unavailable;
+          }
+        }
+        return data;
+      }
+      throw LedgerFailure.unauthorized;
+    } on TimeoutException {
+      throw LedgerFailure.unavailable;
+    } on http.ClientException {
+      throw LedgerFailure.unavailable;
+    } on FormatException {
+      throw LedgerFailure.unavailable;
+    }
+  }
+
+  @override
+  void close() => client.close();
+}
+
+String formatIdr(String amount) {
+  final parts = amount.split('.');
+  final digits = parts.first.replaceAll('-', '');
+  final grouped = digits.replaceAllMapped(
+    RegExp(r'(\d)(?=(\d{3})+$)'),
+    (m) => '${m[1]}.',
+  );
+  return '${parts.first.startsWith('-') ? '-' : ''}Rp$grouped,${parts.length > 1 ? parts[1] : '00'}';
+}

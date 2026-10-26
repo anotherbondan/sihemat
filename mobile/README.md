@@ -1,8 +1,9 @@
 # HEBAT mobile baseline
 
-Flutter 3.35.7 / Dart 3.9.2. Android/iOS scaffolds; only the Indonesian backend
-health screen plus Google login/profile/logout are implemented. Financial UI is
-not implemented; live Google configuration is pending.
+Flutter 3.35.7 / Dart 3.9.2. Android/iOS scaffolds, Indonesian backend health,
+Google login/profile/logout, opening review, manual confirm/edit/delete and dashboard
+are implemented through M2;
+live Google configuration is pending. Schedules remain M4 and onboarding incomplete.
 
 From mobile:
 
@@ -91,3 +92,13 @@ The test verifies profile fetch, actual platform secure-store restoration/refres
 logout cleanup and a second owner. It does not exercise a live Google chooser.
 Rebuild `flutter build apk --debug --no-pub` afterward to replace the test entry
 APK with the normal app. See [M1 results](../docs/M1_RESULTS.md) for measured checks.
+
+M2: `flutter test integration_test/ledger_flow_test.dart -d emulator-5554` uses
+the same API8001/Auth Emulator setup (backend POSTGRES_PORT=15433 on this host).
+It confirms opening balance, income/expense, edit/delete and a second isolated owner.
+Money input uses exact decimal strings such as 25000.00; effective time uses ISO
+8601 with visible offset and profile timezone. Repeated/uncertain saves retain the
+same operation key and immutable body in memory; conflicts require reload/review.
+Pending state is cleared on logout/account switch. App termination loses pending
+UI state; users should reload and inspect the ledger before making a new operation.
+No offline queue, schedules, AI, voice, forecasts or persisted warning episodes.

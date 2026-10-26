@@ -25,6 +25,10 @@ DECISIONS. Semua baris adalah target, belum menyatakan sudah diimplementasikan.
 | E02 | Nominal/waktu exact | Decimal strings dan timezone eksplisit; fixture golden dan boundary tests lulus | M2/M4 |
 | E03 | Failures | LLM down -> manual; FCM down -> warning tersimpan; stale confirmation -> conflict; tidak ada pesan sukses palsu | M3/M5 |
 
+M2 status: R02 partial (opening anchor/optional safe balance implemented; schedules
+and warning preferences pending M4/M5). R03 and dashboard portion of R07 have local
+verification in M2_RESULTS; assistant insight/classification/forecast remain later.
+
 Pemetaan UAT laporan: catat freelance 500000 -> R04; ringkasan bulanan -> R07;
 pola kategori -> R07; proyeksi bulan berikutnya -> R08; pembelian 500000 dan
 pengurangan 200000/bulan -> R09; push denied/revoked -> R13.

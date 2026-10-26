@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'features/ledger/ledger_repository.dart';
 
 import 'app.dart';
 import 'features/health/health_repository.dart';
@@ -20,6 +21,11 @@ Future<void> main() async {
       HebatApp(
         repository: health,
         auth: auth,
+        ledger: HttpLedgerRepository(
+          baseUrl: health.baseUrl,
+          auth: auth,
+          client: http.Client(),
+        ),
         profiles: HttpProfileRepository(
           baseUrl: health.baseUrl,
           auth: auth,

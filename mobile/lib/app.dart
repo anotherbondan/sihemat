@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'features/ledger/ledger_repository.dart';
 
 import 'features/health/health_repository.dart';
 import 'features/health/health_screen.dart';
@@ -12,11 +13,13 @@ class HebatApp extends StatefulWidget {
     required this.repository,
     this.auth,
     this.profiles,
+    this.ledger,
   }) : assert((auth == null) == (profiles == null));
 
   final HealthRepository repository;
   final AuthRepository? auth;
   final ProfileRepository? profiles;
+  final LedgerRepository? ledger;
 
   @override
   State<HebatApp> createState() => _HebatAppState();
@@ -27,6 +30,7 @@ class _HebatAppState extends State<HebatApp> {
   void dispose() {
     widget.repository.close();
     widget.profiles?.close();
+    widget.ledger?.close();
     super.dispose();
   }
 
@@ -44,6 +48,7 @@ class _HebatAppState extends State<HebatApp> {
             auth: widget.auth!,
             profiles: widget.profiles!,
             health: widget.repository,
+            ledger: widget.ledger,
           ),
   );
 }

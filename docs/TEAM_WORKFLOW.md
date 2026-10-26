@@ -19,8 +19,8 @@ enabled; they do not excuse a participant-readiness claim.
 | Date | Backend | Flutter | Shared acceptance |
 | --- | --- | --- | --- |
 | 26 Oct | Setup refresh, API/DB baseline, Firebase verification, Railway baseline | UX, Android scaffold, repositories/navigation, login/signing | Signed test APK -> deployed health/profile |
-| 27 Oct | Onboarding, schedules, manual ledger/idempotency/edit/delete/dashboard | Onboarding, forms/list/edit, dashboard/retry | Two isolated accounts -> correct dashboard |
-| 28 Oct | Forecast, allocations, assumption confirm, read-only simulation, predicates | Horizons, assumptions, what-if, warnings | Reference arithmetic; unchanged scenario baseline |
+| 27 Oct | Opening anchor, manual ledger/idempotency/edit/delete/dashboard; R02 partial | Opening review, forms/list/edit, dashboard/retry | Two isolated accounts -> correct dashboard; M2 evidence in M2_RESULTS |
+| 28 Oct | Confirmed schedules, forecast, allocations, assumption confirm, read-only simulation, predicates | Schedules, horizons, assumptions, what-if, warnings | Complete remaining financial setup; reference arithmetic; unchanged scenario baseline |
 | 29 Oct | AI drafts/correction/confirm, history, STT, usage reservations | Assistant, review, transcript -> Send -> confirm | Synthetic AI/voice and manual outage fallback |
 | 30 Oct | Beat/worker, episodes/outbox/FCM, deletion, restore, costs | Push lifecycle, switching/deletion, accessibility/device failures | Signed build full UAT on Railway |
 | 31 Oct | Fixes, concurrency/isolation, restore/purge evidence, release | Regression, final signing/APK, installation instructions | All release evidence and limitations recorded |

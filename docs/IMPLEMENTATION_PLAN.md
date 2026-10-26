@@ -14,9 +14,11 @@ Preparation guides/contracts are committed. M0 backend/infra and Flutter baselin
 are implemented and locally verified, including Android build/emulator flow.
 iOS build is unverified pending macOS/Xcode; hosted CI has not run. See STATUS and
 M0_RESULTS. M1 local identity/profile slice is verified in M1_RESULTS; live Google
-configuration/device verification remains pending. Next independent slice: M2.
+configuration/device verification remains pending. M2 ledger evidence is in M2_RESULTS;
+next slice from the accepted M2 plan: M4 confirmed schedules/projections/simulation.
 
-M2-M7 remain unimplemented. M1 live acceptance remains incomplete. The [SETUP_AUDIT](SETUP_AUDIT.md) is historical
+M2 ledger-first implementation and evidence are recorded in M2_RESULTS; R02 is partial
+with schedules deferred to M4. M3-M7 remain unimplemented. M1 live acceptance remains incomplete. The [SETUP_AUDIT](SETUP_AUDIT.md) is historical
 (17 Oct); M0 evidence is refreshed in STATUS. Preparation document completion is
 not feature completion. Setiap slice: baca konteks relevan -> acceptance -> implementasi
 minimal -> checks nyata -> update STATUS -> handoff. Prioritaskan backend core
@@ -67,6 +69,9 @@ Done: authenticated owner filter untuk contoh resource, invalid/expired token
 failure, A tidak bisa akses B, tidak ada bypass pada participant environment.
 
 ## M2 - manual transaction -> dashboard (vertical slice pertama)
+Scope refinement from user plan: opening anchor and optional safe threshold only;
+confirmed income/expense schedules move to M4. Keep full financial onboarding
+visibly incomplete; route ledger access by opening anchor. Evidence: M2_RESULTS.
 Opening anchor/onboarding, Decimal ledger, dates, exact totals, manual form, confirm
 Save, duplicate-safe create, edit/delete and dashboard. No LLM dependency.
 Done: ledger fixtures + real DB idempotency/ownership integration, Flutter form

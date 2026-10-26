@@ -19,7 +19,7 @@ Workflow `.github/workflows/preparation.yml` runs these two preparation checkers
 bernama jelas. Agent harus menambah job aplikasi setelah scaffold, bukan mengklaim
 CI preparation sebagai passing backend/mobile tests.
 
-## Installed application checks (M0/M1)
+## Installed application checks (M0/M1/M2)
 
 From backend: `uv sync --frozen`, `uv run ruff check .`,
 `uv run ruff format --check .`, `uv run pytest --run-integration`,
@@ -54,6 +54,18 @@ Live Google chooser, pilot project configuration, physical Android, release buil
 iOS Keychain and hosted CI remain unverified. These are not waived by emulator tests.
 
 ## Later milestone verification targets
+
+M2 extends the same backend suite with exact ledger/reconciliation, timestamp and
+amount boundaries, receipt concurrency/rollback, stale edits, deletion replay,
+owner/project isolation and stable filtered pagination. Shared synthetic fixture:
+contracts/examples/ledger-v0.1.json. Migration 002 preserves 001; migration tests
+copy all installed migrations before injecting failing later migrations.
+Flutter tests cover review, double tap, unknown save retry, malformed success,
+stale conflict and clearing/discarding financial state on account switch.
+`flutter test integration_test/ledger_flow_test.dart -d emulator-5554` exercises
+opening/create/edit/delete and two accounts through Auth Emulator/API/PostgreSQL.
+Measured results and local port override: [M2_RESULTS](M2_RESULTS.md). Schedules,
+forecasts, persisted warning episodes and participant-readiness checks remain later.
 Extend the actual checks above with domain migrations/DB constraints and participant
 release evidence in their owning milestones. uv.lock/pubspec.lock and runtime pins
 are supplied by M0; they do not establish later feature correctness.

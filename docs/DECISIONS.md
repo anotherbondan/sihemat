@@ -31,6 +31,22 @@ Current user instructions dapat memperbarui keputusan; catat asal dan dampaknya.
 | D21 | DEFAULT | Ordered SQL migrations via explicit python -m app.migrate: checksums, per-schema advisory transaction lock and rollback. Synchronous Psycopg per-request transaction, no ORM/pool. Public profile schema migrated locally; tests use unique synthetic schemas |
 
 ## Konflik/ketidaklengkapan yang ditemukan
+
+2026-10-26 M2 user plan: ledger-first scope; schedules move to M4 and R02 remains
+partial. Opening availability routes the app independently of complete onboarding.
+Engineering implementation: migration 002 preserves profiles/001 checksum;
+profile-row locks serialize financial mutations and coherent reads; immutable
+owner-scoped receipts replay before revision checks and survive soft deletion with
+no TTL for the operational account lifetime. Input maximum matches NUMERIC(20,2),
+exact two-place strings, no rounding. IDR/Asia/Jakarta/strict threshold remain
+documented defaults rather than research-approved policies. Monthly reports use
+inclusive local dates; entirely pre-anchor periods are rejected. M2 pending mobile
+operations stay in memory until resolved or logout; app termination does not provide
+offline synchronization. Live M1 Google validation remains a separate gate.
+
+Local verification uses POSTGRES_PORT=15433 because another project's running DB
+occupies 15432. Existing HEBAT volume and unrelated project are preserved; use the
+process override for API, migrations and checks. This is a local environment choice.
 - Diagram menampilkan orchestrator sebagai kotak terpisah; diskusi menegaskan modul
   Python. Batas proses aktual adalah API dan Celery Worker yang berbagi modul.
 - Lampiran UAT menulis periksa transaksi 'yang dicatat'. Syarat confirm sebelum

@@ -127,12 +127,14 @@ def test_failed_migration_rolls_back_ddl_and_version_record(
 ):
     from app import migrate as runner
 
-    source = runner.MIGRATIONS / "001_profiles.sql"
-    (tmp_path / source.name).write_text(source.read_text(), encoding="utf-8")
-    (tmp_path / "002_probe.sql").write_text(
+    versions = []
+    for source in sorted(runner.MIGRATIONS.glob("*.sql")):
+        (tmp_path / source.name).write_text(source.read_text(), encoding="utf-8")
+        versions.append((source.name,))
+    (tmp_path / "900_probe.sql").write_text(
         "CREATE TABLE migration_probe(value TEXT)", encoding="utf-8"
     )
-    (tmp_path / "003_invalid.sql").write_text("THIS IS NOT SQL", encoding="utf-8")
+    (tmp_path / "901_invalid.sql").write_text("THIS IS NOT SQL", encoding="utf-8")
     monkeypatch.setattr(runner, "MIGRATIONS", tmp_path)
     import psycopg
 
@@ -140,14 +142,15 @@ def test_failed_migration_rolls_back_ddl_and_version_record(
         runner.migrate(account_database)
     with database_connection(account_database) as connection:
         assert connection.execute("SELECT to_regclass('migration_probe')").fetchone() == (None,)
-        assert connection.execute("SELECT version FROM schema_migrations").fetchall() == [
-            ("001_profiles.sql",)
-        ]
+        assert (
+            connection.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall()
+            == versions
+        )
 
 
 def test_missing_profile_schema_returns_generic_retryable_error(account_database):
     with database_connection(account_database) as connection:
-        connection.execute("DROP TABLE account_profiles")
+        connection.execute("DROP TABLE account_profiles CASCADE")
     with TestClient(create_app(account_database, verifier=TestTokens())) as client:
         response = client.get("/api/v1/profile", headers={"Authorization": "Bearer synthetic-a"})
     assert response.status_code == 503

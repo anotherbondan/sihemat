@@ -1,7 +1,8 @@
 # HEBAT backend baseline
 
 Python 3.13.7 and uv 0.13.1. FastAPI health + Firebase-authenticated self profile and transactional SQL migrations.
-Financial features and worker remain unimplemented. No participant deployment yet.
+M2 opening/manual ledger/dashboard is implemented; schedules, forecasts and worker
+remain unimplemented. No participant deployment yet. See docs/M2_RESULTS.md.
 
 From repository root, copy `.env.example` to `.env` only if no local file exists,
 set a private POSTGRES_PASSWORD, then `docker compose up -d --wait db redis`.
@@ -68,7 +69,13 @@ Actual project configuration and live device login remain unverified.
 selector is accepted: owner is verified `(Firebase project, UID)`. First access
 creates only a nonfinancial profile (timezone default, revision 0, onboarding false)
 using INSERT ON CONFLICT; no balance, assumptions or consent are invented.
-PATCH/DELETE profiles and all financial routes remain absent.
+PATCH/DELETE profiles remain absent. M2 adds onboarding, manual transaction CRUD
+and reconciled dashboard; request/response details are in docs/API.md.
+
+On this host 15432 is occupied by another project. Preserve its containers and the
+HEBAT volume. From root use `$env:POSTGRES_PORT='15433'` then
+`docker compose -p hebat up -d --wait db redis`; set the same process override in
+backend shells for migrations, API and tests. No credential changes are needed.
 
 `/api/v1/health/live` -> 200 alive independent of dependencies.
 `/api/v1/health/ready` -> 200 ready when both probes pass, otherwise 503 not_ready

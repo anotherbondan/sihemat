@@ -11,6 +11,7 @@ from app.core.errors import ErrorResponse, install_error_handlers
 from app.core.settings import Settings
 from app.integrations.identity import Identity, TokenVerifier, token_verifier, unauthenticated
 from app.integrations.providers import fake_providers
+from app.ledger_routes import ledger_router
 from app.services.health import HealthService, health_service
 from app.services.profiles import Profile, ProfileService
 
@@ -99,4 +100,5 @@ def create_app(
             dependencies=DependencyHealth(**dependencies),
         )
 
+    app.include_router(ledger_router(settings, current_identity))
     return app

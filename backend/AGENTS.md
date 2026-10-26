@@ -1,7 +1,7 @@
 # Backend scope
 Read root AGENTS plus financial rules/API/security before relevant work.
-Target FastAPI modular monolith shared with Celery. M0 health-only service exists;
-domain schema/auth and Celery remain unimplemented. Read STATUS for current evidence.
+Target FastAPI modular monolith shared with Celery. M0 health, M1 auth/profile and
+M2 manual ledger/dashboard exist; Celery remains unimplemented. Read STATUS for evidence.
 
 - Keep routes thin, domain arithmetic pure, services transactional, adapters
   replaceable. One unit-of-work/session per request/task; no shared mutable ORM

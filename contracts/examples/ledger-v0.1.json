@@ -1,0 +1,6 @@
+{
+  "opening": {"expected_revision": 0, "opening_balance": "1000000.00", "opening_at": "2026-01-01T00:00:00Z", "safe_balance": null},
+  "income": {"expected_revision": 1, "amount": "500000.00", "kind": "income", "occurred_at": "2026-01-02T00:00:00Z", "category": null, "note": null},
+  "expense": {"expected_revision": 2, "amount": "25000.00", "kind": "expense", "occurred_at": "2026-01-03T00:00:00Z", "category": "food", "note": null},
+  "expected": {"recorded_balance": "1475000.00", "formatted_idr": "Rp1.475.000,00", "income": "500000.00", "expense": "25000.00", "financial_revision": 3}
+}

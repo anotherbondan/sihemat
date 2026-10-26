@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../ledger/ledger_repository.dart';
+import '../ledger/ledger_screen.dart';
 
 import '../health/health_repository.dart';
 import '../health/health_screen.dart';
@@ -11,10 +13,12 @@ class AuthGate extends StatefulWidget {
     required this.auth,
     required this.profiles,
     required this.health,
+    this.ledger,
   });
   final AuthRepository auth;
   final ProfileRepository profiles;
   final HealthRepository health;
+  final LedgerRepository? ledger;
   @override
   State<AuthGate> createState() => _AuthGateState();
 }
@@ -78,6 +82,13 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
       }
       final user = state.data;
       if (user != null && !state.hasError) {
+        if (widget.ledger != null) {
+          return LedgerScreen(
+            key: ValueKey(user.uid),
+            repository: widget.ledger!,
+            logout: widget.auth.signOut,
+          );
+        }
         return ProfileScreen(
           key: ValueKey('${user.uid}:$_resume'),
           auth: widget.auth,

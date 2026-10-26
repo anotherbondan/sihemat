@@ -1,7 +1,7 @@
 # Kontrak API draft v0.2
 
-Health (M0) and authenticated GET /profile (M1) are implemented; remaining
-domain routes below are design targets. M2-M6
+Health (M0), authenticated GET /profile (M1), and the M2 ledger routes described
+below are implemented; other domain routes remain design targets. M3-M6
 menghasilkan DTO typed dan OpenAPI aktual dari FastAPI, lalu menyelaraskan klien.
 Base `/api/v1`; semua domain route terautentikasi. Owner hanya dari verified
 current_user. Amount strings dua pecahan, currency IDR; timestamps offset-aware.
@@ -45,7 +45,69 @@ Local emulator accepts synthetic tokens only with explicit demo-project settings
 normal disabled auth never creates a test identity. Mobile exchanges Google
 credentials with Firebase directly; backend does not implement a token-exchange API.
 
+## M2 implemented ledger contract
+
+The runtime v0.2 snapshot now also includes GET/PUT `/onboarding`, GET `/dashboard`,
+GET/POST `/transactions`, and PATCH/DELETE `/transactions/{item_id}`. Shared
+[synthetic ledger fixture](../contracts/examples/ledger-v0.1.json) is consumed by
+backend and Flutter tests. All routes require the existing verified Firebase owner.
+
+GET onboarding returns nullable opening_balance/opening_at/safe_balance, timezone,
+financial_revision, onboarding_complete=false and missing_setup_fields. The initial
+anchor is absent until confirmed. M2 supplies only the anchor and optional threshold;
+income_schedules, expense_schedules and warning_preferences remain missing. R02 is
+partial; anchor availability independently permits use of the ledger.
+
+PUT requires expected_revision, opening_balance and offset-aware opening_at;
+safe_balance may be null. Correcting an existing amount/time additionally requires
+confirm_anchor_correction=true and cannot exclude any active transaction. Opening
+time cannot be future. Threshold-only changes use this same explicit review flow.
+
+POST and PATCH require expected_revision, amount, kind (income/expense), occurred_at;
+category (1–80 characters) and note (1–500) are nullable. PATCH replaces all editable
+fields, so omitted optional fields become null. Amounts are canonical decimal strings
+with exactly two decimal places and at most 18 integer digits; maximum absolute input
+999999999999999999.99. Transaction amounts are positive, safe_balance nonnegative,
+and opening_balance may be negative. Excess precision and numeric JSON money are
+rejected rather than rounded. Times require ISO 8601 with offset and must satisfy
+opening_at < occurred_at <= server time. Future transactions are rejected; schedules
+are M4. DELETE requires expected_revision as a query parameter and soft-deletes.
+
+Every financial mutation requires a 1–128 character Idempotency-Key using letters,
+digits, underscore or hyphen. Keys are unique per owner across operations. A receipt
+stores operation, canonical validated body hash and original response atomically with
+the mutation/revision increment. Same key/operation/body replays BEFORE revision or
+resource checks, including after deletion; changed operation/body returns 409
+KEY_CONFLICT. Receipts have no TTL: retain for the operational account lifetime,
+with account purge/backup lifecycle implementation deferred to M7. expected_revision
+mismatch returns 409 REVISION_STALE. Transactional failure rolls back all changes.
+
+Successful mutations return financial_revision and transaction, onboarding or
+deleted_id (unused fields null). GET list returns items, next_cursor and revision;
+limit defaults 50, max 100. Optional start/end are inclusive offset-aware timestamps;
+category matches an exact category. Ordering is occurred_at DESC, id DESC. Forward
+cursor is the last timestamp|UUID, URL encoded by the client. Refresh after a revision
+change; this is not a historical immutable listing snapshot. Absent/not-owned
+transaction mutations return 404 after valid revision checks.
+
+GET dashboard accepts inclusive local-date period_start/period_end. Defaults are
+the current profile-local month through server as_of; future/reversed periods and
+periods entirely before the anchor are rejected. It returns recorded_balance,
+period_opening_balance, income, expense, period_closing_balance, category totals
+(including category=null), opening anchor, coverage_start/partial_coverage, timezone,
+as_of and revision. Period opening includes active transactions before period_start;
+closing adds period income less expense. Current recorded balance includes all active
+transactions through as_of regardless of the chosen reporting period. Partial
+coverage explicitly starts at the anchor. All reads take the same owner-profile lock
+as financial writers, giving one coherent committed basis. Negative balances remain.
+
+safe_balance=null means current_below_safe=null, displayed as “Batas aman belum
+diatur.” Otherwise only strict current balance < threshold is reported. No forecast,
+warning episode, push, classification or schedule is produced. Routes preserve
+error-envelope and Cache-Control: no-store conventions; DB failures return generic
+503 LEDGER_UNAVAILABLE. Flutter never computes balances or category totals.
 ## Konvensi
+
 Errors: `{ "error": { "code": "DRAFT_STALE", "message": "Periksa ulang draf.",
 "request_id": "...", "details": {} } }`. Details tidak memuat data akun lain.
 401 unauthenticated; 404 absent/not-owned resource; 409 stale/duplicate key with
