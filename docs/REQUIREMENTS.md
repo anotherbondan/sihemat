@@ -31,6 +31,8 @@ verification in M2_RESULTS; assistant insight/classification remain later.
 M4 local status: confirmed schedules/allocations, R08/R09 and pure R12 comparison
 are verified in M4_RESULTS. R02 remains partial until M5 warning preferences;
 warning persistence/push and participant readiness are not established.
+M3 local fake status: R04/R06/R14 workflows and deterministic R07 insight are
+verified in M3_RESULTS. General NLP/model accuracy and live R16 evidence remain M6.
 
 Pemetaan UAT laporan: catat freelance 500000 -> R04; ringkasan bulanan -> R07;
 pola kategori -> R07; proyeksi bulan berikutnya -> R08; pembelian 500000 dan

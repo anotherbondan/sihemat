@@ -3,9 +3,11 @@
 from dataclasses import dataclass
 from typing import Protocol
 
+from app.integrations.fake_drafts import fake_extraction
+
 
 class LlmAdapter(Protocol):
-    def propose(self, text: str) -> dict: ...
+    def propose(self, text: str, context: dict | None = None) -> dict: ...
 
 
 class SttAdapter(Protocol):
@@ -23,26 +25,8 @@ class PushAdapter(Protocol):
 
 
 class FakeLlm:
-    def propose(self, text: str) -> dict:
-        # Fixed synthetic output, not a parser or an authoritative transaction.
-        return {
-            "schema_version": "0.1",
-            "status": "needs_clarification",
-            "items": [
-                {
-                    "kind": None,
-                    "amount": None,
-                    "currency": "IDR",
-                    "occurred_on": None,
-                    "description": "Draf sintetis dari adapter fake",
-                    "category": None,
-                    "income_source": None,
-                    "essentiality": None,
-                    "inferred_fields": [],
-                }
-            ],
-            "clarification_questions": ["Periksa nominal, arah dan tanggal transaksi."],
-        }
+    def propose(self, text: str, context: dict | None = None) -> dict:
+        return fake_extraction(text, context)
 
 
 class FakeStt:

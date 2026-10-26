@@ -7,6 +7,7 @@ from fastapi import Depends, FastAPI, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
+from app.assistant_routes import assistant_router
 from app.core.errors import ErrorResponse, install_error_handlers
 from app.core.settings import Settings
 from app.integrations.identity import Identity, TokenVerifier, token_verifier, unauthenticated
@@ -101,6 +102,7 @@ def create_app(
             dependencies=DependencyHealth(**dependencies),
         )
 
+    app.include_router(assistant_router(settings, current_identity, app.state.providers.llm))
     app.include_router(ledger_router(settings, current_identity))
     app.include_router(planning_router(settings, current_identity))
     return app

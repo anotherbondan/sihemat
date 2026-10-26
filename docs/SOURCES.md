@@ -94,3 +94,13 @@ M4 calculations and integration checks use synthetic fixtures, local PostgreSQL
 introduced. Independent expected arithmetic is in contracts/examples/planning-v0.1.json;
 actual commands/results and limits are recorded in M4_RESULTS.md. This is local
 engineering evidence, not participant/research outcome evidence.
+
+## M3 local evidence
+
+No new provider SDK, external model integration or paid call was introduced.
+Typed validation parallels contracts/transaction-draft.schema.json; the10 fixed fake
+examples are checked against tests/fixtures/nlp_cases.json. Shared synthetic runtime
+DTOs are in contracts/examples/assistant-v0.1.json and are consumed by backend and
+Flutter tests. Real PostgreSQL and Auth Emulator evidence, exact commands and limits
+are recorded in M3_RESULTS.md. This does not establish model accuracy, privacy of a
+future provider, participant readiness or a research outcome.

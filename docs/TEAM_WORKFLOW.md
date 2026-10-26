@@ -21,7 +21,7 @@ enabled; they do not excuse a participant-readiness claim.
 | 26 Oct | Setup refresh, API/DB baseline, Firebase verification, Railway baseline | UX, Android scaffold, repositories/navigation, login/signing | Signed test APK -> deployed health/profile |
 | 27 Oct | Opening anchor, manual ledger/idempotency/edit/delete/dashboard; R02 partial | Opening review, forms/list/edit, dashboard/retry | Two isolated accounts -> correct dashboard; M2 evidence in M2_RESULTS |
 | 28 Oct | Confirmed schedules, forecast, allocations, assumption confirm, read-only simulation, predicates | Schedules, horizons, assumptions, what-if, warnings | M4 local evidence: M4_RESULTS; reference arithmetic and unchanged scenario baseline. Warning preferences remain M5 |
-| 29 Oct | AI drafts/correction/confirm, history, STT, usage reservations | Assistant, review, transcript -> Send -> confirm | Synthetic AI/voice and manual outage fallback |
+| 29 Oct | AI drafts/correction/confirm, history, STT, usage reservations | Assistant, review, transcript -> Send -> confirm | M3 fake local evidence: M3_RESULTS; voice/live provider M6 pending; manual outage fallback |
 | 30 Oct | Beat/worker, episodes/outbox/FCM, deletion, restore, costs | Push lifecycle, switching/deletion, accessibility/device failures | Signed build full UAT on Railway |
 | 31 Oct | Fixes, concurrency/isolation, restore/purge evidence, release | Regression, final signing/APK, installation instructions | All release evidence and limitations recorded |
 

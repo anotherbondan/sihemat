@@ -89,3 +89,22 @@ pagination; schedule lists use UUID cursors, default50/max100. Scenario apply op
 a separate edit form with the backend-computed proposed amount for fresh review; Flutter does no
 financial subtraction. D07 compares 30-day bases even when displaying3/6/12 months.
 No dependency/provider SDK changes, paid calls or deployment in this slice.
+
+2026-10-26 M3 engineering defaults: local fake extraction only; the ten fixed
+synthetic examples are behavior fixtures, not NLP performance evidence. Advisory
+writes reuse the owner-wide receipt namespace but retain hashes/opaque references;
+retries resolve current visible resources to prevent deleted history replay.
+Financial draft confirmation receipts retain the existing exact replay semantics.
+Provider work is outside profile locks; completion rechecks a conversation tombstone.
+Chat deletion removes messages and all draft payloads, retaining confirmed ledger
+records and minimal tombstones/idempotency evidence for the operational account life.
+Draft TTL is30 minutes from the server reference; it is not extended on correction.
+A date-only proposal uses12:00 profile-local for earlier dates and reference time
+for today; same-local-anchor dates require explicit time. The user sees and reviews
+the effective timestamp before any financial write, and unchanged default provenance
+remains date_proposal. Explicit correction rebases stale drafts; confirming one item
+makes siblings stale. Classification/source metadata is confirmed with the transaction,
+with separate detail reads and optional manual correction. Legacy omitted-field
+request hashes and mutation response shape remain unchanged. Live D03 provider,
+privacy/budget/evaluation and crash-recovery gates remain for M6; no activation was
+implemented by interpreting this local fake milestone as authorization for paid use.

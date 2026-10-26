@@ -1,7 +1,8 @@
 # Kontrak API draft v0.2
 
 Health (M0), authenticated GET /profile (M1), and the M2 ledger routes described
-below and the M4 planning routes are implemented; remaining domain routes are design targets. M3/M5/M6
+below, M4 planning and M3 local advisory/history routes are implemented; remaining
+domain routes are design targets. M5/M6
 menghasilkan DTO typed dan OpenAPI aktual dari FastAPI, lalu menyelaraskan klien.
 Base `/api/v1`; semua domain route terautentikasi. Owner hanya dari verified
 current_user. Amount strings dua pecahan, currency IDR; timestamps offset-aware.
@@ -266,3 +267,82 @@ Returns both forecasts, an optional backend-computed schedule_edit proposal, exa
 ending/minimum deltas and the D07 comparison using
 30-day bases. Applying a scenario is a separate schedule form/review/confirmation.
 No simulation changes ledger, schedule, revision, receipt or push state.
+
+## M3 implemented advisory text and history contract
+
+M3 is a local fake-adapter slice. Live model/provider activation remains rejected by
+settings until the D03 routing/privacy/evaluation/budget gates are implemented.
+No automatic fallback, paid call, voice input, autonomous tool or deployment exists.
+The synthetic adapter recognizes only the ten documented NLP fixtures; other text
+returns clarification. This is not a general Indonesian NLP accuracy claim.
+
+| Method/path | Runtime behavior |
+| --- | --- |
+| GET/POST /conversations | Owner list (UUID cursor,50/max100) or create with expected_revision and optional title |
+| GET /conversations/{cid}/messages | Newest-first history, integer position cursor,50/max100, inline draft DTOs bounded100 |
+| POST /conversations/{cid}/messages | Explicit text Send; intent transaction or insight; expected_revision |
+| DELETE /conversations/{cid} | Confirmed chat deletion with Idempotency-Key; does not change financial revision |
+| POST /transaction-drafts | Text extraction; optional conversation_id, otherwise creates a conversation |
+| GET /transaction-drafts | Active owner drafts, optional conversation_id, UUID cursor,50/max100 |
+| GET/PATCH /transaction-drafts/{did} | Read or explicitly review/correct the advisory item/effective timestamp |
+| POST /transaction-drafts/{did}/confirm | Only this explicit use case can turn a draft into a ledger transaction |
+| GET /transactions/{item_id}/details | Owner-scoped confirmed income_source/essentiality, financial_revision |
+
+Send accepts text (nonblank,max4000), input_kind=text, intent=transaction/insight,
+expected_revision and optional insight period_start/period_end. Extraction validates
+all fields against the typed provider schema and domain constraints: no extra owner,
+revision or action fields; positive exact string money, explicit ISO dates, at most
+10 separate items, valid inferred_fields and consistent status/questions. Bad output
+or provider failure produces an unavailable assistant message and no drafts/ledger
+writes. Manual entry remains independent. Synthetic provider metadata records model,
+prompt/schema/rule versions, latency and outcome without raw chat in technical logs.
+
+Each draft has a separate server ID, version, base_financial_revision, reference_at,
+profile timezone, fixed30-minute expires_at, proposal, proposed effective time,
+time_source, reviewed flag, issues and status. A date alone proposes12:00 local for
+a past date, or the server reference timestamp for today. The proposal is visibly
+labeled and never commits itself. Missing/future/before-anchor dates and the same
+local date as the opening anchor require explicit date/time clarification. PATCH
+accepts expected_revision, expected_draft_version, the full item and nullable
+explicit-offset occurred_at. It increments draft version, records user review and
+rebases to current confirmed state without changing financial revision. An unchanged
+default timestamp retains date_proposal provenance; changing it records
+user_timestamp. No hidden precision is claimed from a date-only input.
+
+Confirm requires current expected_revision, expected_draft_version, a reviewed,
+unexpired, complete draft and valid effective timestamp. It composes the existing
+ledger command into the SAME DB transaction/profile lock as the draft->transaction
+link. Receipt, metadata, ledger row, link and revision commit or roll back together.
+A unique draft confirmation and profile serialization prevent duplicate financial
+writes, including different retry keys. Same key/body replays the original financial
+receipt even after chat or transaction deletion; changed body/key-operation conflicts.
+A confirmed sibling makes other drafts stale until each is explicitly reviewed again.
+
+Transaction POST/PATCH additionally accept nullable income_source (1-120 chars) and
+essentiality (mandatory/flexible/unspecified). Omission preserves these metadata on
+PATCH; explicit null clears them. Old requests without these fields retain M2/M4
+hashes and the original Transaction/Mutation response shape. The details endpoint
+exposes metadata separately; Flutter provides review and optional manual edits.
+No classification from the provider is authoritative before visible confirmation.
+
+Every advisory write also uses the owner-wide Idempotency-Key namespace. Chat/draft
+receipts retain only hashes and opaque references, not raw text/proposals. Retried
+advisory operations resolve CURRENT owner-visible resources (and cannot resurrect
+deleted content); financial confirmation receipts retain their exact original result.
+Provider work runs outside the DB lock, then rechecks ownership and conversation
+tombstone before persisting. A replay while work is in flight returns processing
+history without another provider call. A crash can leave processing history; refresh,
+manual entry or a new explicit request remains available, with live recovery deferred.
+
+Deletion physically removes conversation messages and all sourced draft rows,
+including confirmed historical drafts, and leaves a minimal conversation tombstone.
+It preserves confirmed ledger transactions, their reviewed metadata, and financial
+receipts. Chat creation/send/edit receipts cannot replay deleted content. Backup and
+operational account purge/retention enforcement remain M7.
+
+Insight uses the deterministic dashboard directly from a fresh locked snapshot,
+never a model calculation or an old chat answer. It persists the basis/as_of/revision
+with that message. Flutter labels old snapshots as historical after newer financial
+writes. History is account-scoped backend data; no provider receives whole history
+or account identifiers in this slice. Domain routes preserve authentication, generic
+error envelopes and Cache-Control:no-store.

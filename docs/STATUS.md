@@ -20,17 +20,21 @@ Updated: 2026-10-26
 - M4 confirmed schedules, partial realization, calendar projections and read-only
   simulations implemented; local verification in M4_RESULTS. D07 pure predicates
   exist; persisted warning lifecycle remains M5.
-- M3/M5-M7 unimplemented: no AI/voice, persisted warnings, worker or deployment.
+- M3 local fake text drafts, user correction/review/atomic confirmation, confirmed
+  source/classification metadata and owner-scoped assistant history/deletion verified.
+  Insight uses fresh deterministic backend data; live NLP/model evaluation remains M6.
+- M5-M7 unimplemented: no live AI/voice, persisted warnings, worker or deployment.
   Full MVP deadline 31 Oct 2026 23:59 WIB; seven-day study follows accepted delivery.
 
 ## Evidence
-Backend: Ruff lint/31-file format, typed runtime v0.2 OpenAPI parity and
-73 tests pass with real PostgreSQL/Redis + Firebase Auth Emulator. Migration003
-applied; repeat no-op; M2 receipts remain compatible. Calendar, allocation, version,
-concurrency/ownership, rollback and simulation immutability checks pass.
-Flutter:33 unit/widget tests pass; the Android schedule -> projection -> partial
+Backend: Ruff lint/36-file format, typed runtime v0.2 OpenAPI parity and
+83 tests pass with real PostgreSQL/Redis + Firebase Auth Emulator. Migration004
+applied; repeat no-op; M2/M4 receipt semantics remain compatible. Calendar, allocation,
+concurrency/ownership, atomic confirmation, history deletion and simulation checks pass.
+Flutter:40 unit/widget tests pass; the Android schedule -> projection -> partial
 realization -> simulation -> two-account flow passes. Exact checks/build details
-are recorded in [M4_RESULTS](M4_RESULTS.md).
+are recorded in [M4_RESULTS](M4_RESULTS.md). M3 fake assistant, history/deletion and
+two-account Android evidence is recorded in [M3_RESULTS](M3_RESULTS.md).
 Local DB uses15433 to preserve another project's15432; set POSTGRES_PORT for API/checks.
 M2 evidence remains [M2_RESULTS](M2_RESULTS.md), M1 auth restoration evidence remains
 [M1_RESULTS](M1_RESULTS.md), M0 evidence remains [M0_RESULTS](M0_RESULTS.md).
@@ -38,7 +42,8 @@ No paid calls; external balances/privacy settings not inspected. Debug/emulator
 results do not establish participant readiness, iOS validation or research success.
 
 ## Next slice
-M3 text transaction drafts and assistant history, using fake adapters first.
+M5 persisted deterministic warnings/episodes/outbox, using fake push first.
+M6 live model/provider evaluation, privacy/budget guards and voice remain separate gates.
 M1 live verification awaits private Firebase/OAuth configuration and pilot identities;
 it remains a separate outstanding gate.
 

@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 
 import '../auth/auth_repository.dart';
+import '../assistant/draft.dart';
 
 enum LedgerFailure { stale, invalid, unavailable, changed, unauthorized }
 
@@ -110,8 +111,21 @@ class HttpLedgerRepository implements LedgerRepository {
                   data['scenario'] is Map<String, dynamic> &&
                   data['ending_delta'] is String,
             'planning-status' => data['planning'] is Map<String, dynamic>,
+            'conversations' => data['conversation'] is Map<String, dynamic>,
+            'transaction-drafts' =>
+              data['conversation'] is Map<String, dynamic> &&
+                  data['drafts'] is List &&
+                  data['messages'] is List,
             _ =>
-              path.endsWith('/allocations')
+              path.startsWith('transaction-drafts/')
+                  ? path.endsWith('/confirm')
+                        ? data['transaction'] is Map<String, dynamic>
+                        : data['draft'] is Map<String, dynamic>
+                  : path.startsWith('conversations/')
+                  ? method == 'DELETE'
+                        ? data['deleted_id'] is String
+                        : data['messages'] is List
+                  : path.endsWith('/allocations')
                   ? data['allocations'] is List
                   : path.contains('/occurrences/')
                   ? data['occurrence'] is Map<String, dynamic>
@@ -122,6 +136,17 @@ class HttpLedgerRepository implements LedgerRepository {
                   : true,
           };
           if (!valid) throw LedgerFailure.unavailable;
+        }
+        if (data['draft'] is Map<String, dynamic>) {
+          DraftView.fromJson(data['draft'] as Map<String, dynamic>);
+        }
+        if (data['drafts'] is List) {
+          for (final d in data['drafts'] as List) {
+            if (d is! Map<String, dynamic>) {
+              throw const FormatException('Invalid draft');
+            }
+            DraftView.fromJson(d);
+          }
         }
         return data;
       }

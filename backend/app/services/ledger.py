@@ -69,6 +69,8 @@ class TransactionInput(Input):
     occurred_at: AwareDatetime
     category: str | None = Field(default=None, min_length=1, max_length=80)
     note: str | None = Field(default=None, min_length=1, max_length=500)
+    income_source: str | None = Field(default=None, min_length=1, max_length=120)
+    essentiality: Literal["mandatory", "flexible", "unspecified"] | None = None
     allocations: list[Allocation] | None = Field(default=None, max_length=100)
 
     @field_validator("amount")
@@ -275,10 +277,18 @@ class LedgerService:
         )
 
     def write(self, identity, key, operation, body, item_id=None):
+        return self.run(identity, self.financial_command(key, operation, body, item_id))
+
+    def financial_command(self, key, operation, body, item_id=None, receipt_payload=None):
+        """Compose an explicit ledger write into a caller's existing locked unit of work."""
         payload = body.model_dump(mode="json") if isinstance(body, BaseModel) else body
         # M2 omitted allocations entirely: preserve existing durable request hashes.
-        if isinstance(body, TransactionInput) and "allocations" not in body.model_fields_set:
-            payload.pop("allocations", None)
+        if isinstance(body, TransactionInput):
+            for field in ("allocations", "income_source", "essentiality"):
+                if field not in body.model_fields_set:
+                    payload.pop(field, None)
+        if receipt_payload is not None:
+            payload = receipt_payload
         digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
         def apply(c, p, owner):
@@ -386,6 +396,14 @@ class LedgerService:
                         row,
                         None if supplied is None else supplied,
                     )
+                    for field in ("income_source", "essentiality"):
+                        if field in body.model_fields_set:
+                            # SQL identifiers are constants from this tuple, never client text.
+                            c.execute(
+                                "UPDATE ledger_transactions SET " + field + "=%s WHERE id=%s "
+                                "AND firebase_project_id=%s AND owner_uid=%s",
+                                (getattr(body, field), row["id"], *owner),
+                            )
                     result.transaction = transaction(row)
             updated = c.execute(
                 "UPDATE account_profiles SET financial_revision=financial_revision+1 "
@@ -402,7 +420,7 @@ class LedgerService:
             )
             return result
 
-        return self.run(identity, apply)
+        return apply
 
     def list(self, identity, start=None, end=None, category=None, cursor=None, limit=50):
         if start is not None and end is not None and start > end:

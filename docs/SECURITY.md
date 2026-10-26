@@ -64,3 +64,17 @@ Authentication+ownership tests, ledger/projection correctness, no auto-commit,
 push-off UAT, provider policies, consent, PIC, backup/restore dan purge plan,
 secrets/TLS, cost controls dan dokumentasi keterbatasan harus memiliki evidence.
 Gate ini menerapkan kebutuhan laporan, bukan bukti riset telah dilakukan.
+
+## M3 history deletion implementation
+
+Conversation/message/draft queries and mutations use the verified project+UID.
+Provider inputs receive only current text and minimal server date context, not
+identity or full history. Technical metadata stores no raw chat/provider errors.
+
+Deletion physically removes sourced messages and all advisory draft payloads, then
+keeps a minimal conversation tombstone. Provider completion rechecks that tombstone
+under the same owner lock, so delayed output cannot resurrect history. Advisory
+receipts retain request hashes and opaque references; replay cannot restore deleted
+payloads. Confirmed transactions, their user-reviewed category/source/classification,
+and financial receipts remain independent of chat deletion. Account-wide purge,
+managed backups and declared-study-completion retention enforcement remain M7.

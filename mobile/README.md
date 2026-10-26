@@ -5,6 +5,8 @@ Google login/profile/logout, opening review, manual confirm/edit/delete and dash
 are implemented through M2. M4 adds confirmed schedules, explicit realization,
 calendar projections and read-only scenarios; see docs/M4_RESULTS.md. Live Google
 configuration and M5 warning preferences remain pending; onboarding is incomplete.
+M3 adds Asisten: fake text -> correction -> review -> explicit confirm, backend
+insight/history and confirmed history deletion; see docs/M3_RESULTS.md.
 
 From mobile:
 
@@ -109,3 +111,8 @@ the backend emulator configuration from backend/README.md with --port 8002 and
 POSTGRES_PORT=15433. Run `flutter test integration_test/planning_flow_test.dart
 -d emulator-5554` from mobile, then rebuild the normal debug APK. The integration
 entry point uses synthetic accounts and no paid services; it is not a pilot build.
+
+M3 integration: use the backend Auth Emulator configuration with --port 8003 and
+POSTGRES_PORT=15433; run `flutter test integration_test/assistant_flow_test.dart
+-d emulator-5554`. The fake banner is intentional; no live LLM/voice capability is
+claimed by this build.

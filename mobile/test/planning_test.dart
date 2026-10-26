@@ -113,6 +113,7 @@ Future<void> tap(WidgetTester t, String text) async {
   }
   final f = target.last;
   await t.ensureVisible(f);
+  await t.pumpAndSettle();
   await t.tap(f);
   await t.pumpAndSettle();
 }

@@ -62,3 +62,29 @@ logging settings must be recorded and verified before live activation.
 Microphone denied -> text/manual. Hapus temporary audio pada success, cancellation,
 error dan timeout; periksa crash recovery. Periksa provider retention/OS STT remote
 processing sebelum peserta; tidak menjanjikan 'on-device' tanpa bukti.
+
+## M3 local fake boundary (26 Oct 2026)
+
+Implemented provider schema/domain validation, separate editable drafts and explicit
+atomic confirmation. The runtime adapter is fake-only and recognizes the10 synthetic
+NLP examples in tests/fixtures/nlp_cases.json, with server-provided local date context.
+Unrecognized input asks for clarification. No money arithmetic, SQL, ledger access,
+action routing or ownership data is available in the adapter. Multiple extracted
+items create separate drafts; user follow-ups are corrected in the form, not inferred
+from a full conversation history. There is no measured general NLP capability.
+
+Provider malformed output/exception is converted to an unavailable assistant reply,
+without raw errors in storage/logs and without financial effects. Metadata includes
+fake model, prompt/schema/rule version, latency and outcome; no fabricated token cost.
+Insight bypasses extraction and uses the current deterministic dashboard snapshot.
+
+Drafts expire30 minutes after server reference time (engineering default, not a
+research-approved product choice). Date-only proposals have visible default effective
+time; same-anchor-date ambiguity requires a timestamp. Reviewing the unchanged time
+retains date_proposal provenance. Financial changes require renewed draft review and
+confirmation. Input_kind=voice_transcript is deliberately rejected until M6 consent,
+audio/STT and explicit transcript Send are implemented.
+
+D03 live provider/model routing, privacy evidence, synthetic real-model evaluation,
+usage reservation/budget guards and retry/recovery remain open gates. Unsupported
+live configuration still fails closed. No missing key can activate another provider.

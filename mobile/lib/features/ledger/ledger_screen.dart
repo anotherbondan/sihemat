@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'ledger_repository.dart';
 import '../planning/planning_screen.dart';
+import '../assistant/assistant_screen.dart';
 
 class LedgerScreen extends StatefulWidget {
   const LedgerScreen({
@@ -24,7 +25,11 @@ class _LedgerScreenState extends State<LedgerScreen> {
       editing = false,
       review = false,
       correction = false;
-  bool planningTab = false, projectionTab = false;
+  bool planningTab = false, projectionTab = false, assistantTab = false;
+  final transactionDetails = <String, Map<String, dynamic>>{};
+  final incomeSource = TextEditingController();
+  String? essentiality;
+  bool metadataTouched = false;
   final linkedDetails = <String, List<Map<String, dynamic>>>{};
   final allocations = <Map<String, dynamic>>[];
   final choices = <Map<String, dynamic>>[];
@@ -50,7 +55,15 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
   @override
   void dispose() {
-    for (final c in [amount, when, safe, category, note, allocationAmount]) {
+    for (final c in [
+      amount,
+      when,
+      safe,
+      category,
+      note,
+      allocationAmount,
+      incomeSource,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -79,6 +92,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
       setState(() {
         needsReload = false;
         linkedDetails.clear();
+        transactionDetails.clear();
         setup = s;
         dashboard = d;
         if (s['opening_at'] == null && when.text.isEmpty) {
@@ -104,6 +118,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
   void _form({Map<String, dynamic>? item, bool anchor = false}) {
     if (needsReload || busy) return;
     setState(() {
+      incomeSource.clear();
+      essentiality = null;
+      metadataTouched = false;
       allocations.clear();
       choices.clear();
       allocationsTouched = false;
@@ -137,11 +154,18 @@ class _LedgerScreenState extends State<LedgerScreen> {
       final result = await widget.repository.read(
         'transactions/${item['id']}/allocations',
       );
+      final metadata = await widget.repository.read(
+        'transactions/${item['id']}/details',
+      );
       if (!mounted || leaving) return;
+      if (metadata['financial_revision'] != revision) {
+        throw LedgerFailure.stale;
+      }
       if (result['financial_revision'] != revision) {
         throw LedgerFailure.stale;
       }
       setState(() {
+        transactionDetails[item['id'] as String] = metadata;
         linkedDetails[item['id'] as String] = (result['allocations'] as List)
             .cast<Map<String, dynamic>>();
       });
@@ -169,7 +193,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
       final linked = await widget.repository.read(
         'transactions/${item['id']}/allocations',
       );
+      final metadata = await widget.repository.read(
+        'transactions/${item['id']}/details',
+      );
       if (!mounted || leaving) return;
+      if (metadata['financial_revision'] != revision) {
+        throw LedgerFailure.stale;
+      }
       if (linked['financial_revision'] != revision) {
         throw LedgerFailure.stale;
       }
@@ -180,6 +210,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
         _form(item: item);
       }
       setState(() {
+        incomeSource.text = metadata['income_source'] as String? ?? '';
+        essentiality = metadata['essentiality'] as String?;
+        metadataTouched = false;
         allocations
           ..clear()
           ..addAll(
@@ -301,6 +334,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
         'occurred_at': when.text,
         'category': category.text.isEmpty ? null : category.text,
         'note': note.text.isEmpty ? null : note.text,
+        if (metadataTouched)
+          'income_source': incomeSource.text.isEmpty ? null : incomeSource.text,
+        if (metadataTouched) 'essentiality': essentiality,
         if (allocationsTouched)
           'allocations': allocations
               .map((a) => Map<String, dynamic>.from(a))
@@ -420,6 +456,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
               dashboard = null;
               items.clear();
               linkedDetails.clear();
+              transactionDetails.clear();
               pending = null;
               editing = false;
               review = false;
@@ -440,7 +477,22 @@ class _LedgerScreenState extends State<LedgerScreen> {
         ),
       ],
     ),
-    body: planningTab && !leaving
+    body: assistantTab && !leaving
+        ? AssistantScreen(
+            repository: widget.repository,
+            close: () {
+              setState(() => assistantTab = false);
+              _load();
+            },
+            manual: () async {
+              setState(() => assistantTab = false);
+              await _load();
+              if (mounted && !leaving) {
+                _form();
+              }
+            },
+          )
+        : planningTab && !leaving
         ? PlanningScreen(
             key: ValueKey(projectionTab),
             repository: widget.repository,
@@ -516,6 +568,48 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       ),
                     ],
                     if (!anchorForm) ...[
+                      ExpansionTile(
+                        title: const Text('Sumber dan penandaan opsional'),
+                        children: [
+                          TextField(
+                            controller: incomeSource,
+                            maxLength: 120,
+                            onChanged: (_) => metadataTouched = true,
+                            decoration: const InputDecoration(
+                              labelText: 'Sumber pemasukan opsional',
+                            ),
+                          ),
+                          DropdownButton<String>(
+                            value: essentiality,
+                            hint: const Text('Penandaan belum ditentukan'),
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'mandatory',
+                                child: Text('Wajib'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'flexible',
+                                child: Text('Fleksibel'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'unspecified',
+                                child: Text('Tidak ditentukan'),
+                              ),
+                            ],
+                            onChanged: (v) => setState(() {
+                              essentiality = v;
+                              metadataTouched = true;
+                            }),
+                          ),
+                          TextButton(
+                            onPressed: () => setState(() {
+                              essentiality = null;
+                              metadataTouched = true;
+                            }),
+                            child: const Text('Kosongkan penandaan'),
+                          ),
+                        ],
+                      ),
                       for (final a in allocations)
                         ListTile(
                           title: Text(
@@ -592,6 +686,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       Text(kind == 'income' ? 'Pemasukan' : 'Pengeluaran'),
                       Text('Kategori: ${category.text}'),
                       Text('Catatan: ${note.text}'),
+                      Text(
+                        'Sumber: ${incomeSource.text.isEmpty ? 'Belum diketahui' : incomeSource.text}',
+                      ),
+                      Text(
+                        'Penandaan: ${const {'mandatory': 'Wajib', 'flexible': 'Fleksibel', 'unspecified': 'Tidak ditentukan'}[essentiality] ?? 'Belum ditentukan'}',
+                      ),
                       for (final a in allocations)
                         Text(
                           'Realisasi: ${a['schedule_id']}/${a['occurrence_on']} / ${formatIdr(a['amount'] as String)}',
@@ -673,6 +773,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         child: const Text('Proyeksi'),
                       ),
                       TextButton(
+                        onPressed: busy
+                            ? null
+                            : () => setState(() => assistantTab = true),
+                        child: const Text('Asisten'),
+                      ),
+                      TextButton(
                         onPressed: () => setState(() {
                           transactions = false;
                           profileTab = true;
@@ -747,6 +853,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
                               onPressed: busy ? null : () => _showLinks(item),
                               child: const Text('Lihat realisasi'),
                             ),
+                            if (transactionDetails.containsKey(item['id']))
+                              Text(
+                                'Sumber: ${transactionDetails[item['id']]!['income_source'] ?? 'Belum diketahui'} / Penandaan: ${const {'mandatory': 'Wajib', 'flexible': 'Fleksibel', 'unspecified': 'Tidak ditentukan'}[transactionDetails[item['id']]!['essentiality']] ?? 'Belum ditentukan'}',
+                              ),
                             if (linkedDetails.containsKey(item['id'])) ...[
                               if (linkedDetails[item['id']]!.isEmpty)
                                 const Text('Tidak ada realisasi tertaut.'),

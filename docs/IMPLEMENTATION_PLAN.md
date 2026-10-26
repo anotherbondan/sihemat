@@ -16,10 +16,11 @@ iOS build is unverified pending macOS/Xcode; hosted CI has not run. See STATUS a
 M0_RESULTS. M1 local identity/profile slice is verified in M1_RESULTS; live Google
 configuration/device verification remains pending. M2 ledger evidence is in M2_RESULTS;
 M4 confirmed schedules/projections/simulation implementation is recorded in M4_RESULTS;
-next slice is M3 text drafts/history with fake adapters.
+M3 fake text/history evidence is in M3_RESULTS; next slice is M5 warning lifecycle.
 
 M2 ledger-first implementation and evidence are recorded in M2_RESULTS; R02 is partial
-with schedules deferred to M4. M3/M5-M7 remain unimplemented; M4 local evidence is in M4_RESULTS. M1 live acceptance remains incomplete. The [SETUP_AUDIT](SETUP_AUDIT.md) is historical
+with warning preferences still deferred to M5. M5-M7 remain unimplemented; M3 fake/M4
+local evidence is in M3_RESULTS/M4_RESULTS. M1 live acceptance remains incomplete. The [SETUP_AUDIT](SETUP_AUDIT.md) is historical
 (17 Oct); M0 evidence is refreshed in STATUS. Preparation document completion is
 not feature completion. Setiap slice: baca konteks relevan -> acceptance -> implementasi
 minimal -> checks nyata -> update STATUS -> handoff. Prioritaskan backend core
@@ -85,6 +86,8 @@ insight via backend; history owner-only and deletion. Real provider behind flag,
 selected model/config per D03; no automatic fallback. Confirmation tidak tertanam di chat
 parser. Done: ambiguous/multiple inputs, stale/duplicate drafts, prompt injection,
 provider outage manual fallback, history deletion preserving confirmed ledger.
+Local fake implementation/verification: [M3_RESULTS](M3_RESULTS.md). Live D03 model,
+provider routing/privacy/evaluation/budget gates remain M6; no NLP accuracy claim.
 
 ## M4 - projections dan what-if
 Expand confirmed schedules; occurrence allocations; 30d/3m/6m/12m, assumptions,
