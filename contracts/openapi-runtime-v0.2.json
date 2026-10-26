@@ -3518,6 +3518,59 @@
           }
         ]
       }
+    },
+    "/api/v1/warnings": {
+      "get": {
+        "summary": "Warnings",
+        "operationId": "warnings_api_v1_warnings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarningPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -5848,6 +5901,132 @@
           "financial_revision"
         ],
         "title": "TransactionPage"
+      },
+      "Warning": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "CURRENT_BELOW_SAFE",
+              "FORECAST_BELOW_SAFE",
+              "CASHFLOW_DETERIORATED"
+            ],
+            "title": "Rule"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Evaluated At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "financial_revision": {
+            "type": "integer",
+            "title": "Financial Revision"
+          },
+          "evaluation_status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "needs_review"
+            ],
+            "title": "Evaluation Status"
+          },
+          "basis": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Basis"
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparison"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "rule",
+          "opened_at",
+          "evaluated_at",
+          "resolved_at",
+          "financial_revision",
+          "evaluation_status",
+          "basis",
+          "comparison"
+        ],
+        "title": "Warning"
+      },
+      "WarningPage": {
+        "properties": {
+          "financial_revision": {
+            "type": "integer",
+            "title": "Financial Revision"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "needs_review"
+            ],
+            "title": "Status"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Warning"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "financial_revision",
+          "as_of",
+          "status",
+          "issues",
+          "items"
+        ],
+        "title": "WarningPage"
       }
     },
     "securitySchemes": {

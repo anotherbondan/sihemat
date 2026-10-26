@@ -16,10 +16,12 @@ iOS build is unverified pending macOS/Xcode; hosted CI has not run. See STATUS a
 M0_RESULTS. M1 local identity/profile slice is verified in M1_RESULTS; live Google
 configuration/device verification remains pending. M2 ledger evidence is in M2_RESULTS;
 M4 confirmed schedules/projections/simulation implementation is recorded in M4_RESULTS;
-M3 fake text/history evidence is in M3_RESULTS; next slice is M5 warning lifecycle.
+M3 fake text/history evidence is in M3_RESULTS; M5a persisted warning episodes are
+implemented; next is M5b preferences/outbox lifecycle.
 
 M2 ledger-first implementation and evidence are recorded in M2_RESULTS; R02 is partial
-with warning preferences still deferred to M5. M5-M7 remain unimplemented; M3 fake/M4
+with warning preferences still deferred to M5. M5 is partial (persisted episodes);
+M6-M7 remain unimplemented; M3 fake/M4
 local evidence is in M3_RESULTS/M4_RESULTS. M1 live acceptance remains incomplete. The [SETUP_AUDIT](SETUP_AUDIT.md) is historical
 (17 Oct); M0 evidence is refreshed in STATUS. Preparation document completion is
 not feature completion. Setiap slice: baca konteks relevan -> acceptance -> implementasi
@@ -98,6 +100,11 @@ Local implementation/evidence: [M4_RESULTS](M4_RESULTS.md), including real Postg
 Firebase Emulator and Android two-account flow. Participant/live gates remain open.
 
 ## M5 - deterministic warnings dan notification lifecycle
+M5a: persisted current/forecast/deterioration episodes, atomic financial-write hooks
+and authenticated refresh implemented. Evidence: [M5_RESULTS](M5_RESULTS.md).
+M5b next: preferences/device state, retry-safe outbox and fake dispatch; worker,
+08:00 schedule and Flutter warning flow remain acceptance work.
+
 Persist current/forecast warnings + retry-safe episodes/outbox; shared service
 called on relevant writes/refresh and worker; one Beat schedule. Fake FCM dahulu.
 D07 policy/jadwal/cooldown dan deterioration sudah dikonfirmasi; implement/test them; list

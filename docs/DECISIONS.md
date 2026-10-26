@@ -108,3 +108,15 @@ with separate detail reads and optional manual correction. Legacy omitted-field
 request hashes and mutation response shape remain unchanged. Live D03 provider,
 privacy/budget/evaluation and crash-recovery gates remain for M6; no activation was
 implemented by interpreting this local fake milestone as authorization for paid use.
+
+
+2026-10-26 M5a engineering default (D11): implement persisted episodes before
+notification transport. One active episode per project+UID+rule, guarded by the
+existing profile lock plus a partial unique index. Unknown/incomplete evidence
+retains an existing episode marked needs_review; only a known false predicate
+resolves it. Null/removed threshold is unknown, not recovery. New D07 triggers
+retain before/after basis at one server timestamp; subsequent ordinary refreshes
+preserve that comparison. Internal resolved history is retained for the operational
+account lifetime; GET exposes active episodes only. Migration005 adds warning data
+without rewriting existing financial receipts. No push eligibility, outbox or
+scheduler is claimed by M5a; those remain the next slice. No new dependencies.

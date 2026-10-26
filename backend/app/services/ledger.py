@@ -303,7 +303,10 @@ class LedgerService:
                 return Mutation.model_validate(receipt["result"])
             if payload["expected_revision"] != p["financial_revision"]:
                 raise ApiError(409, "REVISION_STALE", "Data berubah. Muat ulang dan tinjau lagi.")
+            from app.services.warnings import reconcile_warnings, warning_snapshot
+
             now = datetime.now(UTC)
+            before = warning_snapshot(c, p, owner, now)
             result = Mutation(financial_revision=p["financial_revision"] + 1)
             if operation == "onboarding":
                 if body.opening_at > now:
@@ -410,6 +413,18 @@ class LedgerService:
                 "WHERE firebase_project_id=%s AND owner_uid=%s RETURNING *",
                 owner,
             ).fetchone()
+            anchor_changed = operation == "onboarding" and (
+                p["opening_at"] != updated["opening_at"]
+                or p["opening_balance"] != updated["opening_balance"]
+            )
+            reconcile_warnings(
+                c,
+                updated,
+                owner,
+                now,
+                before,
+                financial_change=operation != "onboarding" or anchor_changed,
+            )
             if operation == "onboarding":
                 result.onboarding = self.setup_view(c, updated, owner)
             c.execute(

@@ -336,9 +336,11 @@ class PlanningService(LedgerService):
                     raise ApiError(409, "KEY_CONFLICT", "Kunci operasi telah digunakan.")
                 return PlanningMutation.model_validate(receipt["result"])
             self.revision(p, payload["expected_revision"])
-            tomorrow = datetime.now(UTC).astimezone(ZoneInfo(p["timezone"])).date() + timedelta(
-                days=1
-            )
+            from app.services.warnings import reconcile_warnings, warning_snapshot
+
+            now = datetime.now(UTC)
+            before = warning_snapshot(c, p, o, now)
+            tomorrow = now.astimezone(ZoneInfo(p["timezone"])).date() + timedelta(days=1)
             result = PlanningMutation(financial_revision=p["financial_revision"] + 1)
             if operation == "planning":
                 if not body.no_known_schedules and not body.unknown_details:
@@ -493,6 +495,8 @@ class PlanningService(LedgerService):
                 "firebase_project_id=%s AND owner_uid=%s",
                 o,
             )
+            updated = {**p, "financial_revision": result.financial_revision}
+            reconcile_warnings(c, updated, o, now, before, financial_change=True)
             c.execute(
                 "INSERT INTO "
                 "financial_receipts(firebase_project_id,owner_uid,operation_key,operation,body_hash,result)"

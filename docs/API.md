@@ -346,3 +346,30 @@ with that message. Flutter labels old snapshots as historical after newer financ
 writes. History is account-scoped backend data; no provider receives whole history
 or account identifiers in this slice. Domain routes preserve authentication, generic
 error envelopes and Cache-Control:no-store.
+
+
+## M5a persisted warning episodes (26 Oct 2026)
+
+`GET /api/v1/warnings` is implemented and authenticated. It reconciles under the
+same project+UID profile lock used by financial writers, then returns active
+`items`, `financial_revision`, server `as_of`, forecast `status` and `issues`.
+Each item has an opaque `id`, rule, opened/evaluated timestamps, null resolved_at,
+revision, evaluation_status, deterministic basis and optional D07 comparison.
+Responses use Cache-Control: no-store; no owner selector is accepted.
+Missing opening anchor returns needs_review/opening_anchor_missing with no items;
+missing threshold adds safe_balance_missing. Forecast incompleteness never
+suppresses factual current-balance risk.
+
+Confirmed opening/ledger/draft-confirmation and schedule/coverage/allocation/
+occurrence changes reconcile atomically with their financial revision and receipt.
+Receipt replay creates no event. Threshold-only changes recompute ordinary risk;
+D07 comparisons use complete before/after 30d forecasts at one reference timestamp.
+A refresh never creates a deterioration event. Active episodes update in place;
+factual recovery resolves them and a later breach gets a new UUID. Unknown risk
+retains an active episode with evaluation_status=needs_review. Simulation is read-only.
+Resolved episodes remain internal history; this API returns at most three active
+rules. Push permission/LLM/provider availability is not consulted by this service.
+
+This is M5a only: warning preferences/device APIs, durable push outbox, quiet-hour/
+cooldown dispatch, daily Beat/worker and Flutter warning presentation remain absent.
+The future PATCH /warning-preferences row above is still a design target.

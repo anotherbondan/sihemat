@@ -3,8 +3,8 @@
 Python 3.13.7 and uv 0.13.1. FastAPI health + Firebase-authenticated self profile and transactional SQL migrations.
 M2 ledger/dashboard and M4 confirmed schedules/allocations/calendar projections/
 read-only simulations are implemented. M3 adds fake text drafts, explicit atomic
-confirmation and owner-scoped assistant history. Live LLM/voice/worker/push remain
-unimplemented. No participant deployment yet. See docs/M3_RESULTS.md.
+confirmation and owner-scoped assistant history. M5a adds persisted deterministic warning episodes and authenticated GET /warnings.
+Live LLM/voice/worker/push remain unimplemented. No participant deployment yet. See docs/M3_RESULTS.md.
 
 From repository root, copy `.env.example` to `.env` only if no local file exists,
 set a private POSTGRES_PASSWORD, then `docker compose up -d --wait db redis`.
@@ -99,3 +99,10 @@ M3 Android integration uses the same local Auth Emulator configuration, with the
 started on --port 8003 (POSTGRES_PORT=15433), then from mobile run
 `flutter test integration_test/assistant_flow_test.dart -d emulator-5554`. Only fixed
 synthetic extraction examples are supported; no live provider mode or cost is enabled.
+
+
+M5a: apply migration005 with the existing migration command before running this
+version. GET /api/v1/warnings reconciles active episodes on refresh; confirmed
+financial writes persist risk in the same transaction. No provider is called.
+Push outbox/preferences/worker and mobile warnings remain a following slice.
+See docs/M5_RESULTS.md for exact evidence and limitations.
