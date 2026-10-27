@@ -499,6 +499,13 @@ class PlanningService(LedgerService):
                 " VALUES (%s,%s,%s,%s,%s,%s)",
                 (*o, key, operation, digest, Jsonb(result.model_dump(mode="json"))),
             )
+            from app.services.warnings import recompute
+
+            updated = c.execute(
+                "SELECT * FROM account_profiles WHERE firebase_project_id=%s AND owner_uid=%s",
+                o,
+            ).fetchone()
+            recompute(c, updated, o)
             return result
 
         return self.run(identity, apply)

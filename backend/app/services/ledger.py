@@ -410,6 +410,9 @@ class LedgerService:
                 "WHERE firebase_project_id=%s AND owner_uid=%s RETURNING *",
                 owner,
             ).fetchone()
+            from app.services.warnings import recompute
+
+            recompute(c, updated, owner)
             if operation == "onboarding":
                 result.onboarding = self.setup_view(c, updated, owner)
             c.execute(

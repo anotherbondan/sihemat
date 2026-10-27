@@ -16,6 +16,7 @@ from app.ledger_routes import ledger_router
 from app.planning_routes import planning_router
 from app.services.health import HealthService, health_service
 from app.services.profiles import Profile, ProfileService
+from app.warning_routes import warning_router
 
 
 class LiveHealth(BaseModel):
@@ -105,4 +106,5 @@ def create_app(
     app.include_router(assistant_router(settings, current_identity, app.state.providers.llm))
     app.include_router(ledger_router(settings, current_identity))
     app.include_router(planning_router(settings, current_identity))
+    app.include_router(warning_router(settings, current_identity))
     return app

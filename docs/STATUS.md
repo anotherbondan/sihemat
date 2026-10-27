@@ -23,7 +23,11 @@ Updated: 2026-10-26
 - M3 local fake text drafts, user correction/review/atomic confirmation, confirmed
   source/classification metadata and owner-scoped assistant history/deletion verified.
   Insight uses fresh deterministic backend data; live NLP/model evaluation remains M6.
-- M5-M7 unimplemented: no live AI/voice, persisted warnings, worker or deployment.
+- M5 warning persistence slice started: migration 005, active episodes/outbox,
+  warning/preferences endpoints, and deterministic recompute after confirmed
+  ledger/schedule writes are implemented locally. Worker/device/FCM lifecycle,
+  Flutter warning UI, and D07 persisted comparison remain open. M6-M7 remain
+  unimplemented: no live AI/voice or deployment.
   Full MVP deadline 31 Oct 2026 23:59 WIB; seven-day study follows accepted delivery.
 
 ## Evidence
@@ -42,7 +46,9 @@ No paid calls; external balances/privacy settings not inspected. Debug/emulator
 results do not establish participant readiness, iOS validation or research success.
 
 ## Next slice
-M5 persisted deterministic warnings/episodes/outbox, using fake push first.
+M5 continue with fake outbox worker/device permission lifecycle and Flutter warning
+screens; then add PostgreSQL integration evidence for denied/revoked push, duplicate
+tasks, cooldown and recovery.
 M6 live model/provider evaluation, privacy/budget guards and voice remain separate gates.
 M1 live verification awaits private Firebase/OAuth configuration and pilot identities;
 it remains a separate outstanding gate.

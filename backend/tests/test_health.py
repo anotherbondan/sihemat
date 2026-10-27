@@ -95,6 +95,8 @@ def test_runtime_routes_are_authenticated():
             "/api/v1/simulations",
             "/api/v1/transactions/{item_id}/allocations",
             "/api/v1/schedules/{sid}/occurrences/{on}",
+            "/api/v1/warnings",
+            "/api/v1/warning-preferences",
         }
         assert "503" in schema["paths"]["/api/v1/health/ready"]["get"]["responses"]
         assert client.get("/api/v1/profile").status_code == 401
