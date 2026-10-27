@@ -6,7 +6,8 @@ permissions:
   contents: read
 jobs:
   preparation:
-    runs-on: ubuntu-latest
+    # Keep the runner compatible with the repository's pinned Python 3.13.7.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

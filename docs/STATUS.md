@@ -33,6 +33,8 @@ Updated: 2026-10-26
   Full MVP deadline 31 Oct 2026 23:59 WIB; seven-day study follows accepted delivery.
 
 ## Evidence
+Merge verification (27 Oct 2026): [MERGE_VERIFICATION](MERGE_VERIFICATION.md)
+records fresh backend/integration checks separately from the historical M5 results.
 Backend latest M5b: Ruff lint/44-file format and runtime v0.2 OpenAPI parity pass;
 106 tests pass with real PostgreSQL/Redis + Firebase Auth Emulator, including a real
 Celery worker task. Migration006 applied;
