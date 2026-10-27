@@ -4,6 +4,7 @@ from datetime import UTC, datetime, time, timedelta
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.errors import ApiError
@@ -121,7 +122,13 @@ def recompute(c, profile, owner, *, now=None, deterioration=False):
                 c.execute(
                     "UPDATE warning_episodes SET last_detected_at=%s, "
                     "financial_revision=%s, details=%s, basis=%s WHERE id=%s",
-                    (now, profile["financial_revision"], detail, basis, current["id"]),
+                    (
+                        now,
+                        profile["financial_revision"],
+                        Jsonb(detail),
+                        Jsonb(basis),
+                        current["id"],
+                    ),
                 )
             else:
                 episode_id = uuid4()
@@ -136,8 +143,8 @@ def recompute(c, profile, owner, *, now=None, deterioration=False):
                         now,
                         now,
                         profile["financial_revision"],
-                        detail,
-                        basis,
+                        Jsonb(detail),
+                        Jsonb(basis),
                     ),
                 )
                 if preferences["push_opt_in"] and _push_window(profile["timezone"], now):
