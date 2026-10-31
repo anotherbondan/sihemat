@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../ledger/ledger_repository.dart';
 import 'draft.dart';
+import 'voice_input.dart';
 
 class AssistantScreen extends StatefulWidget {
   const AssistantScreen({
@@ -27,14 +28,27 @@ class _AssistantScreenState extends State<AssistantScreen> {
   final periodStart = TextEditingController(),
       periodEnd = TextEditingController();
   final fields = <String, TextEditingController>{};
+  late final VoiceInputController voice;
   String? kind, essentiality;
   DraftView? editing, review;
   bool busy = false, stale = false, unknown = false, deleting = false;
+  String voiceState = 'idle';
   LedgerOperation? pending;
   String? pendingKind;
   @override
   void initState() {
     super.initState();
+    voice = VoiceInputController(
+      onTranscript: (value) {
+        if (mounted) setState(() => text.text = value);
+      },
+      onState: (state) {
+        if (mounted) setState(() => voiceState = state);
+      },
+      onError: (message) {
+        if (mounted) setState(() => error = message);
+      },
+    );
     _load();
   }
 
@@ -43,6 +57,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     for (final c in [text, title, periodStart, periodEnd, ...fields.values]) {
       c.dispose();
     }
+    voice.dispose();
     scroll.dispose();
     super.dispose();
   }
@@ -594,6 +609,22 @@ class _AssistantScreenState extends State<AssistantScreen> {
             maxLines: 6,
             maxLength: 4000,
             decoration: const InputDecoration(labelText: 'Teks transaksi'),
+          ),
+          Text(
+            voiceState == 'listening'
+                ? 'Mendengarkan... tekan Berhenti setelah selesai.'
+                : 'Voice input hanya membuat transcript; Kirim tetap harus ditekan manual.',
+          ),
+          OutlinedButton.icon(
+            onPressed: blocked
+                ? null
+                : voiceState == 'listening'
+                ? voice.stop
+                : voice.start,
+            icon: Icon(voiceState == 'listening' ? Icons.stop : Icons.mic_none),
+            label: Text(
+              voiceState == 'listening' ? 'Berhenti merekam' : 'Gunakan suara',
+            ),
           ),
           FilledButton(
             onPressed: blocked ? null : send,

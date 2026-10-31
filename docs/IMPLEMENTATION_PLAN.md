@@ -21,7 +21,8 @@ implemented; M5b local fake preferences/outbox/worker/mobile flow follows in M5_
 
 M2 ledger-first implementation and evidence are recorded in M2_RESULTS; R02 is partial
 with participant onboarding gates remaining. M5 local fake lifecycle is implemented;
-M6-M7 remain unimplemented; M3 fake/M4
+M6 Android voice is implemented locally; live provider/device/privacy gates and M7
+remain incomplete; M3 fake/M4
 local evidence is in M3_RESULTS/M4_RESULTS. M1 live acceptance remains incomplete. The [SETUP_AUDIT](SETUP_AUDIT.md) is historical
 (17 Oct); M0 evidence is refreshed in STATUS. Preparation document completion is
 not feature completion. Setiap slice: baca konteks relevan -> acceptance -> implementasi
@@ -114,7 +115,7 @@ Done: denied initially, revoked later, LLM/FCM outage, duplicate/stale tasks,
 preferences changed while queued, in-app risk always accessible, generic payload.
 
 ## M6 - voice dan external adapter readiness
-Google Cloud STT D04/privacy verification, transcript preview+explicit Send, temp audio cleanup;
+Android `SpeechRecognizer` D04/service-privacy verification, transcript preview+explicit Send, temp audio cleanup;
 LLM candidate eval using synthetic cases; final model/routing policies + cost
 reservation guard; opt-in real FCM with platform setup. Provider retention tidak
 boleh dianggap sama dengan retention aplikasi. Pin configs used for evaluation.

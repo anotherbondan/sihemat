@@ -52,13 +52,16 @@ pricing/currency must be recorded at integration. Guard perlu reservation agar r
 bukan unlimited. Demo manual/fake tetap berjalan tanpa pengeluaran layanan.
 
 ## Suara
-Google Cloud STT, Indonesian id-ID, US$1 combined development/pilot allowance.
-Visible recording timer stops at 55 seconds. Record -> stop -> transcript editable
+Android `SpeechRecognizer` default recognition service, Indonesian id-ID, is the
+Android prototype path. It is not assumed to be on-device or universally backed by
+Google; service availability and remote-processing/retention behavior must be
+disclosed and tested. Visible recording timer stops at 55 seconds. Record -> stop -> transcript editable
 -> explicit Send -> LLM -> draft review -> confirm. Transcription is separate
 from assistant submission and cannot commit anything. Server validates actual audio
 duration/size/format; client timer alone is not a billing guard. Exhaustion leaves
 text/manual entry. API version/region/rate/billing granularity and project data
-logging settings must be recorded and verified before live activation.
+service availability and provider data-logging settings must be recorded and
+verified before participant activation. iOS voice remains a separate adapter gate.
 Microphone denied -> text/manual. Hapus temporary audio pada success, cancellation,
 error dan timeout; periksa crash recovery. Periksa provider retention/OS STT remote
 processing sebelum peserta; tidak menjanjikan 'on-device' tanpa bukti.

@@ -104,7 +104,11 @@ Money input uses exact decimal strings such as 25000.00; effective time uses ISO
 same operation key and immutable body in memory; conflicts require reload/review.
 Pending state is cleared on logout/account switch. App termination loses pending
 UI state; users should reload and inspect the ledger before making a new operation.
-No offline queue, schedules, AI, voice, forecasts or persisted warning episodes.
+No offline queue, voice on iOS, or live model/provider capability is claimed by
+this build. Android voice input uses the device `SpeechRecognizer` service:
+recording stops at 55 seconds, returns an editable transcript, and never submits
+it until the user presses Send. Microphone denial/error falls back to text/manual
+input; audio is not stored by the app.
 
 M4 local Android integration uses the existing Firebase Auth Emulator on9099 and
 the backend emulator configuration from backend/README.md with --port 8002 and

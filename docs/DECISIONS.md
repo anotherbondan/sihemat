@@ -10,7 +10,7 @@ Current user instructions dapat memperbarui keputusan; catat asal dan dampaknya.
 | D01 | CONFIRMED | Flutter Android+iOS, FastAPI, PostgreSQL, Redis, Celery Beat/Worker, OpenRouter, FCM; orchestrator shared Python module (diskusi), bukan service baru |
 | D02 | CONFIRMED | Google sign-in via Firebase Authentication; FastAPI verifies Firebase ID token and derives owner from verified UID; pilot identity access configured before release |
 | D03 | CONFIRMED | OpenRouter model `google/gemini-2.5-flash-lite`, subject to synthetic evaluation; US$5 total credit limit; automatic model/provider fallback disabled. Exact upstream allowlist/privacy settings still require integration evidence |
-| D04 | CONFIRMED | Google Cloud STT Indonesian (id-ID); US$1 combined development/pilot allowance; visible 55-second recording limit; no permanent application audio. API version/region/retention settings verified before live |
+| D04 | CONFIRMED | Android `SpeechRecognizer` default recognition service for the Android prototype, Indonesian `id-ID`; visible 55-second recording limit; no permanent application audio. Service availability, remote/on-device processing and retention must be disclosed; iOS voice remains a separate gate |
 | D05 | CONFIRMED | Railway; target US$5/month, ceiling US$10/month across required services. Included usage credit is not unlimited usage. Credentials/billing provisioning owned by user |
 | D06 | DEFAULT | Aggregate IDR per akun, Decimal/NUMERIC, API strings, Asia/Jakarta baseline, strict threshold '<', horizon calendar; rincian FINANCIAL_RULES |
 | D07 | CONFIRMED | Confirmed financial change creates new 30-day shortfall or earlier first breach, comparing complete old/new forecasts at identical as_of and threshold. Recompute on relevant confirmed changes and daily 08:00 WIB; persist immediately; push new/reopened episodes only, at most once/type/24h; quiet 21:00-08:00 WIB and recheck before delivery. No snooze UI in initial pilot |
@@ -141,3 +141,10 @@ Session device UUID/retry state is memory-only. The native gateway supplies no F
 token. Persistent device rebind after process restart, real adapter timeouts, FCM
 configuration and OS delivery/deep-link UAT are M6 gates before live activation.
 Denial never gates ledger access. No live provider or deployment was activated.
+
+2026-10-28: user changes D04 voice implementation for the Android prototype from
+Google Cloud STT to Android `SpeechRecognizer` default recognition service. This
+affects R05/M6 and removes the planned US$1 Cloud STT allowance for this local
+Android path. The app keeps the 55-second visible limit, editable transcript,
+explicit Send and manual fallback. Service availability, remote/on-device
+processing, provider retention and iOS support remain separate gates.

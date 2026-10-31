@@ -1,6 +1,6 @@
 # Status implementasi
 
-Updated: 2026-10-26
+Updated: 2026-10-31
 
 ## Current
 - M0 local backend/Flutter/infra baseline verified; original volumes/AVD preserved.
@@ -29,7 +29,11 @@ Updated: 2026-10-26
   with one Beat entry, and Flutter warning review/permission sync. Evidence:
   [M5_RESULTS](M5_RESULTS.md). Native gateway supplies no FCM token. Live push,
   persistent device rebind, physical-device/iOS and participant gates remain open.
-- M6-M7 unimplemented: no live AI/voice or deployment.
+- M6 Android voice slice implemented locally: native `SpeechRecognizer` returns an
+  editable transcript and keeps Send explicit; Flutter voice tests cover native
+  events and fallback errors. Live service/privacy/device validation, iOS voice,
+  and model-provider evaluation remain open. Evidence: [M6_RESULTS](M6_RESULTS.md).
+  M7 remains unimplemented.
   Full MVP deadline 31 Oct 2026 23:59 WIB; seven-day study follows accepted delivery.
 
 ## Evidence
@@ -53,15 +57,15 @@ No paid calls; external balances/privacy settings not inspected. Debug/emulator
 results do not establish participant readiness, iOS validation or research success.
 
 ## Next slice
-M6 provider readiness: configured credentials/project paths plus routing/privacy
-evidence before live model/STT/FCM evaluation. Budget guards, voice, persistent
-device rebind and real OS delivery remain separate acceptance work.
+M6 next: provider readiness, model evaluation and budget/privacy evidence. Android
+voice physical-device validation, persistent device rebind, live FCM/OS delivery,
+and iOS voice remain separate acceptance work.
 M1 live verification awaits private Firebase/OAuth configuration and pilot identities;
 it remains a separate outstanding gate.
 
 ## Open decisions
-User plan confirms D02 Firebase, D03 selected model/US$5/no fallback, D04 Google
-STT/US$1/55s, D05 Railway/US$5 target/US$10 ceiling, D07 warning policy, D09 research
+User plan confirms D02 Firebase, D03 selected model/US$5/no fallback, D04 Android
+SpeechRecognizer/id-ID/55s, D05 Railway/US$5 target/US$10 ceiling, D07 warning policy, D09 research
 owner and D15 deadline/team. Still pending: provider routing/privacy evidence,
 credentials, release checks and separate research-material retention/contact review.
 D12 optional widget remains open. Defaults D06/D08/D11/D13/D14/D16
