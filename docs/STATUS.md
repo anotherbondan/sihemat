@@ -1,6 +1,6 @@
 # Status implementasi
 
-Updated: 2026-10-26
+Updated: 2026-11-01
 
 ## Current
 - M0 local backend/Flutter/infra baseline verified; original volumes/AVD preserved.
@@ -29,10 +29,23 @@ Updated: 2026-10-26
   with one Beat entry, and Flutter warning review/permission sync. Evidence:
   [M5_RESULTS](M5_RESULTS.md). Native gateway supplies no FCM token. Live push,
   persistent device rebind, physical-device/iOS and participant gates remain open.
-- M6-M7 unimplemented: no live AI/voice or deployment.
+- M6 non-UI local readiness implemented: synthetic FakeLlm evaluator, shared
+  schema/domain validation and isolated in-process Decimal reservation guard.
+  See [M6_RESULTS](M6_RESULTS.md). Fake adapters remain default and the only
+  supported settings; no paid calls. Cross-process cost persistence/live caps,
+  credentials/routing/privacy and actual model evaluation remain gates.
+- Android SpeechRecognizer described in the task context is absent in this
+  checkout; voice_transcript remains rejected. No voice or Flutter design changes.
+  M6 live/voice and M7 deployment remain incomplete.
   Full MVP deadline 31 Oct 2026 23:59 WIB; seven-day study follows accepted delivery.
 
 ## Evidence
+M6 readiness (1 Nov 2026): Ruff lint/50-file format, runtime OpenAPI parity,
+synthetic evaluator N01-N10, root preparation/diff checks PASS. Backend117 passed/
+55 skipped without integration;166 passed/6 Auth Emulator tests skipped with real
+local PostgreSQL/Redis. Flutter analysis clean and43 tests PASS; mobile untouched.
+Exact commands, failures corrected, and live/privacy/deployment gates: M6_RESULTS.
+
 Merge verification (27 Oct 2026): [MERGE_VERIFICATION](MERGE_VERIFICATION.md)
 records fresh backend/integration checks separately from the historical M5 results.
 Backend latest M5b: Ruff lint/44-file format and runtime v0.2 OpenAPI parity pass;
@@ -53,9 +66,10 @@ No paid calls; external balances/privacy settings not inspected. Debug/emulator
 results do not establish participant readiness, iOS validation or research success.
 
 ## Next slice
-M6 provider readiness: configured credentials/project paths plus routing/privacy
-evidence before live model/STT/FCM evaluation. Budget guards, voice, persistent
-device rebind and real OS delivery remain separate acceptance work.
+M6 durable cross-process cost reservation/reconciliation with provider stubs;
+then configured credentials/authorization plus routing/privacy/rates evidence
+before live model/STT/FCM evaluation. Voice, persistent device rebind and real
+OS delivery remain separate acceptance work. Local M6 checks: M6_RESULTS.
 M1 live verification awaits private Firebase/OAuth configuration and pilot identities;
 it remains a separate outstanding gate.
 
