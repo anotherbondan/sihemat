@@ -15,6 +15,10 @@ class VoiceInputController {
       await _channel.invokeMethod<void>('start');
     } on PlatformException catch (error) {
       onError?.call(error.message ?? 'Input suara belum tersedia.');
+    } on MissingPluginException {
+      onError?.call(
+        'Input suara hanya tersedia di Android; gunakan teks di laptop.',
+      );
     }
   }
 
@@ -26,6 +30,10 @@ class VoiceInputController {
       await _channel.invokeMethod<void>('stop');
     } on PlatformException catch (error) {
       onError?.call(error.message ?? 'Input suara gagal dihentikan.');
+    } on MissingPluginException {
+      onError?.call(
+        'Input suara hanya tersedia di Android; gunakan teks di laptop.',
+      );
     }
   }
 
@@ -34,6 +42,8 @@ class VoiceInputController {
       await _channel.invokeMethod<void>('cancel');
     } on PlatformException catch (error) {
       onError?.call(error.message ?? 'Input suara gagal dibatalkan.');
+    } on MissingPluginException {
+      // The web preview has no native voice channel.
     }
   }
 

@@ -19,6 +19,17 @@ flutter build apk --debug --no-pub
 flutter run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:8000
 ```
 
+Untuk memeriksa UI di laptop tanpa login atau backend, jalankan dari root repo:
+
+```powershell
+.\run_flutter_design.ps1
+```
+
+Mode ini memakai data sintetis lokal dan hanya aktif karena script meneruskan
+`DESIGN_MODE=true`; build normal tetap menggunakan autentikasi dan backend.
+Chrome/Edge dapat menampilkan seluruh UI, tetapi input suara native hanya aktif
+di Android.
+
 Start PostgreSQL/Redis and FastAPI first (see [backend](../backend/README.md)).
 Android emulator 10.0.2.2 maps to host loopback. For USB use
 `adb reverse tcp:8000 tcp:8000` and API_BASE_URL=http://127.0.0.1:8000.

@@ -1,6 +1,6 @@
 param(
-    [string]$Device = "emulator-5554",
-    [string]$ApiBaseUrl = "http://10.0.2.2:8000"
+    [string]$Device = "chrome",
+    [string]$ApiBaseUrl = "http://127.0.0.1:8000"
 )
 
 $ErrorActionPreference = "Stop"
@@ -29,6 +29,9 @@ try {
     }
 
     Write-Host "Menjalankan HEBAT pada $($selected.name)..." -ForegroundColor Green
+    if ($Device -eq "chrome") {
+        Write-Host "Mode browser: UI dapat dicek, tetapi voice native Android tidak aktif." -ForegroundColor DarkGray
+    }
     Write-Host "API: $ApiBaseUrl" -ForegroundColor DarkGray
     Write-Host "Auth: disabled (mode desain lokal)" -ForegroundColor DarkGray
 
@@ -36,6 +39,7 @@ try {
     flutter run `
         -d $Device `
         --dart-define=AUTH_MODE=disabled `
+        --dart-define=DESIGN_MODE=true `
         --dart-define=API_BASE_URL=$ApiBaseUrl
 }
 finally {
