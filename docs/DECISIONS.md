@@ -29,6 +29,7 @@ Current user instructions dapat memperbarui keputusan; catat asal dan dampaknya.
 | D19 | DEFAULT | M1 Firebase Admin 7.7.0 verifies Google ID tokens with revocation checks; live pilot UID allowlist mandatory. Explicit demo-project/local Auth Emulator only for development/tests; default auth disabled. Composite project+UID profile key; first GET creates nonfinancial defaults only |
 | D20 | DEFAULT | Mobile Google Sign-In 7.2.0 plus documented Firebase REST exchange/refresh. ID token memory-only, refresh token in flutter_secure_storage 10.3.4 (Keystore/Keychain); Android backup off. Serialized session operations, no owner cache. Avoid native Firebase SDK persistence in ordinary preferences and incompatible Kotlin 2.4 metadata; retain M0 Kotlin 2.1/JDK21 |
 | D21 | DEFAULT | Ordered SQL migrations via explicit python -m app.migrate: checksums, per-schema advisory transaction lock and rollback. Synchronous Psycopg per-request transaction, no ORM/pool. Public profile schema migrated locally; tests use unique synthetic schemas |
+| D22 | DEFAULT | M6 readiness only: dependency-free validator for the current draft-schema subset; isolated in-process USD Decimal cost guard, 60s monotonic TTL, maximum 18 integer/12 fractional digits. Expired uncertain bills retain maximum cost; live cross-process persistence/pricing/configuration remain gates. No provider enabled |
 
 ## Konflik/ketidaklengkapan yang ditemukan
 
@@ -62,6 +63,12 @@ process override for API, migrations and checks. This is a local environment cho
 Tambahkan: tanggal, ID, status baru, alasan, sumber keputusan, affected requirements,
 migration/data impact dan checks. Jangan menimpa catatan confirmed dengan asumsi
 agent. Label research hypothesis berbeda dari observed interview finding.
+
+2026-11-01 M6 user task authorizes only non-UI synthetic/provider readiness.
+D22 records local engineering defaults, not research-approved provider pricing,
+privacy or activation. No migration/dependency/credential change. Fake-only settings
+and D03/D04 planned allowances remain unchanged. Voice described in the task context
+is absent in this checkout and was not added. Evidence: [M6_RESULTS](M6_RESULTS.md).
 
 2026-10-25: user-supplied Android pilot/two-developer delivery plan confirms
 D02/D03/D04/D05/D07/D09/D15. Affects R01/R04/R05/R11-R16. No data migration or

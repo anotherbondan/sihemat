@@ -11,11 +11,11 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
 from app.core.errors import ApiError
+from app.integrations.draft_validation import validate_draft
 from app.services.assistant_models import (
     AssistantResponse,
     Conversation,
     DraftConfirmInput,
-    Extraction,
     Message,
     draft_view,
     effective_proposal,
@@ -286,9 +286,7 @@ class AssistantService(LedgerService):
         if work is not None:
             started = perf_counter_ns()
             try:
-                extraction = Extraction.model_validate(
-                    self.adapter.propose(body.text, work["context"])
-                )
+                extraction = validate_draft(self.adapter.propose(body.text, work["context"]))
             except Exception:
                 # Provider output/errors are untrusted. Never log or persist exception payloads.
                 extraction = None

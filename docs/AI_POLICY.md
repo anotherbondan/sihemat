@@ -89,5 +89,28 @@ confirmation. Input_kind=voice_transcript is deliberately rejected until M6 cons
 audio/STT and explicit transcript Send are implemented.
 
 D03 live provider/model routing, privacy evidence, synthetic real-model evaluation,
-usage reservation/budget guards and retry/recovery remain open gates. Unsupported
+durable live usage reservation/budget enforcement and retry/recovery remain open gates. Unsupported
 live configuration still fails closed. No missing key can activate another provider.
+
+## M6 local provider readiness (1 Nov 2026)
+
+`uv run python -m app.evaluation.llm_eval` from backend validates all ten synthetic
+fixtures against the checked-in draft contract and semantic expectations using
+FakeLlm only. Runtime assistant uses the same schema+domain validator. Invalid
+output, provider exceptions and TimeoutError return unavailable/manual fallback;
+there is no automatic retry or alternate provider. This does not implement a
+transport timeout for a live adapter. No live accuracy or provider privacy claim.
+
+The isolated in-process Decimal cost guard supports reserve/settle/release with
+atomic thread locking, idempotent attempt IDs and null/zero caps disabled. Expired
+uncertain reservations consume their maximum until actual usage is reconciled;
+release is only for known unbilled failures/cancellation. It is not wired to fake
+or live providers. Persistence across workers/restarts, actual rates, billing
+granularity, live caps and routing/privacy review remain activation gates.
+
+Voice context in the M6 request was ahead of this checkout: Android SpeechRecognizer
+is absent and input_kind remains text-only. Planned disclosure must explain that
+SpeechRecognizer can use device/remote services according to device configuration;
+no on-device guarantee, no permanent application audio, transcript edit + explicit
+Send before drafting. Consent/native audio cleanup and iOS remain separate gates.
+Evidence and data minimization/retention limits: [M6_RESULTS](M6_RESULTS.md).
