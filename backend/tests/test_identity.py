@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 from firebase_admin import _auth_client, _token_gen, auth, credentials
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from app.core.errors import ApiError
 from app.core.settings import Settings
@@ -190,6 +190,53 @@ def test_unsafe_identity_configuration_rejected(changes):
 def test_injected_identity_verifier_is_not_a_development_bypass():
     with pytest.raises(ValueError, match="test-only"):
         create_app(Settings(_env_file=None, app_env="development"), verifier=object())
+
+
+def test_wildcard_allowlist_permits_any_authenticated_google_user(signed_identity):
+    verifier, issue, _ = signed_identity
+    verifier.settings = Settings(
+        _env_file=None,
+        app_env="test",
+        auth_mode="firebase",
+        firebase_project_id="demo-hebat-unit",
+        firebase_allowed_uids="*",
+        firebase_auth_emulator_host="",
+    )
+    identity = verifier.verify(issue(sub="synthetic-arbitrary-user"))
+    assert identity.uid == "synthetic-arbitrary-user"
+
+
+@pytest.mark.parametrize(
+    "changes,status",
+    [
+        ({"aud": "different-project"}, 401),
+        ({"exp": 1}, 401),
+        ({"firebase": {"sign_in_provider": "password"}}, 403),
+    ],
+)
+def test_wildcard_still_requires_valid_google_identity(signed_identity, changes, status):
+    verifier, issue, _ = signed_identity
+    verifier.settings = verifier.settings.model_copy(
+        update={"firebase_allowed_uids": SecretStr("*")}
+    )
+    with pytest.raises(ApiError) as error:
+        verifier.verify(issue(**changes))
+    assert error.value.status == status
+
+
+@pytest.mark.parametrize("state", ["disabled", "revoked"])
+def test_wildcard_still_rejects_disabled_or_revoked_users(signed_identity, state):
+    verifier, issue, users = signed_identity
+    verifier.settings = verifier.settings.model_copy(
+        update={"firebase_allowed_uids": SecretStr("*")}
+    )
+    if state == "disabled":
+        users["disabled"] = True
+    else:
+        users["valid_since"] = str(int(time.time()) + 20)
+    with pytest.raises(ApiError) as error:
+        verifier.verify(issue())
+    assert error.value.status == 401
 
 
 def test_empty_comma_allowlist_cannot_enable_live_access():

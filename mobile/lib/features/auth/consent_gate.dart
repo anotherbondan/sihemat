@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 import '../ledger/ledger_repository.dart';
 
+String? _accessFailureMessage(Object failure) => switch (failure) {
+  LedgerFailure.accessDenied =>
+    'Akun ini belum memiliki akses. Hubungi peneliti atau gunakan akun Google lain.',
+  LedgerFailure.unauthorized || LedgerFailure.changed =>
+    'Sesi login berakhir atau berubah. Keluar lalu masuk kembali dengan akun Google.',
+  _ => null,
+};
+
 /// The backend independently enforces the current notice on participant routes.
 class ConsentGate extends StatefulWidget {
   const ConsentGate({
@@ -51,9 +59,13 @@ class _ConsentGateState extends State<ConsentGate> {
           widget.onAccepted?.call();
         }
       }
-    } catch (_) {
+    } catch (failure) {
       if (mounted) {
-        setState(() => error = 'Pemberitahuan belum dapat dimuat. Coba lagi.');
+        setState(
+          () => error =
+              _accessFailureMessage(failure) ??
+              'Pemberitahuan belum dapat dimuat. Periksa koneksi lalu coba lagi.',
+        );
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -79,10 +91,11 @@ class _ConsentGateState extends State<ConsentGate> {
         });
         widget.onAccepted?.call();
       }
-    } catch (_) {
+    } catch (failure) {
       if (mounted) {
         setState(
           () => error =
+              _accessFailureMessage(failure) ??
               'Persetujuan belum terkonfirmasi. Muat ulang jika pemberitahuan berubah.',
         );
       }

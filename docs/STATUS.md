@@ -32,10 +32,21 @@ Updated: 2026-11-02
   owner's confirmed Rasyad contact/30-day material retention are configured.
   All7 migrations, HTTPS smoke, runtime schema contract and Firebase reads pass;
   worker responds and receives scheduled ticks. Local API URL/client config updated.
-  LLM/push remain fake. Exact commands/limits: [RAILWAY_RESULTS](RAILWAY_RESULTS.md).
+  FCM is now live and a synthetic data-only push reached the physical Android
+  debug client; tapping it opened Peringatan. Gemini is configured live with the
+  owner's approved55-day provider retention and renewed consent, but paid model
+  evaluation awaits OpenRouter credit (last observed zero; user deferred funding).
+  Hosting baseline: [RAILWAY_RESULTS](RAILWAY_RESULTS.md).
+- UAT account access fixed: all verified Google accounts are now permitted through
+  explicit wildcard membership; Firebase verification/consent/owner isolation stay
+  required. The user confirmed that the previously failing second account can load
+  the notice and proceed using the old APK. [Access fix](UAT_ACCESS_RESULTS.md).
+- Signed release APK `0.1.1+2` built and verified,50.5MiB; actual release certificate
+  SHA-1/SHA-256 are registered in Firebase. Calendar/time inputs use fixed WIB,
+  whole rupiah inputs work, and the restored onboarding form reached review on HP
+  without confirming financial writes. [Android release evidence](ANDROID_RELEASE_RESULTS.md).
 - Actual
-  provider routing/privacy/rates/credentials, updated notice for any live-provider
-  activation, real Google release login, physical Android voice/push/UAT, signed APK,
+  live model evaluation, real Google release login, physical Android voice/full UAT,
   hosted CI, managed backup restore/expiry and iOS remain acceptance gates.
   No actual research-completion date or participant purge was declared/executed.
 
@@ -44,7 +55,11 @@ Updated: 2026-11-02
   a real Celery task. Ruff check and59-file format check PASS; runtime OpenAPI parity
   and fake NLP evaluator N01-N10 PASS. Tests use isolated synthetic schemas; no
   migration was applied to the existing public application schema in this slice.
-- Flutter: **56 tests passed**, analysis clean, Android debug APK built. Includes
+- Flutter: **69 tests passed**, analysis clean, signed Android release APK built.
+  Access-fix regression subset: **56 backend tests passed** with real PostgreSQL;
+  updated artifact/checksum and user acceptance: [UAT_ACCESS_RESULTS](UAT_ACCESS_RESULTS.md).
+  Current commands/signature/checksum and device limits are in
+  [ANDROID_RELEASE_RESULTS](ANDROID_RELEASE_RESULTS.md). Includes
   transcript edit/explicit Send,55s timer, persistent pending device retry, profile
   logout/self deletion, consent, simulation inputs and old-owner isolation.
 - Docker image build and in-image OpenAPI/fake-evaluator checks PASS. Root prep
@@ -66,7 +81,7 @@ Updated: 2026-11-02
   to their dated checkouts. Local PostgreSQL host port15433 preserves another project.
 
 ## Next slice
-Build/configure the signed Android client against the hosted API, verify actual
+Install/test the signed Android client against the hosted API, verify release
 Google login and physical-device/two-owner UAT, then complete reviewed live-provider
 synthetic evaluation and managed backup restore/expiry rehearsal. Cloud schema is
 current; apply007 explicitly only before using current code against an older local

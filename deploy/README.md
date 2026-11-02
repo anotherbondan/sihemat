@@ -83,7 +83,7 @@ Railway's private variable UI. `ctx.shared` references do not create their value
 | Shared variable | Required operator value |
 | --- | --- |
 | `FIREBASE_PROJECT_ID` | Actual Firebase project matching the service account |
-| `FIREBASE_ALLOWED_UIDS` | Comma-separated pilot/synthetic Google UIDs |
+| `FIREBASE_ALLOWED_UIDS` | Comma-separated Google UIDs, or `*` for the owner-approved all-Google UAT mode |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Complete private Admin service-account JSON; seal it |
 | `STUDY_NOTICE_VERSION` | Reviewed human notice version |
 | `STUDY_NOTICE` | Actual reviewed participant notice |
@@ -93,6 +93,14 @@ Railway's private variable UI. `ctx.shared` references do not create their value
 Do not paste keys into shell arguments, chat, IaC or mobile builds. No emulator
 host, local ADC path, inherited test identity or unreviewed notice belongs in this
 environment. Participant mode fails closed if required settings are missing.
+
+On2 Nov2026 the owner explicitly selected access for all verified Google accounts
+for UAT. The deployed verifier must support `*` before activating that value;
+older images interpret it as a literal UID. Stage the shared-variable update with
+`skipDeploys:true`, deploy the matching API source, check readiness and actual
+runtime mode, then update worker/one Beat. Firebase signature, project, expiry,
+revocation and Google-provider checks remain mandatory. Opening UAT access does
+not make consent or financial routes public; data remains scoped by verified UID.
 
 Participant values are in [participant-notice.json](participant-notice.json).
 They describe today's fake LLM/push setup. The research owner confirmed Rasyad /

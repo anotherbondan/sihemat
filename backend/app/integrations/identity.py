@@ -109,7 +109,11 @@ class FirebaseVerifier:
             for value in self.settings.firebase_allowed_uids.get_secret_value().split(",")
             if value.strip()
         }
-        if (self.settings.auth_mode == "firebase" or allowed) and uid not in allowed:
+        if (
+            "*" not in allowed
+            and (self.settings.auth_mode == "firebase" or allowed)
+            and uid not in allowed
+        ):
             raise ApiError(403, "PILOT_ACCESS_DENIED", "Akun belum memiliki akses pilot.")
         return Identity(project, uid)
 
