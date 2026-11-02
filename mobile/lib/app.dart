@@ -184,8 +184,8 @@ class _HebatAppState extends State<HebatApp> {
         if (widget.auth == null || widget.profiles == null) {
           return MaterialPageRoute(
             settings: settings,
-            builder: (_) => const Scaffold(
-              appBar: AppBar(title: Text('Profil akun')),
+            builder: (_) => Scaffold(
+              appBar: AppBar(title: const Text('Profil akun')),
               body: Center(
                 child: Text('Profil belum tersedia pada mode desain.'),
               ),
@@ -194,10 +194,8 @@ class _HebatAppState extends State<HebatApp> {
         }
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) => ProfileScreen(
-            auth: widget.auth!,
-            profiles: widget.profiles!,
-          ),
+          builder: (_) =>
+              ProfileScreen(auth: widget.auth!, profiles: widget.profiles!),
         );
       default:
         return null;

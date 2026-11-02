@@ -699,12 +699,66 @@ class _PlanningScreenState extends State<PlanningScreen> {
                           'Uji pembelian atau perubahan pengeluaran sebagai skenario sementara.',
                         ),
                         const SizedBox(height: 12),
+                        for (final entry in const {
+                          'purchase_amount': 'Nominal pembelian (IDR)',
+                          'purchase_on': 'Tanggal pembelian YYYY-MM-DD',
+                          'monthly_reduction':
+                              'Pengurangan pengeluaran bulanan (IDR)',
+                        }.entries)
+                          TextField(
+                            controller: fields.putIfAbsent(
+                              entry.key,
+                              () => TextEditingController(),
+                            ),
+                            enabled: !busy && !stale,
+                            keyboardType: entry.key == 'purchase_on'
+                                ? TextInputType.datetime
+                                : const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                            decoration: InputDecoration(labelText: entry.value),
+                            onChanged: (_) => setState(() => simulation = null),
+                          ),
+                        DropdownButton<String>(
+                          isExpanded: true,
+                          value: selectedSchedule,
+                          hint: const Text('Jadwal pengeluaran bulanan'),
+                          items: schedules
+                              .where((s) {
+                                final rule =
+                                    (s['versions'] as List).last['rule'];
+                                return rule['kind'] == 'expense' &&
+                                    rule['repeat'] == 'monthly';
+                              })
+                              .map(
+                                (s) => DropdownMenuItem(
+                                  value: s['id'] as String,
+                                  child: Text(
+                                    (s['versions'] as List)
+                                            .last['rule']['source']
+                                        as String,
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: busy || stale
+                              ? null
+                              : (value) => setState(() {
+                                  selectedSchedule = value;
+                                  simulation = null;
+                                }),
+                        ),
                         OutlinedButton(
                           onPressed: busy || stale
                               ? null
                               : () => calculate(simulate: true),
                           child: const Text('Coba simulasi'),
                         ),
+                        if (simulation != null)
+                          projectionView(
+                            simulation!['scenario'] as Map<String, dynamic>,
+                            'Skenario sementara',
+                          ),
                         if (simulation != null)
                           Text(
                             'Selisih saldo akhir: ${_compactIdr(simulation!['ending_delta'] as String)}',
@@ -744,6 +798,8 @@ class _PlanningScreenState extends State<PlanningScreen> {
       ],
       onDestinationSelected: (index) {
         if (index == 0) widget.close();
+        if (index == 2 || index == 3)
+          setState(() => showProjection = index == 3);
         if (index == 4) Navigator.of(context).pushNamed('/assistant');
       },
     ),

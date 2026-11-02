@@ -1023,6 +1023,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
               ],
             ),
           _formField('Nominal (IDR)', amount),
+          if (busy) const LinearProgressIndicator(),
+          if (error != null) Text(error!, semanticsLabel: error),
           _formField('Waktu efektif', when),
           if (!anchorForm) ...[
             _formField('Kategori', category),

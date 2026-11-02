@@ -286,6 +286,29 @@ class _WarningsScreenState extends State<WarningsScreen> {
                     'Jenis peringatan: ${types.map((type) => warningLabels[type]).whereType<String>().join(' · ')}',
                   ),
                   const SizedBox(height: 12),
+                  if (!review) ...[
+                    SwitchListTile(
+                      title: const Text('Izinkan push untuk peringatan baru'),
+                      value: enabled,
+                      onChanged: busy
+                          ? null
+                          : (value) => setState(() => enabled = value),
+                    ),
+                    for (final entry in warningLabels.entries)
+                      CheckboxListTile(
+                        title: Text(entry.value),
+                        value: types.contains(entry.key),
+                        onChanged: busy
+                            ? null
+                            : (value) => setState(() {
+                                if (value == true) {
+                                  types.add(entry.key);
+                                } else {
+                                  types.remove(entry.key);
+                                }
+                              }),
+                      ),
+                  ],
                   if (!review)
                     OutlinedButton(
                       onPressed: busy
@@ -295,6 +318,13 @@ class _WarningsScreenState extends State<WarningsScreen> {
                     )
                   else ...[
                     Text(enabled ? 'Push diaktifkan.' : 'Push dimatikan.'),
+                    if (pending == null)
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : () => setState(() => review = false),
+                        child: const Text('Koreksi preferensi'),
+                      ),
                     const SizedBox(height: 8),
                     FilledButton(
                       onPressed: busy ? null : _save,

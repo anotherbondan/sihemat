@@ -3,6 +3,13 @@
 Updated: 2026-11-01
 
 ## Current
+- 2026-11-02 UI recovery in progress: active planning now exposes scenario inputs
+  and scenario results; warning preferences expose editable push/type controls;
+  transaction form exposes errors. Planning tab selection restored locally.
+  Full shell redesign and pilot roadmap are NOT complete. Current Flutter suite
+  has failures in UI flows; historical passing counts below do not validate this
+  checkout. Android SpeechRecognizer and its Dart bridge are present in current
+  source (the historical M6 absence statement below is outdated).
 - M0 local backend/Flutter/infra baseline verified; original volumes/AVD preserved.
 - M1 local authentication/profile slice implemented: Firebase Admin verification,
   Google/pilot access boundary, project+UID owner filters, transactional migrations.
