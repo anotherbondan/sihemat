@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../ledger/ledger_repository.dart';
+import '../ledger/display_time.dart';
+import '../../ui/panels.dart';
 
 /// Account-scoped child of LedgerScreen; no cached financial arithmetic.
 class PlanningScreen extends StatefulWidget {
@@ -7,9 +9,11 @@ class PlanningScreen extends StatefulWidget {
     super.key,
     required this.repository,
     required this.close,
+    this.navigationLock,
     this.initialProjection = false,
   });
   final LedgerRepository repository;
+  final ValueNotifier<bool>? navigationLock;
   final VoidCallback close;
   final bool initialProjection;
   @override
@@ -22,6 +26,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
   final occurrences = <Map<String, dynamic>>[];
   final coverage = <Map<String, dynamic>>[];
   final fields = <String, TextEditingController>{};
+  final scroll = ScrollController();
   String? error, form, scheduleCursor, occurrenceCursor;
   String kind = 'expense', repeat = 'monthly', horizon = '30d';
   String? selectedSchedule;
@@ -47,6 +52,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
 
   @override
   void dispose() {
+    scroll.dispose();
     for (final c in fields.values) {
       c.dispose();
     }
@@ -323,6 +329,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
               ? 'Proyeksi kedaluwarsa. Muat ulang dan tinjau.'
               : 'Perhitungan ditolak atau belum tersedia. Periksa input dan coba lagi.';
         });
+        if (scroll.hasClients) scroll.jumpTo(0);
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -338,6 +345,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
     List<String> values,
     ValueChanged<String?> change,
   ) => DropdownButton<String>(
+    isExpanded: true,
     value: value,
     items: values
         .map(
@@ -361,29 +369,30 @@ class _PlanningScreenState extends State<PlanningScreen> {
         .toList(),
     onChanged: busy ? null : change,
   );
-  Widget projectionView(Map<String, dynamic> p, String title) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
+  Widget projectionView(Map<String, dynamic> p, String title) => UiPanel(
+    title: title,
+    icon: Icons.insights_outlined,
     children: [
-      Text(title, style: Theme.of(context).textTheme.titleLarge),
       Text(
-        'Status: ${p['status'] == 'complete' ? 'Cakupan terkonfirmasi' : 'Perlu ditinjau — angka bersyarat'}',
+        'Status: ${p['status'] == 'complete' ? 'Cakupan terkonfirmasi' : 'Perlu ditinjau, angka bersyarat'}',
       ),
       Text(
-        'Acuan: ${p['as_of']} · ${p['timezone']} · revisi ${p['financial_revision']} · ${p['rule_version']}',
+        '${formatLedgerDay(p['starts_on'] as String?)} hingga ${formatLedgerDay(p['ends_on'] as String?)}',
       ),
-      Text('Horizon: ${p['starts_on']} – ${p['ends_on']}'),
       Text('Saldo tercatat: ${formatIdr(p['recorded_balance'] as String)}'),
-      Text('Saldo akhir: ${formatIdr(p['ending_balance'] as String)}'),
-      Text('Minimum future: ${formatIdr(p['minimum_balance'] as String)}'),
       Text(
-        'Risiko future: ${p['forecast_below_safe'] == null
+        'Saldo akhir: ${formatIdr(p['ending_balance'] as String)}',
+        style: Theme.of(
+          context,
+        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      Text('Saldo terendah: ${formatIdr(p['minimum_balance'] as String)}'),
+      Text(
+        'Batas aman pada proyeksi: ${p['forecast_below_safe'] == null
             ? 'Belum dapat disimpulkan'
             : p['forecast_below_safe'] == true
             ? 'Di bawah batas'
             : 'Tidak di bawah batas pada basis ini'}',
-      ),
-      Text(
-        'Tanggal pertama di bawah batas (bersyarat): ${p['first_below_safe'] ?? 'Tidak ada pada angka future'}',
       ),
       for (final issue in p['issues'] as List)
         Text(
@@ -395,392 +404,471 @@ class _PlanningScreenState extends State<PlanningScreen> {
               ? 'Ada jadwal jatuh tempo yang belum diselesaikan.'
               : issue.toString().replaceFirst('income_unknown:', 'Pemasukan belum diketahui:').replaceFirst('expense_unknown:', 'Pengeluaran belum diketahui:')}',
         ),
-      for (final a in p['assumptions'] as List) Text('Asumsi: $a'),
-      for (final o in p['unresolved'] as List) ...[
-        Text(
-          'Belum selesai: ${o['occurrence_on']} · jatuh tempo ${o['due_on']} · sisa ${formatIdr(o['remaining'] as String)}',
-        ),
-        TextButton(
-          onPressed: busy || stale
-              ? null
-              : () {
-                  closed = o['closed'] as bool;
-                  begin('resolution', {
-                    'schedule_id': o['schedule_id'],
-                    'occurrence_on': o['occurrence_on'],
-                    'due_on': o['due_on'],
-                    'reason': o['reason'],
-                  });
-                },
-          child: const Text('Tinjau occurrence jatuh tempo'),
-        ),
-      ],
       ExpansionTile(
-        title: const Text('Tabel harian'),
+        title: const Text('Rincian dan asumsi'),
+        tilePadding: EdgeInsets.zero,
+        shape: const Border(),
+        collapsedShape: const Border(),
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              columns: const [
-                DataColumn(label: Text('Tanggal')),
-                DataColumn(label: Text('Masuk')),
-                DataColumn(label: Text('Keluar')),
-                DataColumn(label: Text('Saldo')),
-              ],
-              rows: (p['timeline'] as List)
-                  .take(visibleDays)
-                  .map(
-                    (d) => DataRow(
-                      cells: [
-                        DataCell(Text(d['on'] as String)),
-                        for (final k in ['income', 'expense', 'balance'])
-                          DataCell(Text(formatIdr(d[k] as String))),
-                      ],
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-          if ((p['timeline'] as List).length > visibleDays)
-            TextButton(
-              onPressed: () => setState(() => visibleDays += 30),
-              child: const Text('30 tanggal berikutnya'),
-            ),
-        ],
-      ),
-      ExpansionTile(
-        title: const Text('Sisa occurrence'),
-        children: [
-          for (final o in p['occurrences'] as List)
-            ListTile(
-              title: Text('${o['due_on']} · ${o['source']}'),
-              subtitle: Text(
-                'Identitas: ${o['schedule_id']}/${o['occurrence_on']}\nSisa ${formatIdr(o['remaining'] as String)} · ketidakpastian: ${o['uncertainty'] ?? 'Tidak dicatat'}',
-              ),
-            ),
-        ],
-      ),
-    ],
-  );
-  @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(24),
-    children: [
-      if (busy) const LinearProgressIndicator(),
-      if (error != null) Text(error!),
-      TextButton(
-        onPressed: busy || unknownResult ? null : widget.close,
-        child: const Text('Kembali ke beranda'),
-      ),
-      if (setup != null) ...[
-        Text('Zona waktu: ${setup!['timezone']} · revisi $revision'),
-        if (form != null) ...[
           Text(
-            'Tinjau ${form == 'schedule'
-                ? 'jadwal'
-                : form == 'coverage'
-                ? 'kelengkapan'
-                : 'occurrence'}',
+            'Diperbarui ${formatLedgerTime(p['as_of'] as String?, p['timezone'] as String? ?? 'UTC', time: true)}',
           ),
-          if (review) ...[
-            for (final e in pending!.body.entries.where(
-              (e) => e.key != 'expected_revision',
-            ))
-              Text(
-                "${const {'kind': 'Arah', 'amount': 'Nominal estimasi', 'first_on': 'Tanggal pertama', 'repeat': 'Pengulangan', 'end_on': 'Tanggal akhir', 'category': 'Kategori', 'source': 'Sumber', 'uncertainty': 'Ketidakpastian', 'confirmed_through': 'Cakupan sampai', 'no_known_schedules': 'Tidak ada jadwal diketahui', 'unknown_details': 'Belum diketahui', 'due_on': 'Jatuh tempo', 'closed': 'Tutup sisa', 'reason': 'Alasan'}[e.key] ?? e.key}: ${e.value ?? 'Belum diisi'}",
-              ),
-            const Text(
-              'Perubahan jadwal berlaku mulai besok lokal. Kewajiban lama dan transaksi tetap tersimpan.',
-            ),
-            FilledButton(
-              onPressed: busy ? null : save,
-              child: const Text('Konfirmasi simpan jadwal'),
-            ),
-            if (!unknownResult)
-              TextButton(
-                onPressed: busy ? null : () => setState(() => review = false),
-                child: const Text('Koreksi'),
-              ),
-          ] else ...[
-            if (form == 'schedule' || form == 'coverage')
-              choice(kind, [
-                'income',
-                'expense',
-              ], (v) => setState(() => kind = v!)),
-            if (form == 'schedule') ...[
-              textField('amount', 'Nominal estimasi IDR (600000.00)'),
-              textField('first_on', 'Tanggal pertama YYYY-MM-DD'),
-              choice(repeat, [
-                'once',
-                'daily',
-                'weekly',
-                'monthly',
-              ], (v) => setState(() => repeat = v!)),
-              textField('end_on', 'Tanggal akhir opsional YYYY-MM-DD'),
-              textField('category', 'Kategori opsional'),
-              textField('source', 'Sumber / uraian'),
-              textField('uncertainty', 'Ketidakpastian opsional'),
-              const Text(
-                'Nominal/tanggal belum diketahui: catat di Kelengkapan, tanpa membuat jadwal numerik.',
-              ),
-            ],
-            if (form == 'coverage') ...[
-              textField('confirmed_through', 'Cakupan sampai YYYY-MM-DD'),
-              CheckboxListTile(
-                value: noKnown,
-                onChanged: (v) => setState(() => noKnown = v!),
-                title: const Text(
-                  'Tidak ada jadwal yang diketahui dalam cakupan',
-                ),
-              ),
-              textField(
-                'unknown_details',
-                'Nominal/tanggal yang belum diketahui (opsional)',
-              ),
-            ],
-            if (form == 'resolution') ...[
-              Text(
-                'Occurrence ${value('occurrence_on')} · ${value('schedule_id')}',
-              ),
-              textField('due_on', 'Jatuh tempo baru YYYY-MM-DD'),
-              CheckboxListTile(
-                value: closed,
-                onChanged: (v) => setState(() => closed = v!),
-                title: const Text('Tutup sisa rencana'),
-              ),
-              textField('reason', 'Alasan wajib'),
-            ],
-            FilledButton(
-              onPressed: busy ? null : reviewForm,
-              child: const Text('Tinjau jadwal'),
-            ),
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () => setState(() {
-                      form = null;
-                      pending = null;
-                    }),
-              child: const Text('Batal'),
-            ),
-          ],
-        ] else ...[
-          Wrap(
-            children: [
-              TextButton(
-                onPressed: () => setState(() => showProjection = false),
-                child: const Text('Jadwal'),
-              ),
-              TextButton(
-                onPressed: () => setState(() => showProjection = true),
-                child: const Text('Proyeksi'),
-              ),
-            ],
+          Text(
+            'Tanggal pertama di bawah batas (bersyarat): ${p['forecast_below_safe'] == null
+                ? 'Belum dapat disimpulkan'
+                : p['first_below_safe'] == null
+                ? 'Tidak ada pada angka bersyarat'
+                : formatLedgerDay(p['first_below_safe'] as String?)}',
           ),
-          if (!showProjection) ...[
-            FilledButton(
-              onPressed: busy || stale ? null : scheduleForm,
-              child: const Text('Tambah jadwal'),
+          for (final a in p['assumptions'] as List) Text('Asumsi: $a'),
+          for (final o in p['unresolved'] as List) ...[
+            Text(
+              'Belum selesai: ${o['occurrence_on']} · jatuh tempo ${o['due_on']} · sisa ${formatIdr(o['remaining'] as String)}',
             ),
             TextButton(
               onPressed: busy || stale
                   ? null
                   : () {
-                      kind = 'income';
-                      noKnown = false;
-                      begin('coverage', {
-                        'confirmed_through': '',
-                        'unknown_details': '',
+                      closed = o['closed'] as bool;
+                      begin('resolution', {
+                        'schedule_id': o['schedule_id'],
+                        'occurrence_on': o['occurrence_on'],
+                        'due_on': o['due_on'],
+                        'reason': o['reason'],
                       });
                     },
-              child: const Text('Konfirmasi kelengkapan'),
+              child: const Text('Tinjau occurrence jatuh tempo'),
             ),
-            for (final c in coverage)
-              Text(
-                'Cakupan ${c['kind']}: ${c['confirmed_through']} · ${c['no_known_schedules'] == true ? 'tidak ada jadwal diketahui' : 'jadwal ditinjau'} · ${c['unknown_details'] ?? 'tanpa data tidak diketahui'}',
-              ),
-            for (final s in schedules)
-              Card(
-                child: Column(
-                  children: [
-                    for (final v in s['versions'] as List)
-                      Text(
-                        'Berlaku ${v['effective_from']} – ${v['effective_until'] ?? 'seterusnya'}: ${v['rule']}',
-                      ),
-                    if (((s['versions'] as List).last['rule']
-                            as Map)['stopped'] !=
-                        true)
-                      Wrap(
-                        children: [
-                          TextButton(
-                            onPressed: busy || stale
-                                ? null
-                                : () => scheduleForm(s),
-                            child: const Text('Edit jadwal'),
-                          ),
-                          TextButton(
-                            onPressed: busy || stale
-                                ? null
-                                : () {
-                                    form = 'stop';
-                                    prepare(
-                                      'DELETE',
-                                      'schedules/${s['id']}?expected_revision=$revision',
-                                      {},
-                                    );
-                                  },
-                            child: const Text('Hentikan jadwal'),
-                          ),
-                        ],
-                      ),
+          ],
+          ExpansionTile(
+            title: const Text('Tabel harian'),
+            children: [
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: DataTable(
+                  columns: const [
+                    DataColumn(label: Text('Tanggal')),
+                    DataColumn(label: Text('Masuk')),
+                    DataColumn(label: Text('Keluar')),
+                    DataColumn(label: Text('Saldo')),
                   ],
+                  rows: (p['timeline'] as List)
+                      .take(visibleDays)
+                      .map(
+                        (d) => DataRow(
+                          cells: [
+                            DataCell(Text(d['on'] as String)),
+                            for (final k in ['income', 'expense', 'balance'])
+                              DataCell(Text(formatIdr(d[k] as String))),
+                          ],
+                        ),
+                      )
+                      .toList(),
                 ),
               ),
-            if (scheduleCursor != null)
+              if ((p['timeline'] as List).length > visibleDays)
+                TextButton(
+                  onPressed: () => setState(() => visibleDays += 30),
+                  child: const Text('30 tanggal berikutnya'),
+                ),
+            ],
+          ),
+          ExpansionTile(
+            title: const Text('Sisa rencana jadwal'),
+            children: [
+              for (final o in p['occurrences'] as List)
+                ListTile(
+                  title: Text('${o['due_on']} · ${o['source']}'),
+                  subtitle: Text(
+                    'Identitas: ${o['schedule_id']}/${o['occurrence_on']}\nSisa ${formatIdr(o['remaining'] as String)} · ketidakpastian: ${o['uncertainty'] ?? 'Tidak dicatat'}',
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final notifier = widget.navigationLock;
+      final locked = busy || unknownResult || form != null;
+      if (notifier != null && notifier.value != locked) notifier.value = locked;
+    });
+    return ListView(
+      controller: scroll,
+      padding: const EdgeInsets.all(24),
+      children: [
+        if (busy) const LinearProgressIndicator(),
+        if (error != null) Text(error!),
+        if (widget.navigationLock == null)
+          TextButton(
+            onPressed: busy || unknownResult ? null : widget.close,
+            child: const Text('Kembali ke beranda'),
+          ),
+        if (setup != null) ...[
+          Text(
+            'Zona waktu: ${setup!['timezone']}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          if (form != null) ...[
+            Text(
+              'Tinjau ${form == 'schedule'
+                  ? 'jadwal'
+                  : form == 'coverage'
+                  ? 'kelengkapan'
+                  : 'occurrence'}',
+            ),
+            if (review) ...[
+              for (final e in pending!.body.entries.where(
+                (e) => e.key != 'expected_revision',
+              ))
+                Text(
+                  "${const {'kind': 'Arah', 'amount': 'Nominal estimasi', 'first_on': 'Tanggal pertama', 'repeat': 'Pengulangan', 'end_on': 'Tanggal akhir', 'category': 'Kategori', 'source': 'Sumber', 'uncertainty': 'Ketidakpastian', 'confirmed_through': 'Cakupan sampai', 'no_known_schedules': 'Tidak ada jadwal diketahui', 'unknown_details': 'Belum diketahui', 'due_on': 'Jatuh tempo', 'closed': 'Tutup sisa', 'reason': 'Alasan'}[e.key] ?? e.key}: ${e.value ?? 'Belum diisi'}",
+                ),
+              const Text(
+                'Perubahan jadwal berlaku mulai besok lokal. Kewajiban lama dan transaksi tetap tersimpan.',
+              ),
+              FilledButton(
+                onPressed: busy ? null : save,
+                child: const Text('Konfirmasi simpan jadwal'),
+              ),
+              if (!unknownResult)
+                TextButton(
+                  onPressed: busy ? null : () => setState(() => review = false),
+                  child: const Text('Koreksi'),
+                ),
+            ] else ...[
+              if (form == 'schedule' || form == 'coverage')
+                choice(kind, [
+                  'income',
+                  'expense',
+                ], (v) => setState(() => kind = v!)),
+              if (form == 'schedule') ...[
+                textField('amount', 'Nominal estimasi IDR (600000.00)'),
+                textField('first_on', 'Tanggal pertama YYYY-MM-DD'),
+                choice(repeat, [
+                  'once',
+                  'daily',
+                  'weekly',
+                  'monthly',
+                ], (v) => setState(() => repeat = v!)),
+                textField('end_on', 'Tanggal akhir opsional YYYY-MM-DD'),
+                textField('category', 'Kategori opsional'),
+                textField('source', 'Sumber / uraian'),
+                textField('uncertainty', 'Ketidakpastian opsional'),
+                const Text(
+                  'Nominal/tanggal belum diketahui: catat di Kelengkapan, tanpa membuat jadwal numerik.',
+                ),
+              ],
+              if (form == 'coverage') ...[
+                textField('confirmed_through', 'Cakupan sampai YYYY-MM-DD'),
+                CheckboxListTile(
+                  value: noKnown,
+                  onChanged: (v) => setState(() => noKnown = v!),
+                  title: const Text(
+                    'Tidak ada jadwal yang diketahui dalam cakupan',
+                  ),
+                ),
+                textField(
+                  'unknown_details',
+                  'Nominal/tanggal yang belum diketahui (opsional)',
+                ),
+              ],
+              if (form == 'resolution') ...[
+                Text(
+                  'Occurrence ${value('occurrence_on')} · ${value('schedule_id')}',
+                ),
+                textField('due_on', 'Jatuh tempo baru YYYY-MM-DD'),
+                CheckboxListTile(
+                  value: closed,
+                  onChanged: (v) => setState(() => closed = v!),
+                  title: const Text('Tutup sisa rencana'),
+                ),
+                textField('reason', 'Alasan wajib'),
+              ],
+              FilledButton(
+                onPressed: busy ? null : reviewForm,
+                child: const Text('Tinjau jadwal'),
+              ),
               TextButton(
-                onPressed: busy ? null : () => more(true),
-                child: const Text('Jadwal berikutnya'),
+                onPressed: busy
+                    ? null
+                    : () => setState(() {
+                        form = null;
+                        pending = null;
+                      }),
+                child: const Text('Batal'),
               ),
-            Text('Occurrence pada $occurrenceStart – $occurrenceEnd'),
-            for (final o in occurrences)
-              ListTile(
-                title: Text('${o['due_on']} · ${o['source']}'),
-                subtitle: Text(
-                  'Sisa: ${formatIdr(o['remaining'] as String)} · realisasi ${formatIdr(o['allocated'] as String)}\nIdentitas ${o['occurrence_on']} · ${o['uncertainty'] ?? 'Tanpa catatan ketidakpastian'}',
-                ),
-                trailing: TextButton(
-                  onPressed: busy || stale
-                      ? null
-                      : () {
-                          closed = o['closed'] as bool;
-                          begin('resolution', {
-                            'schedule_id': o['schedule_id'],
-                            'occurrence_on': o['occurrence_on'],
-                            'due_on': o['due_on'],
-                            'reason': o['reason'],
-                          });
-                        },
-                  child: const Text('Tinjau'),
-                ),
-              ),
-            if (occurrenceCursor != null)
-              TextButton(
-                onPressed: busy ? null : () => more(false),
-                child: const Text('Occurrence berikutnya'),
-              ),
+            ],
           ] else ...[
-            choice(
-              horizon,
-              ['30d', '3m', '6m', '12m'],
-              (v) => setState(() {
-                horizon = v!;
-                projection = null;
-                simulation = null;
-              }),
-            ),
-            FilledButton(
-              onPressed: busy || stale ? null : () => calculate(),
-              child: const Text('Hitung proyeksi'),
-            ),
-            if (projection != null)
-              projectionView(projection!, 'Proyeksi baseline'),
-            const Text(
-              'Simulasi sementara; tidak mengubah data terkonfirmasi.',
-            ),
-            TextField(
-              controller: fields.putIfAbsent(
-                'purchase_amount',
-                () => TextEditingController(),
-              ),
-              onChanged: (_) => setState(() => simulation = null),
-              decoration: const InputDecoration(
-                labelText: 'Pembelian sekali IDR (500000.00)',
-              ),
-            ),
-            TextField(
-              controller: fields.putIfAbsent(
-                'purchase_on',
-                () => TextEditingController(),
-              ),
-              onChanged: (_) => setState(() => simulation = null),
-              decoration: const InputDecoration(
-                labelText: 'Tanggal pembelian YYYY-MM-DD',
-              ),
-            ),
-            DropdownButton<String>(
-              value: selectedSchedule,
-              hint: const Text('Pilih jadwal pengeluaran bulanan'),
-              items: schedules
-                  .where((s) {
-                    final r = (s['versions'] as List).last['rule'];
-                    return r['kind'] == 'expense' && r['repeat'] == 'monthly';
-                  })
-                  .map(
-                    (s) => DropdownMenuItem(
-                      value: s['id'] as String,
-                      child: Text(
-                        ((s['versions'] as List).last['rule']['source'])
-                            as String,
-                      ),
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Jadwal')),
+                  ButtonSegment(
+                    value: true,
+                    label: Text(
+                      'Proyeksi',
+                      key: Key('planning-projection-tab'),
                     ),
-                  )
-                  .toList(),
-              onChanged: busy
-                  ? null
-                  : (v) => setState(() {
-                      selectedSchedule = v;
+                  ),
+                ],
+                selected: {showProjection},
+                onSelectionChanged: busy || unknownResult
+                    ? null
+                    : (selection) =>
+                          setState(() => showProjection = selection.single),
+              ),
+            ),
+            const SizedBox(height: 20),
+            if (!showProjection) ...[
+              FilledButton(
+                onPressed: busy || stale ? null : scheduleForm,
+                child: const Text('Tambah jadwal'),
+              ),
+              TextButton(
+                onPressed: busy || stale
+                    ? null
+                    : () {
+                        kind = 'income';
+                        noKnown = false;
+                        begin('coverage', {
+                          'confirmed_through': '',
+                          'unknown_details': '',
+                        });
+                      },
+                child: const Text('Konfirmasi kelengkapan'),
+              ),
+              for (final c in coverage)
+                Text(
+                  'Cakupan ${c['kind']}: ${c['confirmed_through']} · ${c['no_known_schedules'] == true ? 'tidak ada jadwal diketahui' : 'jadwal ditinjau'} · ${c['unknown_details'] ?? 'tanpa data tidak diketahui'}',
+                ),
+              for (final s in schedules)
+                Card(
+                  child: Column(
+                    children: [
+                      for (final v in s['versions'] as List)
+                        Text(
+                          'Berlaku ${v['effective_from']} – ${v['effective_until'] ?? 'seterusnya'}: ${v['rule']}',
+                        ),
+                      if (((s['versions'] as List).last['rule']
+                              as Map)['stopped'] !=
+                          true)
+                        Wrap(
+                          children: [
+                            TextButton(
+                              onPressed: busy || stale
+                                  ? null
+                                  : () => scheduleForm(s),
+                              child: const Text('Edit jadwal'),
+                            ),
+                            TextButton(
+                              onPressed: busy || stale
+                                  ? null
+                                  : () {
+                                      form = 'stop';
+                                      prepare(
+                                        'DELETE',
+                                        'schedules/${s['id']}?expected_revision=$revision',
+                                        {},
+                                      );
+                                    },
+                              child: const Text('Hentikan jadwal'),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              if (scheduleCursor != null)
+                TextButton(
+                  onPressed: busy ? null : () => more(true),
+                  child: const Text('Jadwal berikutnya'),
+                ),
+              Text('Occurrence pada $occurrenceStart – $occurrenceEnd'),
+              for (final o in occurrences)
+                ListTile(
+                  title: Text('${o['due_on']} · ${o['source']}'),
+                  subtitle: Text(
+                    'Sisa: ${formatIdr(o['remaining'] as String)} · realisasi ${formatIdr(o['allocated'] as String)}\nIdentitas ${o['occurrence_on']} · ${o['uncertainty'] ?? 'Tanpa catatan ketidakpastian'}',
+                  ),
+                  trailing: TextButton(
+                    onPressed: busy || stale
+                        ? null
+                        : () {
+                            closed = o['closed'] as bool;
+                            begin('resolution', {
+                              'schedule_id': o['schedule_id'],
+                              'occurrence_on': o['occurrence_on'],
+                              'due_on': o['due_on'],
+                              'reason': o['reason'],
+                            });
+                          },
+                    child: const Text('Tinjau'),
+                  ),
+                ),
+              if (occurrenceCursor != null)
+                TextButton(
+                  onPressed: busy ? null : () => more(false),
+                  child: const Text('Occurrence berikutnya'),
+                ),
+            ] else ...[
+              UiPanel(
+                title: 'Perkiraan saldo ke depan',
+                icon: Icons.timeline_rounded,
+                children: [
+                  const Text(
+                    'Dari jadwal yang Anda konfirmasi. Hasil bersyarat jika data belum lengkap.',
+                  ),
+                  choice(
+                    horizon,
+                    ['30d', '3m', '6m', '12m'],
+                    (v) => setState(() {
+                      horizon = v!;
+                      projection = null;
                       simulation = null;
                     }),
-            ),
-            TextField(
-              controller: fields.putIfAbsent(
-                'monthly_reduction',
-                () => TextEditingController(),
+                  ),
+                  FilledButton(
+                    onPressed: busy || stale ? null : () => calculate(),
+                    child: const Text('Hitung proyeksi'),
+                  ),
+                ],
               ),
-              onChanged: (_) => setState(() => simulation = null),
-              decoration: const InputDecoration(
-                labelText: 'Pengurangan per occurrence bulanan IDR (200000.00)',
-              ),
-            ),
-            FilledButton(
-              onPressed: busy || stale ? null : () => calculate(simulate: true),
-              child: const Text('Coba simulasi'),
-            ),
-            if (simulation != null) ...[
-              Text(
-                'Selisih saldo akhir: ${formatIdr(simulation!['ending_delta'] as String)}',
-              ),
-              Text(
-                'Selisih minimum: ${formatIdr(simulation!['minimum_delta'] as String)} · D07: ${simulation!['deterioration']}',
-              ),
-              projectionView(
-                simulation!['scenario'] as Map<String, dynamic>,
-                'Skenario sementara',
-              ),
-              if (selectedSchedule != null &&
-                  simulation!['schedule_edit'] != null)
-                TextButton(
-                  onPressed: busy || stale
-                      ? null
-                      : () => scheduleForm(
-                          schedules.firstWhere(
-                            (s) => s['id'] == selectedSchedule,
-                          ),
-                          (simulation!['schedule_edit']
-                                  as Map<String, dynamic>)['amount']
-                              as String,
-                        ),
-                  child: const Text('Buka edit jadwal untuk review terpisah'),
+              if (projection == null)
+                const UiPanel(
+                  title: 'Belum ada hasil proyeksi',
+                  children: [
+                    Text(
+                      'Pilih periode, lalu hitung untuk melihat perkiraan saldo dan data yang perlu ditinjau.',
+                    ),
+                  ],
                 ),
+              if (projection != null)
+                projectionView(projection!, 'Proyeksi baseline'),
+              UiPanel(
+                children: [
+                  ExpansionTile(
+                    title: const Text('Simulasi pengeluaran'),
+                    subtitle: const Text('Coba skenario tanpa mengubah data'),
+                    tilePadding: EdgeInsets.zero,
+                    shape: const Border(),
+                    collapsedShape: const Border(),
+                    children: [
+                      const Text(
+                        'Simulasi sementara; tidak mengubah data terkonfirmasi.',
+                      ),
+                      TextField(
+                        controller: fields.putIfAbsent(
+                          'purchase_amount',
+                          () => TextEditingController(),
+                        ),
+                        onChanged: (_) => setState(() => simulation = null),
+                        decoration: const InputDecoration(
+                          labelText: 'Pembelian sekali IDR (500000.00)',
+                        ),
+                      ),
+                      TextField(
+                        controller: fields.putIfAbsent(
+                          'purchase_on',
+                          () => TextEditingController(),
+                        ),
+                        onChanged: (_) => setState(() => simulation = null),
+                        decoration: const InputDecoration(
+                          labelText: 'Tanggal pembelian YYYY-MM-DD',
+                        ),
+                      ),
+                      DropdownButton<String>(
+                        isExpanded: true,
+                        value: selectedSchedule,
+                        hint: const Text('Pilih jadwal pengeluaran bulanan'),
+                        items: schedules
+                            .where((s) {
+                              final r = (s['versions'] as List).last['rule'];
+                              return r['kind'] == 'expense' &&
+                                  r['repeat'] == 'monthly';
+                            })
+                            .map(
+                              (s) => DropdownMenuItem(
+                                value: s['id'] as String,
+                                child: Text(
+                                  ((s['versions'] as List)
+                                          .last['rule']['source'])
+                                      as String,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: busy
+                            ? null
+                            : (v) => setState(() {
+                                selectedSchedule = v;
+                                simulation = null;
+                              }),
+                      ),
+                      TextField(
+                        controller: fields.putIfAbsent(
+                          'monthly_reduction',
+                          () => TextEditingController(),
+                        ),
+                        onChanged: (_) => setState(() => simulation = null),
+                        decoration: const InputDecoration(
+                          labelText:
+                              'Pengurangan per occurrence bulanan IDR (200000.00)',
+                        ),
+                      ),
+                      FilledButton(
+                        onPressed: busy || stale
+                            ? null
+                            : () => calculate(simulate: true),
+                        child: const Text('Coba simulasi'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              if (simulation != null) ...[
+                Text(
+                  'Selisih saldo akhir: ${formatIdr(simulation!['ending_delta'] as String)}',
+                ),
+                Text(
+                  'Selisih minimum: ${formatIdr(simulation!['minimum_delta'] as String)} · D07: ${simulation!['deterioration']}',
+                ),
+                projectionView(
+                  simulation!['scenario'] as Map<String, dynamic>,
+                  'Skenario sementara',
+                ),
+                if (selectedSchedule != null &&
+                    simulation!['schedule_edit'] != null)
+                  TextButton(
+                    onPressed: busy || stale
+                        ? null
+                        : () => scheduleForm(
+                            schedules.firstWhere(
+                              (s) => s['id'] == selectedSchedule,
+                            ),
+                            (simulation!['schedule_edit']
+                                    as Map<String, dynamic>)['amount']
+                                as String,
+                          ),
+                    child: const Text('Buka edit jadwal untuk review terpisah'),
+                  ),
+              ],
             ],
           ],
         ],
+        if (pending == null && !unknownResult)
+          OutlinedButton(
+            onPressed: busy ? null : _load,
+            child: const Text('Muat ulang jadwal'),
+          ),
       ],
-      if (pending == null && !unknownResult)
-        OutlinedButton(
-          onPressed: busy ? null : _load,
-          child: const Text('Muat ulang jadwal'),
-        ),
-    ],
-  );
+    );
+  }
 }

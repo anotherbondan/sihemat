@@ -79,7 +79,7 @@ void main() {
         }),
       );
       await tapText(t, 'Muat ulang');
-      await waitText(t, 'Saldo tercatat: Rp50,00');
+      await waitText(t, 'Rp50,00');
       await tapText(t, 'Peringatan');
       await waitText(t, 'Saldo tercatat di bawah batas aman');
       expect((await repo.read('warnings'))['items'], hasLength(1));

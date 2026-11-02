@@ -37,8 +37,9 @@ Future<void> main() async {
     );
   } on FormatException {
     runApp(
-      const MaterialApp(
-        home: Scaffold(
+      MaterialApp(
+        theme: ThemeData(scaffoldBackgroundColor: Colors.white),
+        home: const Scaffold(
           body: Center(child: Text('Konfigurasi alamat backend tidak valid.')),
         ),
       ),

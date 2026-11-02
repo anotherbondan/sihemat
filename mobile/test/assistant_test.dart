@@ -315,6 +315,7 @@ void main() {
     (t) async {
       final repo = AssistantFake();
       await open(t, repo);
+      await tap(t, 'Ringkasan dan pengaturan');
       await tap(t, 'Hapus percakapan');
       expect(repo.operations, isEmpty);
       await tap(t, 'Konfirmasi hapus percakapan');
@@ -343,8 +344,12 @@ void main() {
       repo.delayed = Completer();
       final button = find.text('Tinjau koreksi draft');
       await t.ensureVisible(button);
+      await t.pumpAndSettle();
+      await t.ensureVisible(button);
+      await t.pumpAndSettle();
       await t.tap(button);
       await t.pump();
+      expect(repo.operations, isNotEmpty);
       auth.switchTo('b');
       await t.pumpAndSettle();
       expect(find.byType(AssistantScreen), findsNothing);
@@ -356,6 +361,27 @@ void main() {
       expect(find.text('Konfirmasi transaksi'), findsNothing);
       await t.pumpWidget(const SizedBox());
       await auth.dispose();
+    },
+  );
+  testWidgets(
+    'small phone keyboard keeps composer reachable without sending on typing',
+    (t) async {
+      t.view.physicalSize = const Size(320, 640);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.view.resetViewInsets);
+      final repo = AssistantFake()..submitted = false;
+      await open(t, repo);
+      final input = find.widgetWithText(TextField, 'Teks transaksi');
+      await t.enterText(input, 'Makan siang 25 ribu');
+      t.view.viewInsets = const FakeViewPadding(bottom: 260);
+      await t.pumpAndSettle();
+      expect(find.text('Kirim teks untuk draft').hitTestable(), findsOneWidget);
+      expect(repo.operations, isEmpty);
+      expect(t.takeException(), isNull);
+      await tap(t, 'Kirim teks untuk draft');
+      expect(repo.operations.single.path, contains('/messages'));
     },
   );
 }

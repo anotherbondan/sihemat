@@ -1,8 +1,20 @@
 # Status implementasi
 
-Updated: 2026-10-26
+Updated: 2026-11-03
 
 ## Current
+- UI review: latest user direction is white pages, in-app widget-style cards and
+  brick-red accents; earlier cream direction is superseded. Work is phone-only.
+  Approved Beranda proposal implemented: four bottom destinations, balance/period
+  hierarchy, localized setup details, account actions and explicit display timezone.
+  Shared white theme and Beranda cards approved. User then authorized Transaksi,
+  Asisten and Proyeksi without further approvals. Compact transaction cards/menu,
+  fixed add action, conversation/composer panels and conditional projection cards
+  implemented; explicit financial confirmations and retry guards preserved.
+  Flutter analysis/54 tests pass; all three Android synthetic screens inspected
+  via hot reload. This is not backend/live-auth evidence. Latest checks/limits:
+  [UI_RESULTS_2026-11-03](UI_RESULTS_2026-11-03.md); earlier review:
+  [UI_REVIEW_2026-11-02](UI_REVIEW_2026-11-02.md).
 - M0 local backend/Flutter/infra baseline verified; original volumes/AVD preserved.
 - M1 local authentication/profile slice implemented: Firebase Admin verification,
   Google/pilot access boundary, project+UID owner filters, transactional migrations.

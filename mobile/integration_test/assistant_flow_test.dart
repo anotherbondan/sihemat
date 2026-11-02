@@ -24,6 +24,16 @@ Future<void> visibleText(WidgetTester t, String text) async {
   await waitText(t, text);
 }
 
+Future<void> openSettings(WidgetTester t) async {
+  await visibleText(t, 'Ringkasan dan pengaturan');
+  final tile = find.text('Ringkasan dan pengaturan');
+  await t.ensureVisible(tile);
+  await t.pump(const Duration(milliseconds: 300));
+  if (find.text('Ringkasan dari backend').evaluate().isEmpty) {
+    await tapText(t, 'Ringkasan dan pengaturan');
+  }
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
@@ -79,7 +89,7 @@ void main() {
       );
       await tapText(t, 'Tinjau');
       await tapText(t, 'Konfirmasi simpan');
-      await waitText(t, 'Saldo tercatat: Rp1.000.000,00');
+      await waitText(t, 'Rp1.000.000,00');
       await tapText(t, 'Asisten');
       await waitText(t, 'Percakapan baru');
       await fill(t, 'Judul percakapan baru (opsional)', 'Asisten sintetis M3');
@@ -116,6 +126,7 @@ void main() {
       final metadata = await repo.read('transactions/${tx['id']}/details');
       expect(metadata['essentiality'], 'unspecified');
       expect(metadata['income_source'], 'freelance');
+      await openSettings(t);
       await tapText(t, 'Ringkasan dari backend');
       await visibleText(t, 'Saldo tercatat: Rp1.450.000,00');
       // A newer confirmed edit must override all older chat snapshots.
@@ -131,6 +142,7 @@ void main() {
       );
       await tapText(t, 'Muat ulang asisten');
       await visibleText(t, 'Ringkasan lama. Hitung ulang untuk data terbaru.');
+      await openSettings(t);
       await tapText(t, 'Ringkasan dari backend');
       await visibleText(t, 'Saldo tercatat: Rp1.400.000,00');
       await fill(t, 'Teks transaksi', 'Transfer 150rb hari ini.');
@@ -141,6 +153,7 @@ void main() {
       await t.ensureVisible(direction);
       expect(t.widget<DropdownButton<String>>(direction).value, isNull);
       await tapText(t, 'Batal koreksi draft');
+      await openSettings(t);
       await tapText(t, 'Hapus percakapan');
       expect(
         ((await repo.read('conversations'))['conversations'] as List).length,

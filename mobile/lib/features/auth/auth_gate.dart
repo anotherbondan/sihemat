@@ -100,49 +100,121 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
           profiles: widget.profiles,
         );
       }
+      final theme = Theme.of(context);
+      final colors = theme.colorScheme;
       return Scaffold(
-        appBar: AppBar(title: const Text('HEBAT')),
         body: SafeArea(
-          child: Center(
+          child: Align(
+            alignment: Alignment.topCenter,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.fromLTRB(28, 64, 28, 32),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
+                constraints: const BoxConstraints(maxWidth: 400),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'Selamat datang',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Prototipe penelitian untuk memahami arus kas. '
-                      'Masuk dengan Google untuk membuka profil akun Anda.',
-                    ),
-                    const SizedBox(height: 24),
-                    if (!widget.auth.canSignIn)
-                      const Text(
-                        'Login belum tersedia pada build ini. Konfigurasi Firebase diperlukan.',
+                      'HEBAT',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 2,
                       ),
-                    if (_error != null) Text(_error!),
-                    if (_busy) const Center(child: CircularProgressIndicator()),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Prototipe penelitian',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                    const SizedBox(height: 56),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'Kenali arus kasmu',
+                        style: theme.textTheme.headlineLarge?.copyWith(
+                          fontSize: 36,
+                          height: 1.15,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -1,
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 16),
-                    FilledButton(
+                    Text(
+                      'Catat pemasukan dan pengeluaran, lalu lihat '
+                      'perkiraan saldo ke depan.',
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        height: 1.6,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    if (!widget.auth.canSignIn)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Text(
+                          'Login belum tersedia pada versi uji ini.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            _error!,
+                            style: TextStyle(color: colors.error),
+                          ),
+                        ),
+                      ),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFF2F2F2),
+                        foregroundColor: const Color(0xFF1F1F1F),
+                        side: BorderSide(color: colors.outlineVariant),
+                      ),
                       onPressed: _busy || !widget.auth.canSignIn
                           ? null
                           : _signIn,
-                      child: const Text('Masuk dengan Google'),
+                      icon: _busy
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                semanticsLabel: 'Sedang masuk',
+                              ),
+                            )
+                          : Image.asset(
+                              'assets/branding/google-g.png',
+                              width: 20,
+                              height: 20,
+                              excludeFromSemantics: true,
+                            ),
+                      label: Text(
+                        _busy ? 'Sedang masuk…' : 'Masuk dengan Google',
+                      ),
                     ),
                     const SizedBox(height: 12),
-                    TextButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              HealthScreen(repository: widget.health),
+                    Center(
+                      child: TextButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                HealthScreen(repository: widget.health),
+                          ),
                         ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: colors.onSurfaceVariant,
+                          minimumSize: const Size(48, 48),
+                        ),
+                        child: const Text('Periksa koneksi'),
                       ),
-                      child: const Text('Periksa koneksi'),
                     ),
                   ],
                 ),

@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 
 import 'ledger_repository.dart';
+import 'dashboard_view.dart';
+import 'transaction_card.dart';
+import 'display_time.dart';
+import 'money_input.dart';
+import 'transaction_time_field.dart';
+import '../../ui/panels.dart';
 import '../warnings/push_permission.dart';
 import '../warnings/warnings_screen.dart';
 import '../planning/planning_screen.dart';
@@ -26,12 +32,15 @@ class _LedgerScreenState extends State<LedgerScreen> {
   Map<String, dynamic>? setup, dashboard;
   final items = <Map<String, dynamic>>[];
   String? cursor, error;
+  String? amountError, timeError;
+  final contentScroll = ScrollController();
   bool busy = false,
       transactions = false,
       editing = false,
       review = false,
       correction = false;
   bool planningTab = false, projectionTab = false, assistantTab = false;
+  final expandedTransactions = <String>{};
   final transactionDetails = <String, Map<String, dynamic>>{};
   final incomeSource = TextEditingController();
   String? essentiality;
@@ -54,6 +63,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
   bool leaving = false, needsReload = false, profileTab = false;
   bool warningsTab = false;
   PushSession? push;
+  final planningLock = ValueNotifier<bool>(true);
+  final assistantLock = ValueNotifier<bool>(true);
+  final idleLock = ValueNotifier<bool>(false);
 
   Future<void> _syncPush() async {
     try {
@@ -84,6 +96,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
   @override
   void dispose() {
+    contentScroll.dispose();
     for (final c in [
       amount,
       when,
@@ -95,6 +108,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
     ]) {
       c.dispose();
     }
+    planningLock.dispose();
+    assistantLock.dispose();
+    idleLock.dispose();
     super.dispose();
   }
 
@@ -120,6 +136,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
       }
       setState(() {
         needsReload = false;
+        expandedTransactions.clear();
         linkedDetails.clear();
         transactionDetails.clear();
         setup = s;
@@ -160,6 +177,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
       pending = null;
       error = null;
       editingId = item?['id'] as String?;
+      amountError = null;
+      timeError = null;
       if (anchor) {
         amount.text = setup?['opening_balance'] as String? ?? '';
         when.text = setup?['opening_at'] as String? ?? '';
@@ -174,6 +193,17 @@ class _LedgerScreenState extends State<LedgerScreen> {
       note.text = item?['note'] as String? ?? '';
       kind = item?['kind'] as String? ?? 'expense';
     });
+  }
+
+  void _toggleTransaction(Map<String, dynamic> item) {
+    if (busy || needsReload) return;
+    final id = item['id'] as String;
+    if (expandedTransactions.contains(id)) {
+      setState(() => expandedTransactions.remove(id));
+    } else {
+      setState(() => expandedTransactions.add(id));
+      if (!transactionDetails.containsKey(id)) _showLinks(item);
+    }
   }
 
   Future<void> _showLinks(Map<String, dynamic> item) async {
@@ -334,6 +364,27 @@ class _LedgerScreenState extends State<LedgerScreen> {
   bool get anchorForm => !anchored || correction;
   void _review() {
     if (needsReload || busy) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (!anchorForm) {
+      final canonical = canonicalMoneyInput(amount.text);
+      final validTime =
+          RegExp(r'(Z|[+-]\d\d:\d\d)$').hasMatch(when.text) &&
+          DateTime.tryParse(when.text) != null;
+      setState(() {
+        amountError = canonical == null || canonical == '0.00'
+            ? 'Isi nominal lebih dari nol, maksimal dua angka desimal. Tanpa pemisah ribuan.'
+            : null;
+        timeError = validTime
+            ? null
+            : 'Pilih tanggal dan jam atau periksa format waktu beserta zona waktunya.';
+      });
+      if (amountError != null || timeError != null) {
+        setState(() => error = 'Periksa kolom yang ditandai sebelum meninjau.');
+        if (contentScroll.hasClients) contentScroll.jumpTo(0);
+        return;
+      }
+      amount.text = canonical!;
+    }
     if (!RegExp(r'^-?(0|[1-9][0-9]{0,17})\.[0-9]{2}$').hasMatch(amount.text) ||
         (!anchorForm &&
             (amount.text.startsWith('-') || amount.text == '0.00')) ||
@@ -387,7 +438,49 @@ class _LedgerScreenState extends State<LedgerScreen> {
       review = true;
       error = null;
     });
+    if (contentScroll.hasClients) contentScroll.jumpTo(0);
   }
+
+  Widget transactionFooter() => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton(
+            onPressed: busy
+                ? null
+                : review
+                ? _save
+                : _review,
+            child: Text(
+              review
+                  ? pending?.method == 'DELETE'
+                        ? 'Konfirmasi hapus'
+                        : 'Konfirmasi simpan'
+                  : 'Tinjau',
+            ),
+          ),
+          if (!busy && (!review || error == null))
+            TextButton(
+              onPressed: () => setState(() {
+                if (!review || pending?.method == 'DELETE') editing = false;
+                review = false;
+                pending = null;
+              }),
+              child: Text(
+                review
+                    ? pending?.method == 'DELETE'
+                          ? 'Batal hapus'
+                          : 'Koreksi'
+                    : 'Batal',
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 
   Future<void> _save() async {
     if (busy || pending == null) return;
@@ -472,41 +565,210 @@ class _LedgerScreenState extends State<LedgerScreen> {
     }
   }
 
+  bool get focusedPage => editing || planningTab || assistantTab || warningsTab;
+
+  ValueNotifier<bool> get activeNavigationLock => planningTab
+      ? planningLock
+      : assistantTab
+      ? assistantLock
+      : idleLock;
+  int get selectedSection => planningTab
+      ? 3
+      : assistantTab
+      ? 2
+      : transactions
+      ? 1
+      : 0;
+
+  void _selectSection(int index) {
+    if (busy || leaving || pending != null || activeNavigationLock.value) {
+      return;
+    }
+    if (!profileTab && selectedSection == index) return;
+    final leavingChild = planningTab || assistantTab;
+    if (index == 2) assistantLock.value = true;
+    if (index == 3) planningLock.value = true;
+    setState(() {
+      transactions = index == 1;
+      assistantTab = index == 2;
+      planningTab = index == 3;
+      projectionTab = index == 3;
+      profileTab = false;
+      warningsTab = false;
+    });
+    if (leavingChild) _load();
+  }
+
+  void _showSchedules() {
+    if (busy || leaving || pending != null) return;
+    planningLock.value = true;
+    setState(() {
+      planningTab = true;
+      projectionTab = false;
+      profileTab = false;
+      transactions = false;
+    });
+  }
+
+  void _showWarnings() {
+    if (busy || leaving || pending != null) return;
+    setState(() {
+      warningsTab = true;
+      profileTab = false;
+      transactions = false;
+    });
+  }
+
+  Future<void> _logout() async {
+    if (busy) return;
+    setState(() {
+      leaving = true;
+      setup = null;
+      dashboard = null;
+      items.clear();
+      linkedDetails.clear();
+      transactionDetails.clear();
+      pending = null;
+      editing = false;
+      review = false;
+      busy = true;
+      error = null;
+    });
+    try {
+      await push?.revoke();
+      await widget.logout();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          error = 'Keluar belum selesai. Coba lagi.';
+          busy = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('HEBAT'),
+      title: Text(
+        editing || setup != null && !anchored
+            ? anchorForm
+                  ? 'Saldo awal'
+                  : review
+                  ? pending?.method == 'DELETE'
+                        ? 'Hapus transaksi'
+                        : 'Periksa transaksi'
+                  : editingId == null
+                  ? 'Tambah transaksi'
+                  : 'Edit transaksi'
+            : warningsTab
+            ? 'Peringatan'
+            : assistantTab
+            ? 'Asisten'
+            : planningTab
+            ? 'Proyeksi'
+            : profileTab
+            ? 'Profil akun'
+            : transactions
+            ? 'Transaksi'
+            : 'Beranda',
+      ),
+      leading: profileTab && !editing
+          ? BackButton(onPressed: busy ? null : () => _selectSection(0))
+          : null,
       actions: [
-        TextButton(
-          onPressed: () async {
-            setState(() {
-              leaving = true;
-              setup = null;
-              dashboard = null;
-              items.clear();
-              linkedDetails.clear();
-              transactionDetails.clear();
-              pending = null;
-              editing = false;
-              review = false;
-              busy = true;
-            });
-            try {
-              await push?.revoke();
-              await widget.logout();
-            } catch (_) {
-              if (mounted) {
-                setState(() {
-                  error = 'Keluar belum selesai. Coba lagi.';
-                  busy = false;
-                });
-              }
-            }
-          },
-          child: const Text('Keluar'),
-        ),
+        if (leaving)
+          TextButton(
+            onPressed: busy ? null : _logout,
+            child: const Text('Coba keluar lagi'),
+          )
+        else if (setup != null && !anchored)
+          TextButton(
+            onPressed: busy ? null : _logout,
+            child: const Text('Keluar'),
+          )
+        else if (!focusedPage && !profileTab) ...[
+          IconButton(
+            tooltip: 'Muat ulang',
+            onPressed: busy ? null : _load,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+          IconButton(
+            tooltip: 'Peringatan',
+            onPressed: busy ? null : _showWarnings,
+            icon: const Icon(Icons.notifications_none_rounded),
+          ),
+          IconButton(
+            tooltip: 'Profil akun',
+            onPressed: busy
+                ? null
+                : () => setState(() {
+                    profileTab = true;
+                    transactions = false;
+                  }),
+            icon: const Icon(Icons.account_circle_outlined),
+          ),
+        ],
       ],
     ),
+    bottomNavigationBar:
+        editing && !anchorForm && MediaQuery.viewInsetsOf(context).bottom == 0
+        ? transactionFooter()
+        : anchored &&
+              !editing &&
+              !warningsTab &&
+              !profileTab &&
+              !leaving &&
+              !(assistantTab && MediaQuery.viewInsetsOf(context).bottom > 0)
+        ? ValueListenableBuilder<bool>(
+            valueListenable: activeNavigationLock,
+            builder: (context, locked, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (transactions)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: busy || needsReload ? null : () => _form(),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Tambah transaksi'),
+                      ),
+                    ),
+                  ),
+                NavigationBar(
+                  selectedIndex: selectedSection,
+                  onDestinationSelected: busy || locked ? null : _selectSection,
+                  destinations: [
+                    NavigationDestination(
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home_rounded),
+                      enabled: !busy && !locked,
+                      label: 'Beranda',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.receipt_long_outlined),
+                      selectedIcon: Icon(Icons.receipt_long_rounded),
+                      enabled: !busy && !locked,
+                      label: 'Transaksi',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.chat_bubble_outline_rounded),
+                      enabled: !busy && !locked,
+                      label: 'Asisten',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.timeline_rounded),
+                      enabled: !busy && !locked,
+                      label: 'Proyeksi',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          )
+        : null,
     body: warningsTab && !leaving
         ? WarningsScreen(
             repository: widget.repository,
@@ -520,6 +782,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
         : assistantTab && !leaving
         ? AssistantScreen(
             repository: widget.repository,
+            navigationLock: assistantLock,
             close: () {
               setState(() => assistantTab = false);
               _load();
@@ -534,6 +797,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
           )
         : planningTab && !leaving
         ? PlanningScreen(
+            navigationLock: planningLock,
             key: ValueKey(projectionTab),
             repository: widget.repository,
             initialProjection: projectionTab,
@@ -543,217 +807,338 @@ class _LedgerScreenState extends State<LedgerScreen> {
             },
           )
         : ListView(
+            controller: contentScroll,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            key: ValueKey(
+              editing
+                  ? 'editor'
+                  : profileTab
+                  ? 'profile'
+                  : transactions
+                  ? 'transactions'
+                  : 'home',
+            ),
             padding: const EdgeInsets.all(24),
             children: [
               if (busy) const LinearProgressIndicator(),
               if (error != null) Text(error!),
               if (setup != null) ...[
-                Text('Zona waktu: ${setup!['timezone']}'),
-                Text(
-                  'Pengaturan finansial belum lengkap: ${(setup!['missing_setup_fields'] as List? ?? ['income_schedules', 'expense_schedules', 'warning_preferences']).join(', ')}',
-                ),
+                if ((editing || !anchored) && anchorForm)
+                  Text('Zona waktu: ${setup!['timezone']}'),
                 if (editing || !anchored) ...[
-                  Text(
-                    anchorForm ? 'Saldo awal' : 'Transaksi manual',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
                   if (!review) ...[
-                    TextField(
-                      controller: amount,
-                      decoration: const InputDecoration(
-                        labelText: 'Nominal IDR (contoh 25000.00)',
+                    if (anchorForm) ...[
+                      TextField(
+                        controller: amount,
+                        decoration: const InputDecoration(
+                          labelText: 'Nominal IDR (contoh 25000.00)',
+                        ),
                       ),
-                    ),
-                    TextField(
-                      controller: when,
-                      decoration: const InputDecoration(
-                        labelText: 'Waktu efektif ISO 8601 dengan offset',
+                      TextField(
+                        controller: when,
+                        decoration: const InputDecoration(
+                          labelText: 'Waktu efektif ISO 8601 dengan offset',
+                        ),
                       ),
-                    ),
-                    if (anchorForm)
                       TextField(
                         controller: safe,
                         decoration: const InputDecoration(
                           labelText: 'Batas aman opsional',
                         ),
-                      )
-                    else ...[
-                      DropdownButton<String>(
-                        value: kind,
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'income',
-                            child: Text('Pemasukan'),
+                      ),
+                    ] else ...[
+                      UiPanel(
+                        title: 'Nominal dan jenis',
+                        icon: Icons.payments_outlined,
+                        children: [
+                          DropdownButton<String>(
+                            isExpanded: true,
+                            value: kind,
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'expense',
+                                child: Text('Pengeluaran'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'income',
+                                child: Text('Pemasukan'),
+                              ),
+                            ],
+                            onChanged: busy
+                                ? null
+                                : (v) => setState(() => kind = v!),
                           ),
-                          DropdownMenuItem(
-                            value: 'expense',
-                            child: Text('Pengeluaran'),
+                          TextField(
+                            key: const Key('transaction-amount'),
+                            controller: amount,
+                            enabled: !busy,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: (_) =>
+                                FocusManager.instance.primaryFocus?.unfocus(),
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                            decoration: InputDecoration(
+                              labelText: 'Nominal',
+                              prefixText: 'Rp ',
+                              hintText: '25000',
+                              errorText: amountError,
+                              errorMaxLines: 4,
+                              helperText:
+                                  'Tanpa pemisah ribuan. Contoh: 25000 atau 25000,50.',
+                              helperMaxLines: 3,
+                              border: const OutlineInputBorder(),
+                            ),
                           ),
                         ],
-                        onChanged: (v) => setState(() => kind = v!),
                       ),
-                      TextField(
-                        controller: category,
-                        maxLength: 80,
-                        decoration: const InputDecoration(
-                          labelText: 'Kategori opsional',
-                        ),
+                      UiPanel(
+                        title: 'Waktu transaksi',
+                        icon: Icons.schedule_outlined,
+                        children: [
+                          TransactionTimeField(
+                            controller: when,
+                            timezone: setup!['timezone'] as String,
+                            enabled: !busy,
+                            errorText: timeError,
+                          ),
+                          const Text(
+                            'Catat transaksi yang sudah terjadi. Gunakan Jadwal untuk rencana mendatang.',
+                          ),
+                        ],
                       ),
-                      TextField(
-                        controller: note,
-                        maxLength: 500,
-                        decoration: const InputDecoration(
-                          labelText: 'Catatan opsional',
-                        ),
+                      UiPanel(
+                        title: 'Keterangan (opsional)',
+                        children: [
+                          TextField(
+                            controller: category,
+                            maxLength: 80,
+                            enabled: !busy,
+                            decoration: const InputDecoration(
+                              labelText: 'Kategori opsional',
+                              hintText: 'Contoh: Makan',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                          TextField(
+                            controller: note,
+                            maxLength: 500,
+                            enabled: !busy,
+                            minLines: 2,
+                            maxLines: 4,
+                            decoration: const InputDecoration(
+                              labelText: 'Catatan opsional',
+                              hintText: 'Tambahkan detail transaksi',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                     if (!anchorForm) ...[
-                      ExpansionTile(
-                        title: const Text('Sumber dan penandaan opsional'),
+                      UiPanel(
                         children: [
-                          TextField(
-                            controller: incomeSource,
-                            maxLength: 120,
-                            onChanged: (_) => metadataTouched = true,
-                            decoration: const InputDecoration(
-                              labelText: 'Sumber pemasukan opsional',
-                            ),
-                          ),
-                          DropdownButton<String>(
-                            value: essentiality,
-                            hint: const Text('Penandaan belum ditentukan'),
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'mandatory',
-                                child: Text('Wajib'),
+                          ExpansionTile(
+                            title: const Text('Sumber dan penandaan opsional'),
+                            children: [
+                              TextField(
+                                controller: incomeSource,
+                                maxLength: 120,
+                                onChanged: (_) => metadataTouched = true,
+                                decoration: const InputDecoration(
+                                  labelText: 'Sumber pemasukan opsional',
+                                ),
                               ),
-                              DropdownMenuItem(
-                                value: 'flexible',
-                                child: Text('Fleksibel'),
+                              DropdownButton<String>(
+                                isExpanded: true,
+                                value: essentiality,
+                                hint: const Text('Penandaan belum ditentukan'),
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: 'mandatory',
+                                    child: Text('Wajib'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'flexible',
+                                    child: Text('Fleksibel'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'unspecified',
+                                    child: Text('Tidak ditentukan'),
+                                  ),
+                                ],
+                                onChanged: (v) => setState(() {
+                                  essentiality = v;
+                                  metadataTouched = true;
+                                }),
                               ),
-                              DropdownMenuItem(
-                                value: 'unspecified',
-                                child: Text('Tidak ditentukan'),
+                              TextButton(
+                                onPressed: () => setState(() {
+                                  essentiality = null;
+                                  metadataTouched = true;
+                                }),
+                                child: const Text('Kosongkan penandaan'),
                               ),
                             ],
-                            onChanged: (v) => setState(() {
-                              essentiality = v;
-                              metadataTouched = true;
-                            }),
-                          ),
-                          TextButton(
-                            onPressed: () => setState(() {
-                              essentiality = null;
-                              metadataTouched = true;
-                            }),
-                            child: const Text('Kosongkan penandaan'),
                           ),
                         ],
                       ),
-                      for (final a in allocations)
-                        ListTile(
-                          title: Text(
-                            'Realisasi ${a['schedule_id']}/${a['occurrence_on']}: ${a['amount']}',
-                          ),
-                          trailing: TextButton(
-                            onPressed: busy
-                                ? null
-                                : () => setState(() {
-                                    allocations.remove(a);
-                                    allocationsTouched = true;
-                                  }),
-                            child: const Text('Lepas'),
-                          ),
-                        ),
-                      TextButton(
-                        onPressed: busy ? null : _chooseOccurrences,
-                        child: const Text('Pilih occurrence untuk realisasi'),
-                      ),
-                      if (choices.isNotEmpty) ...[
-                        DropdownButton<String>(
-                          isExpanded: true,
-                          value: selectedOccurrence,
-                          hint: const Text('Pilih occurrence'),
-                          items: choices
-                              .map(
-                                (o) => DropdownMenuItem(
-                                  value:
-                                      '${o['schedule_id']}/${o['occurrence_on']}',
-                                  child: Text(
-                                    '${o['due_on']} / ${o['source']} / sisa ${o['remaining']}',
+                      UiPanel(
+                        children: [
+                          ExpansionTile(
+                            title: const Text('Hubungkan ke jadwal (opsional)'),
+                            tilePadding: EdgeInsets.zero,
+                            shape: const Border(),
+                            collapsedShape: const Border(),
+                            children: [
+                              for (final a in allocations)
+                                ListTile(
+                                  title: Text(
+                                    'Realisasi ${a['schedule_id']}/${a['occurrence_on']}: ${a['amount']}',
+                                  ),
+                                  trailing: TextButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => setState(() {
+                                            allocations.remove(a);
+                                            allocationsTouched = true;
+                                          }),
+                                    child: const Text('Lepas'),
                                   ),
                                 ),
-                              )
-                              .toList(),
-                          onChanged: busy
-                              ? null
-                              : (v) => setState(() => selectedOccurrence = v),
-                        ),
-                        TextField(
-                          controller: allocationAmount,
-                          decoration: const InputDecoration(
-                            labelText: 'Nominal realisasi IDR (100000.00)',
+                              TextButton(
+                                onPressed: busy ? null : _chooseOccurrences,
+                                child: const Text(
+                                  'Pilih occurrence untuk realisasi',
+                                ),
+                              ),
+                              if (choices.isNotEmpty) ...[
+                                DropdownButton<String>(
+                                  isExpanded: true,
+                                  value: selectedOccurrence,
+                                  hint: const Text('Pilih occurrence'),
+                                  items: choices
+                                      .map(
+                                        (o) => DropdownMenuItem(
+                                          value:
+                                              '${o['schedule_id']}/${o['occurrence_on']}',
+                                          child: Text(
+                                            '${o['due_on']} / ${o['source']} / sisa ${o['remaining']}',
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: busy
+                                      ? null
+                                      : (v) => setState(
+                                          () => selectedOccurrence = v,
+                                        ),
+                                ),
+                                TextField(
+                                  controller: allocationAmount,
+                                  decoration: const InputDecoration(
+                                    labelText:
+                                        'Nominal realisasi IDR (100000.00)',
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: busy ? null : _addAllocation,
+                                  child: const Text(
+                                    'Tambahkan realisasi ke review',
+                                  ),
+                                ),
+                              ],
+                              if (occurrenceNext != null)
+                                TextButton(
+                                  onPressed: busy
+                                      ? null
+                                      : () => _chooseOccurrences(more: true),
+                                  child: const Text(
+                                    'Pilihan occurrence berikutnya',
+                                  ),
+                                ),
+                              const Text(
+                                'Alokasi hanya atas pilihan Anda. Backend memvalidasi arah, nominal, dan sisa.',
+                              ),
+                            ],
                           ),
+                        ],
+                      ),
+                    ],
+                    if (anchorForm)
+                      FilledButton(
+                        onPressed: busy ? null : _review,
+                        child: const Text('Tinjau'),
+                      ),
+                  ] else ...[
+                    UiPanel(
+                      title: pending?.method == 'DELETE'
+                          ? 'Tinjau penghapusan'
+                          : 'Periksa sebelum menyimpan',
+                      icon: Icons.fact_check_outlined,
+                      children: [
+                        Text(
+                          '${anchorForm ? 'Tinjau' : 'Nominal'}: ${formatIdr(amount.text)}',
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.w600),
                         ),
-                        TextButton(
-                          onPressed: busy ? null : _addAllocation,
-                          child: const Text('Tambahkan realisasi ke review'),
+                        if (!anchorForm)
+                          Text(kind == 'income' ? 'Pemasukan' : 'Pengeluaran'),
+                        Text(
+                          'Waktu: ${formatLedgerTime(when.text, setup!['timezone'] as String, time: true)}',
+                        ),
+                        if (anchorForm)
+                          Text(
+                            'Batas aman: ${safe.text.isEmpty ? 'Belum diatur' : formatIdr(safe.text)}',
+                          )
+                        else ...[
+                          Text(
+                            'Kategori: ${category.text.isEmpty ? 'Tanpa kategori' : category.text}',
+                          ),
+                          Text(
+                            'Catatan: ${note.text.isEmpty ? 'Tidak ada' : note.text}',
+                          ),
+                          Text(
+                            'Sumber: ${incomeSource.text.isEmpty ? 'Belum diketahui' : incomeSource.text}',
+                          ),
+                          Text(
+                            'Penandaan: ${const {'mandatory': 'Wajib', 'flexible': 'Fleksibel', 'unspecified': 'Tidak ditentukan'}[essentiality] ?? 'Belum ditentukan'}',
+                          ),
+                          for (final a in allocations)
+                            Text(
+                              'Realisasi: ${a['schedule_id']}/${a['occurrence_on']} / ${formatIdr(a['amount'] as String)}',
+                            ),
+                          if (pending?.method == 'DELETE')
+                            const Text(
+                              'Menghapus transaksi melepas seluruh realisasinya dan memulihkan sisa rencana yang belum ditutup.',
+                            ),
+                        ],
+                        if (correction)
+                          const Text(
+                            'Konfirmasi ini mengoreksi saldo/waktu acuan.',
+                          ),
+                        ExpansionTile(
+                          title: const Text('Waktu lengkap'),
+                          children: [SelectableText(when.text)],
                         ),
                       ],
-                      if (occurrenceNext != null)
-                        TextButton(
-                          onPressed: busy
-                              ? null
-                              : () => _chooseOccurrences(more: true),
-                          child: const Text('Pilihan occurrence berikutnya'),
-                        ),
-                      const Text(
-                        'Alokasi hanya atas pilihan Anda. Backend memvalidasi arah, nominal, dan sisa.',
-                      ),
-                    ],
-                    FilledButton(
-                      onPressed: busy ? null : _review,
-                      child: const Text('Tinjau'),
                     ),
-                  ] else ...[
-                    Text('Tinjau: ${formatIdr(amount.text)}'),
-                    Text('Waktu: ${when.text}'),
+                    if (!anchorForm && pending?.method != 'DELETE')
+                      const Text(
+                        'Transaksi baru tersimpan setelah Anda menekan Konfirmasi simpan.',
+                      ),
                     if (anchorForm)
-                      Text(
-                        'Batas aman: ${safe.text.isEmpty ? 'Belum diatur' : formatIdr(safe.text)}',
-                      )
-                    else ...[
-                      Text(kind == 'income' ? 'Pemasukan' : 'Pengeluaran'),
-                      Text('Kategori: ${category.text}'),
-                      Text('Catatan: ${note.text}'),
-                      Text(
-                        'Sumber: ${incomeSource.text.isEmpty ? 'Belum diketahui' : incomeSource.text}',
-                      ),
-                      Text(
-                        'Penandaan: ${const {'mandatory': 'Wajib', 'flexible': 'Fleksibel', 'unspecified': 'Tidak ditentukan'}[essentiality] ?? 'Belum ditentukan'}',
-                      ),
-                      for (final a in allocations)
-                        Text(
-                          'Realisasi: ${a['schedule_id']}/${a['occurrence_on']} / ${formatIdr(a['amount'] as String)}',
+                      FilledButton(
+                        onPressed: busy ? null : _save,
+                        child: Text(
+                          pending?.method == 'DELETE'
+                              ? 'Konfirmasi hapus'
+                              : 'Konfirmasi simpan',
                         ),
-                      if (pending?.method == 'DELETE')
-                        const Text(
-                          'Menghapus transaksi melepas seluruh realisasinya dan memulihkan sisa rencana yang belum ditutup.',
-                        ),
-                    ],
-                    if (correction)
-                      const Text(
-                        'Konfirmasi ini mengoreksi saldo/waktu acuan.',
                       ),
-                    FilledButton(
-                      onPressed: busy ? null : _save,
-                      child: Text(
-                        pending?.method == 'DELETE'
-                            ? 'Konfirmasi hapus'
-                            : 'Konfirmasi simpan',
-                      ),
-                    ),
-                    if (error == null)
+                    if (anchorForm && error == null)
                       TextButton(
                         onPressed: busy
                             ? null
@@ -771,68 +1156,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         ),
                       ),
                   ],
-                  if (pending == null && anchored)
+                  if (anchorForm && pending == null && anchored)
                     TextButton(
                       onPressed: () => setState(() => editing = false),
                       child: const Text('Batal'),
                     ),
                 ] else ...[
-                  Wrap(
-                    spacing: 12,
-                    children: [
-                      TextButton(
-                        onPressed: () => setState(() {
-                          transactions = false;
-                          profileTab = false;
-                        }),
-                        child: const Text('Beranda'),
-                      ),
-                      TextButton(
-                        onPressed: () => setState(() {
-                          transactions = true;
-                          profileTab = false;
-                        }),
-                        child: const Text('Transaksi'),
-                      ),
-                      TextButton(
-                        onPressed: busy
-                            ? null
-                            : () => setState(() {
-                                planningTab = true;
-                                projectionTab = false;
-                              }),
-                        child: const Text('Jadwal'),
-                      ),
-                      TextButton(
-                        onPressed: busy
-                            ? null
-                            : () => setState(() {
-                                planningTab = true;
-                                projectionTab = true;
-                              }),
-                        child: const Text('Proyeksi'),
-                      ),
-                      TextButton(
-                        onPressed: busy
-                            ? null
-                            : () => setState(() => assistantTab = true),
-                        child: const Text('Asisten'),
-                      ),
-                      TextButton(
-                        onPressed: () => setState(() {
-                          transactions = false;
-                          profileTab = true;
-                        }),
-                        child: const Text('Profil akun'),
-                      ),
-                      TextButton(
-                        onPressed: busy
-                            ? null
-                            : () => setState(() => warningsTab = true),
-                        child: const Text('Peringatan'),
-                      ),
-                    ],
-                  ),
                   if (profileTab) ...[
                     const Text('Akun terhubung'),
                     Text('Revisi finansial: $revision'),
@@ -841,92 +1170,64 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           ? 'Data awal telah dikonfirmasi.'
                           : 'Onboarding finansial belum lengkap.',
                     ),
-                  ],
-                  if (!transactions && !profileTab && dashboard != null) ...[
-                    Text(
-                      'Saldo tercatat: ${formatIdr(dashboard!['recorded_balance'] as String)}',
-                    ),
-                    Text(
-                      'Periode: ${dashboard!['period_start']} – ${dashboard!['period_end']}',
-                    ),
-                    Text(
-                      'Saldo awal periode: ${formatIdr(dashboard!['period_opening_balance'] as String)}',
-                    ),
-                    Text(
-                      'Pemasukan: ${formatIdr(dashboard!['income'] as String)}',
-                    ),
-                    Text(
-                      'Pengeluaran: ${formatIdr(dashboard!['expense'] as String)}',
-                    ),
-                    Text(
-                      'Saldo akhir periode: ${formatIdr(dashboard!['period_closing_balance'] as String)}',
-                    ),
-                    for (final c in dashboard!['categories'] as List)
-                      Text(
-                        '${c['category'] ?? 'Tanpa kategori'}: masuk ${formatIdr(c['income'] as String)}, keluar ${formatIdr(c['expense'] as String)}',
-                      ),
-                    Text('Acuan server: ${dashboard!['as_of']}'),
-                    if (dashboard!['partial_coverage'] == true)
-                      Text(
-                        'Cakupan dimulai ${dashboard!['coverage_start']}; riwayat sebelumnya belum tercatat.',
-                      ),
-                    Text(
-                      dashboard!['safe_balance'] == null
-                          ? 'Batas aman belum diatur.'
-                          : dashboard!['current_below_safe'] == true
-                          ? 'Saldo di bawah batas aman.'
-                          : 'Saldo tidak di bawah batas aman.',
-                    ),
-                    if (dashboard!['safe_balance'] != null)
-                      Text(
-                        'Batas aman: ${formatIdr(dashboard!['safe_balance'] as String)}',
-                      ),
-                    TextButton(
-                      onPressed: () => _form(anchor: true),
+                    Text('Zona waktu: ${setup!['timezone']}'),
+                    const SizedBox(height: 24),
+                    OutlinedButton(
+                      onPressed: busy || needsReload
+                          ? null
+                          : () => _form(anchor: true),
                       child: const Text('Koreksi saldo awal / batas aman'),
                     ),
+                    TextButton(
+                      onPressed: busy ? null : _showSchedules,
+                      child: const Text('Jadwal'),
+                    ),
+                    TextButton(
+                      onPressed: busy ? null : _showWarnings,
+                      child: const Text('Peringatan'),
+                    ),
+                    const SizedBox(height: 24),
+                    OutlinedButton(
+                      onPressed: busy ? null : _logout,
+                      child: const Text('Keluar'),
+                    ),
                   ],
+                  if (!transactions && !profileTab && dashboard != null)
+                    DashboardView(
+                      snapshot: dashboard!,
+                      setup: setup!,
+                      add: busy || needsReload ? null : () => _form(),
+                      anchor: busy || needsReload
+                          ? null
+                          : () => _form(anchor: true),
+                      schedules: busy ? null : _showSchedules,
+                      warnings: busy ? null : _showWarnings,
+                    ),
                   if (transactions) ...[
                     if (items.isEmpty) const Text('Belum ada transaksi.'),
+                    if (!ledgerZoneSupported(setup!['timezone'] as String))
+                      Text(
+                        'Waktu ditampilkan dalam UTC. Zona akun: ${setup!['timezone']}.',
+                      ),
                     for (final item in items)
-                      Card(
-                        child: Column(
-                          children: [
-                            Text(
-                              '${item['kind'] == 'income' ? 'Pemasukan' : 'Pengeluaran'} ${formatIdr(item['amount'] as String)}',
-                            ),
-                            Text(
-                              '${item['occurred_at']} · ${item['category'] ?? 'Tanpa kategori'}',
-                            ),
-                            Text(item['note'] as String? ?? ''),
-                            TextButton(
-                              onPressed: busy ? null : () => _showLinks(item),
-                              child: const Text('Lihat realisasi'),
-                            ),
-                            if (transactionDetails.containsKey(item['id']))
-                              Text(
-                                'Sumber: ${transactionDetails[item['id']]!['income_source'] ?? 'Belum diketahui'} / Penandaan: ${const {'mandatory': 'Wajib', 'flexible': 'Fleksibel', 'unspecified': 'Tidak ditentukan'}[transactionDetails[item['id']]!['essentiality']] ?? 'Belum ditentukan'}',
-                              ),
-                            if (linkedDetails.containsKey(item['id'])) ...[
-                              if (linkedDetails[item['id']]!.isEmpty)
-                                const Text('Tidak ada realisasi tertaut.'),
-                              for (final a in linkedDetails[item['id']]!)
-                                Text(
-                                  'Occurrence ${a['occurrence_on']} / ${a['schedule_id']}: ${formatIdr(a['amount'] as String)}',
-                                ),
-                            ],
-                            TextButton(
-                              onPressed: busy ? null : () => _existing(item),
-                              child: const Text('Edit'),
-                            ),
-                            TextButton(
-                              onPressed: busy
-                                  ? null
-                                  : () => _existing(item, deleting: true),
-                              child: const Text('Hapus'),
-                            ),
-                          ],
-                        ),
+                      TransactionCard(
+                        key: ValueKey(item['id']),
+                        item: item,
+                        timezone: setup!['timezone'] as String,
+                        expanded: expandedTransactions.contains(item['id']),
+                        loading:
+                            busy && !transactionDetails.containsKey(item['id']),
+                        details: transactionDetails[item['id']],
+                        links: linkedDetails[item['id']],
+                        open: busy || needsReload
+                            ? null
+                            : () => _toggleTransaction(item),
+                        edit: busy || needsReload
+                            ? null
+                            : () => _existing(item),
+                        delete: busy || needsReload
+                            ? null
+                            : () => _existing(item, deleting: true),
                       ),
                     if (cursor != null)
                       TextButton(
@@ -934,13 +1235,11 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         child: const Text('Muat berikutnya'),
                       ),
                   ],
-                  FilledButton(
-                    onPressed: busy ? null : () => _form(),
-                    child: const Text('Tambah transaksi'),
-                  ),
                 ],
               ],
-              if (pending == null)
+              if (pending == null &&
+                  !leaving &&
+                  (editing || !anchored || profileTab))
                 OutlinedButton(
                   onPressed: busy ? null : _load,
                   child: const Text('Muat ulang'),

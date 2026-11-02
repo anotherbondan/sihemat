@@ -63,6 +63,57 @@ Tambahkan: tanggal, ID, status baru, alasan, sumber keputusan, affected requirem
 migration/data impact dan checks. Jangan menimpa catatan confirmed dengan asumsi
 agent. Label research hypothesis berbeda dari observed interview finding.
 
+2026-11-02 UI review: user confirms cream/brick-red direction and the proposed
+login layout/copy improvements. This supersedes the green UX_SPEC default.
+Exact hex shades, spacing and heading size are implementation choices awaiting
+visual review, not research-report requirements. Scope: shared Material theme,
+login screen and an official local Google mark asset. No schema/authentication,
+financial behavior, provider activation or data migration changes. R02 UX only.
+Evidence and checks are recorded in UX_SPEC.
+
+2026-11-02 follow-up: user approves the revised login screenshot and asks that
+further UI development focus on phone screens, without web work. Subsequent UI
+reviews use native Android emulator screenshots. Beranda layout changes still
+require visual review in the screen-by-screen workflow. A separate debug-only,
+read-only `mobile/tool/ui_preview.dart` supplies fixed synthetic fixtures; it is
+not an authentication mode, API path or participant build. Normal main unchanged.
+
+2026-11-02 Beranda: user approved implementing the proposed phone dashboard and
+navigation. Confirmed direction: four main destinations, prioritized recorded
+balance/period flows, concise setup reminder, readable dates and logout in Profil.
+Engineering details: expandable reconciliation/category data, child navigation
+locks during forms/unknown writes, and snapshot refresh when leaving a child.
+Presentation-only date conversion supports Indonesian zones and UTC; other zones
+are explicitly displayed as UTC with an explanatory label, without inferring DST
+or changing profile data. No money arithmetic, backend contract, financial policy,
+confirmation body, credentials or schema changes. Requirements R02/R07 UX, E01/E02
+preserved. Evidence: UI_REVIEW_2026-11-02.
+
+2026-11-02 visual follow-up: user explicitly replaces the cream background with
+white on all pages and requests widget-like containers. This means in-app cards;
+the optional OS home-screen widget (D12) remains unchanged. Shared white theme,
+neutral text/outlines, subtle card shadows and brick-red actions are implemented.
+Saldo, income/expense, setup and period detail are separate dashboard cards.
+Exact spacing/border/shadow choices remain implementation defaults for visual
+review. No data, financial rules, authentication or dependencies change.
+
+2026-11-02 screen review follow-up: user approves the white/card-based Beranda and
+requests moving to Transaksi. The next review retains white pages, thin card
+borders and brick-red actions. The transaction layout proposal is presented for
+approval before implementation, consistent with the user's screen-by-screen flow.
+
+2026-11-03 UI authorization: user explicitly approves implementing Transaksi and
+continuing directly into Asisten and Proyeksi without another approval step.
+Scope remains phone UI, white surfaces, widget-style in-app cards and brick red.
+Transaction actions move into a menu with explicit review before deletion; details
+remain read-only. Assistant composition stays visible above navigation; typing
+never submits. Projections expose conditional status and missing coverage, with
+calculation details and simulation controls progressively disclosed. Null risk
+also means the first-breach date cannot be concluded, rather than no breach.
+No financial formulas, external providers, account policy or dependencies added.
+Card spacing, menu placement and grouping are implementation choices, not research
+findings. Evidence: UI_RESULTS_2026-11-03.
+
 2026-10-25: user-supplied Android pilot/two-developer delivery plan confirms
 D02/D03/D04/D05/D07/D09/D15. Affects R01/R04/R05/R11-R16. No data migration or
 live service activated by this documentation change. D09 external research material

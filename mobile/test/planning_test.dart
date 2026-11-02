@@ -12,6 +12,7 @@ import 'support/auth_fakes.dart';
 
 class PlanningFake implements LedgerRepository {
   final operations = <LedgerOperation>[];
+  String recordedBalance = '2000000.00';
   bool fail = false, conflict = false;
   Completer<Map<String, dynamic>>? delayed;
   final setup = <String, dynamic>{
@@ -31,7 +32,7 @@ class PlanningFake implements LedgerRepository {
       return {
         'financial_revision': 1,
         'as_of': '2026-01-30T00:00:00Z',
-        'recorded_balance': '2000000.00',
+        'recorded_balance': recordedBalance,
         'period_opening_balance': '2000000.00',
         'period_closing_balance': '2000000.00',
         'income': '0.00',
@@ -128,6 +129,57 @@ Future<void> fill(WidgetTester t, String label, String text) async {
 
 void main() {
   testWidgets(
+    'bottom navigation refreshes after a child and cannot abandon an uncertain write',
+    (t) async {
+      final repo = PlanningFake()..fail = true;
+      await t.pumpWidget(
+        MaterialApp(
+          home: LedgerScreen(repository: repo, logout: () async {}),
+        ),
+      );
+      await t.pumpAndSettle();
+      Future<void> destination(String label) async {
+        final target = find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(label),
+        );
+        await t.tap(target);
+        await t.pumpAndSettle();
+      }
+
+      await destination('Proyeksi');
+      expect(
+        t.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        3,
+      );
+      repo.recordedBalance = '1900000.00';
+      await destination('Beranda');
+      expect(
+        t.widget<Text>(find.byKey(const Key('recorded-balance'))).data,
+        'Rp1.900.000,00',
+      );
+      await destination('Proyeksi');
+      await tap(t, 'Jadwal');
+      await tap(t, 'Tambah jadwal');
+      await fill(t, 'Nominal estimasi IDR (600000.00)', '600000.00');
+      await fill(t, 'Tanggal pertama YYYY-MM-DD', '2026-01-31');
+      await fill(t, 'Sumber / uraian', 'Sewa');
+      await tap(t, 'Tinjau jadwal');
+      await tap(t, 'Konfirmasi simpan jadwal');
+      final operation = repo.operations.single;
+      final nav = t.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(nav.onDestinationSelected, isNull);
+      expect(
+        nav.destinations.cast<NavigationDestination>().every((d) => !d.enabled),
+        true,
+      );
+      await destination('Beranda');
+      expect(find.byType(PlanningScreen), findsOneWidget);
+      await tap(t, 'Konfirmasi simpan jadwal');
+      expect(repo.operations.last, same(operation));
+    },
+  );
+  testWidgets(
     'schedule review and unknown retry keep exact key and body; double tap blocked',
     (t) async {
       final repo = PlanningFake()..fail = true;
@@ -183,7 +235,17 @@ void main() {
       await tap(t, 'Hitung proyeksi');
       expect(find.textContaining('Perlu ditinjau'), findsWidgets);
       expect(find.textContaining('Saldo akhir: -Rp400.000,00'), findsOneWidget);
-      expect(find.textContaining('Belum dapat disimpulkan'), findsOneWidget);
+      expect(
+        find.text('Batas aman pada proyeksi: Belum dapat disimpulkan'),
+        findsOneWidget,
+      );
+      await tap(t, 'Rincian dan asumsi');
+      expect(
+        find.text(
+          'Tanggal pertama di bawah batas (bersyarat): Belum dapat disimpulkan',
+        ),
+        findsOneWidget,
+      );
       repo.conflict = true;
       await tap(t, 'Hitung proyeksi');
       expect(
@@ -211,7 +273,8 @@ void main() {
       );
       await t.pumpAndSettle();
       await tap(t, 'Tambah transaksi');
-      await fill(t, 'Nominal IDR (contoh 25000.00)', '150000.00');
+      await fill(t, 'Nominal', '150000.00');
+      await tap(t, 'Hubungkan ke jadwal (opsional)');
       await tap(t, 'Pilih occurrence untuk realisasi');
       final dropdown = find.byType(DropdownButton<String>).last;
       await t.ensureVisible(dropdown);
@@ -248,6 +311,7 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
+      await tap(t, 'Proyeksi');
       await tap(t, 'Jadwal');
       await tap(t, 'Tambah jadwal');
       await fill(t, 'Nominal estimasi IDR (600000.00)', '123456.00');
@@ -266,6 +330,35 @@ void main() {
       expect(find.byType(PlanningScreen), findsNothing);
       await t.pumpWidget(const SizedBox());
       await auth.dispose();
+    },
+  );
+  testWidgets(
+    'narrow large-text projection retains uncertainty and expandable simulation',
+    (t) async {
+      t.view.physicalSize = const Size(320, 640);
+      t.view.devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = 1.8;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      final repo = PlanningFake();
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlanningScreen(
+              repository: repo,
+              close: () {},
+              initialProjection: true,
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await tap(t, 'Hitung proyeksi');
+      await tap(t, 'Simulasi pengeluaran');
+      await fill(t, 'Pembelian sekali IDR (500000.00)', '500000.00');
+      expect(repo.operations.single.path, 'projections');
+      expect(t.takeException(), isNull);
     },
   );
 }

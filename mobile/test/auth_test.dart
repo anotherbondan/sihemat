@@ -142,7 +142,7 @@ void main() {
       await tester.tap(find.text('Masuk dengan Google'));
       await tester.pumpAndSettle();
       expect(auth.signInCalls, 1);
-      expect(find.text('Selamat datang'), findsOneWidget);
+      expect(find.text('Kenali arus kasmu'), findsOneWidget);
       expect(find.text('Akun terhubung'), findsNothing);
       expect(find.textContaining('Login belum berhasil'), findsNothing);
     },
@@ -192,7 +192,7 @@ void main() {
       auth.signOutError = null;
       await tester.tap(find.text('Coba keluar lagi'));
       await tester.pumpAndSettle();
-      expect(find.text('Selamat datang'), findsOneWidget);
+      expect(find.text('Kenali arus kasmu'), findsOneWidget);
     },
   );
 

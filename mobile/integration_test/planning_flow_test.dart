@@ -17,7 +17,15 @@ Future<void> waitText(WidgetTester t, String text) async {
 }
 
 Future<void> tapText(WidgetTester t, String text) async {
-  final target = find.text(text);
+  if (text == 'Keluar' && find.text(text).evaluate().isEmpty) {
+    await tapText(t, 'Profil akun');
+  }
+  final projectionTab = find.byKey(const Key('planning-projection-tab'));
+  final target = text == 'Proyeksi' && projectionTab.evaluate().isNotEmpty
+      ? projectionTab
+      : find.text(text).evaluate().isNotEmpty
+      ? find.text(text)
+      : find.byTooltip(text);
   if (target.evaluate().isEmpty) {
     await t.scrollUntilVisible(
       target,
@@ -33,7 +41,16 @@ Future<void> tapText(WidgetTester t, String text) async {
 }
 
 Future<void> fill(WidgetTester t, String label, String value) async {
-  final f = find.widgetWithText(TextField, label);
+  if (label == 'Waktu efektif ISO 8601 dengan offset' &&
+      find.byKey(const Key('transaction-amount')).evaluate().isNotEmpty) {
+    await tapText(t, 'Masukkan waktu secara manual');
+  }
+  final actualLabel =
+      label == 'Nominal IDR (contoh 25000.00)' &&
+          find.byKey(const Key('transaction-amount')).evaluate().isNotEmpty
+      ? 'Nominal'
+      : label;
+  final f = find.widgetWithText(TextField, actualLabel);
   if (f.evaluate().isEmpty) {
     await t.scrollUntilVisible(
       f,
@@ -108,7 +125,7 @@ void main() {
       await fill(t, 'Batas aman opsional', '1000000.00');
       await tapText(t, 'Tinjau');
       await tapText(t, 'Konfirmasi simpan');
-      await waitText(t, 'Saldo tercatat: Rp2.000.000,00');
+      await waitText(t, 'Rp2.000.000,00');
       final today = DateTime.parse(
         (await repo.read('dashboard'))['as_of'] as String,
       ).toUtc().add(const Duration(hours: 7));
@@ -120,6 +137,7 @@ void main() {
           .add(const Duration(days: 366))
           .toIso8601String()
           .substring(0, 10);
+      await tapText(t, 'Proyeksi');
       await tapText(t, 'Jadwal');
       await waitText(t, 'Tambah jadwal');
       await tapText(t, 'Tambah jadwal');
@@ -165,6 +183,7 @@ void main() {
         'Waktu efektif ISO 8601 dengan offset',
         '2026-01-02T00:00:00Z',
       );
+      await tapText(t, 'Hubungkan ke jadwal (opsional)');
       await tapText(t, 'Pilih occurrence untuk realisasi');
       await waitText(t, 'Pilih occurrence');
       final dd = find.byType(DropdownButton<String>).last;
@@ -177,7 +196,7 @@ void main() {
       await tapText(t, 'Tambahkan realisasi ke review');
       await tapText(t, 'Tinjau');
       await tapText(t, 'Konfirmasi simpan');
-      await waitText(t, 'Saldo tercatat: Rp1.850.000,00');
+      await waitText(t, 'Rp1.850.000,00');
       final txid =
           ((await repo.read('transactions'))['items'] as List).single['id'];
       expect(
@@ -194,6 +213,7 @@ void main() {
       await tapText(t, 'Hitung proyeksi');
       await waitText(t, 'Saldo akhir: Rp150.000,00');
       final revision = (await repo.read('onboarding'))['financial_revision'];
+      await tapText(t, 'Simulasi pengeluaran');
       await fill(t, 'Pembelian sekali IDR (500000.00)', '500000.00');
       await fill(t, 'Tanggal pembelian YYYY-MM-DD', tomorrow);
       await tapText(t, 'Coba simulasi');
