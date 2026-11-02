@@ -1,12 +1,15 @@
-"""Run with python -m app.evaluation.llm_eval; no DB or network access."""
+"""Synthetic by default; --live explicitly opts into budgeted provider evaluation."""
 
+import argparse
 import json
+import sys
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from app.core.settings import ROOT
+from app.core.settings import ROOT, Settings
 from app.integrations.draft_validation import validate_draft
-from app.integrations.providers import FakeLlm
+from app.integrations.durable_budget import owner_hash
+from app.integrations.providers import FakeLlm, configured_providers
 
 DISCLAIMER = "Synthetic fixture/FakeLlm evaluation only; not live model accuracy."
 ASSERTIONS = {
@@ -31,6 +34,7 @@ def evaluate(adapter=None, fixture=None):
         "timezone": fixture["timezone"],
         "reference_on": local.isoformat(),
         "yesterday_on": (local - timedelta(days=1)).isoformat(),
+        "budget_owner": owner_hash("synthetic-evaluation", "fixed-fixtures"),
     }
     results = []
     for case in fixture["cases"]:
@@ -67,19 +71,34 @@ def evaluate(adapter=None, fixture=None):
             {"id": case["id"], "status": "FAIL" if failures else "PASS", "failures": failures}
         )
     return {
-        "scope": DISCLAIMER,
-        "adapter": "FakeLlm" if type(adapter) is FakeLlm else "test-double",
+        "scope": DISCLAIMER
+        if type(adapter) is FakeLlm
+        else "Synthetic fixtures only; no participant data or ledger writes.",
+        "adapter": type(adapter).__name__,
         "fixture_version": fixture["fixture_version"],
         "schema_version": "0.1",
         "cases": results,
     }
 
 
-def main():
-    report = evaluate()
+def main(argv=()):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="Explicit paid synthetic evaluation; requires configured live adapter and caps",
+    )
+    args = parser.parse_args(argv)
+    adapter = None
+    if args.live:
+        settings = Settings()
+        if settings.llm_adapter != "openrouter":
+            raise SystemExit("Live evaluation requires explicit OpenRouter configuration")
+        adapter = configured_providers(settings).llm
+    report = evaluate(adapter)
     print(json.dumps(report, indent=2))
     return int(not report["cases"] or any(c["status"] != "PASS" for c in report["cases"]))
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

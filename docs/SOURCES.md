@@ -114,3 +114,23 @@ future provider, participant readiness or a research outcome.
 - [Apple notification authorization](https://developer.apple.com/documentation/usernotifications/asking-permission-to-use-notifications):
   native permission seam only; iOS compilation/device evidence remains absent.
 No live FCM SDK, provider retention or pricing is inferred from these references.
+
+## Release integration references (checked 2 Nov 2026)
+
+- [OpenRouter provider routing](https://openrouter.ai/docs/guides/routing/provider-selection):
+  explicit `only`/`order`, fallback off, supported parameters, data collection/ZDR
+  and maximum rates. Actual selected upstream privacy/rates remain unreviewed.
+- [OpenRouter structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs)
+  and [usage accounting](https://openrouter.ai/docs/cookbook/administration/usage-accounting):
+  request schema plus exact cost response; server still validates independently.
+- [FCM HTTP v1](https://firebase.google.com/docs/cloud-messaging/send/v1-api):
+  ADC/OAuth2 and data-only device-targeted requests. The installed Admin7.7.0
+  HTTP client retries500/503 by default, so dispatch uses HTTP v1 once instead.
+- [FCM Android client](https://firebase.google.com/docs/cloud-messaging/android/get-started)
+  and [message reception](https://firebase.google.com/docs/cloud-messaging/android/receive-messages):
+  token retrieval/rotation, messaging service and OS permission requirements.
+- [Railway deployment](https://docs.railway.com/deployments),
+  [healthchecks](https://docs.railway.com/deployments/healthchecks) and
+  [configuration schema](https://railway.com/railway.schema.json):
+  shared Docker build, role-specific start/pre-deploy commands and startup readiness.
+  Configurations/builds are preparation; no hosted service or billing was inspected.

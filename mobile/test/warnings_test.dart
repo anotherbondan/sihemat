@@ -72,7 +72,15 @@ class WarningRepo implements LedgerRepository {
 }
 
 Future<void> tap(WidgetTester t, String label) async {
+  if (find.text(label).evaluate().isEmpty) {
+    await t.scrollUntilVisible(
+      find.text(label),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
   await t.ensureVisible(find.text(label));
+  await t.pumpAndSettle();
   await t.tap(find.text(label));
   await t.pumpAndSettle();
 }
@@ -101,6 +109,11 @@ void main() {
       expect(gateway.requests, 0);
       await tap(t, 'Minta izin notifikasi');
       expect(gateway.requests, 1);
+      await t.scrollUntilVisible(
+        find.text('Saldo tercatat di bawah batas aman'),
+        -150,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Saldo tercatat di bawah batas aman'), findsOneWidget);
       await tap(t, 'Izinkan push untuk episode baru');
       expect(
@@ -119,6 +132,11 @@ void main() {
       await tap(t, 'Konfirmasi preferensi');
       expect(repo.operations.last.key, first.key);
       expect(repo.enabled, isTrue);
+      await t.scrollUntilVisible(
+        find.text('Saldo tercatat di bawah batas aman'),
+        -150,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Saldo tercatat di bawah batas aman'), findsOneWidget);
     },
   );
@@ -161,6 +179,11 @@ void main() {
       await t.pumpAndSettle();
       await tap(t, 'Tinjau preferensi');
       repo.delayed = Completer();
+      await t.scrollUntilVisible(
+        find.text('Konfirmasi preferensi'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
       await t.ensureVisible(find.text('Konfirmasi preferensi'));
       await t.tap(find.text('Konfirmasi preferensi'));
       await t.pump();

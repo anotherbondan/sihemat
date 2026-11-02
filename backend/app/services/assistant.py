@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from app.core.errors import ApiError
 from app.integrations.draft_validation import validate_draft
+from app.integrations.durable_budget import owner_hash
 from app.services.assistant_models import (
     AssistantResponse,
     Conversation,
@@ -273,6 +274,7 @@ class AssistantService(LedgerService):
                     "profile": dict(p),
                     "reference": now,
                     "context": {
+                        "budget_owner": owner_hash(*o),
                         "reference_at": now.isoformat(),
                         "timezone": p["timezone"],
                         "reference_on": local.isoformat(),
@@ -285,8 +287,11 @@ class AssistantService(LedgerService):
         ref, work = self.run(identity, prepare)
         if work is not None:
             started = perf_counter_ns()
+            provider_metadata = {}
             try:
-                extraction = validate_draft(self.adapter.propose(body.text, work["context"]))
+                proposal = self.adapter.propose(body.text, work["context"])
+                provider_metadata = getattr(proposal, "metadata", {})
+                extraction = validate_draft(proposal)
             except Exception:
                 # Provider output/errors are untrusted. Never log or persist exception payloads.
                 extraction = None
@@ -320,14 +325,18 @@ class AssistantService(LedgerService):
                     work["reference"],
                     work["profile"]["financial_revision"],
                     metadata={
-                        "provider": "fake",
-                        "model": "synthetic-fixtures-v1",
+                        "provider": self.settings.llm_adapter,
+                        "model": self.settings.llm_primary_model
+                        if self.settings.llm_adapter == "openrouter"
+                        else "synthetic-fixtures-v1",
+                        "input_kind": body.input_kind,
                         "schema_version": "0.1",
                         "prompt_version": "m3-advisory-v1",
                         "rule_version": "m3-draft-v1",
                         "latency_ms": latency_ms,
                         "outcome": "valid_proposal" if extraction else "unavailable",
                         "token_count": None,
+                        **provider_metadata,
                     },
                 )
                 if extraction:

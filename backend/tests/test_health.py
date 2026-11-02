@@ -76,6 +76,9 @@ def test_runtime_routes_are_authenticated():
             "/api/v1/health/live",
             "/api/v1/health/ready",
             "/api/v1/profile",
+            "/api/v1/consent",
+            "/api/v1/account",
+            "/api/v1/session/logout",
             "/api/v1/warnings",
             "/api/v1/warning-preferences",
             "/api/v1/push-devices/{did}",
@@ -101,6 +104,7 @@ def test_runtime_routes_are_authenticated():
         }
         assert "503" in schema["paths"]["/api/v1/health/ready"]["get"]["responses"]
         assert client.get("/api/v1/profile").status_code == 401
+        assert client.post("/api/v1/session/logout", json={}).status_code == 401
         response = client.get("/api/v1/profile", headers={"Authorization": "Bearer synthetic"})
         assert response.status_code == 503
         assert response.json()["error"]["code"] == "AUTH_UNAVAILABLE"

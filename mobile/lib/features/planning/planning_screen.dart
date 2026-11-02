@@ -17,6 +17,7 @@ class PlanningScreen extends StatefulWidget {
 }
 
 class _PlanningScreenState extends State<PlanningScreen> {
+  final _scroll = ScrollController();
   Map<String, dynamic>? setup, projection, simulation;
   final schedules = <Map<String, dynamic>>[];
   final occurrences = <Map<String, dynamic>>[];
@@ -47,6 +48,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     for (final c in fields.values) {
       c.dispose();
     }
@@ -114,7 +116,10 @@ class _PlanningScreenState extends State<PlanningScreen> {
         });
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+        if (error != null && _scroll.hasClients) _scroll.jumpTo(0);
+      }
     }
   }
 
@@ -323,6 +328,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
               ? 'Proyeksi kedaluwarsa. Muat ulang dan tinjau.'
               : 'Perhitungan ditolak atau belum tersedia. Periksa input dan coba lagi.';
         });
+        if (_scroll.hasClients) _scroll.jumpTo(0);
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -529,12 +535,16 @@ class _PlanningScreenState extends State<PlanningScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton(
-                  onPressed: busy || stale
+                  onPressed: busy || stale || rule['stopped'] == true
                       ? null
-                      : () => setState(
-                          () => error =
-                              'Penghentian jadwal perlu dikonfirmasi pada form.',
-                        ),
+                      : () {
+                          form = 'stop';
+                          prepare(
+                            'DELETE',
+                            'schedules/${schedule['id']}?expected_revision=$revision',
+                            {},
+                          );
+                        },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFF6E1D2D),
                     minimumSize: const Size.fromHeight(48),
@@ -556,6 +566,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
       child: form != null
           ? _legacyBuild(context)
           : ListView(
+              controller: _scroll,
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
               children: [
                 Row(
@@ -588,6 +599,11 @@ class _PlanningScreenState extends State<PlanningScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(error!),
+                  ),
+                if (setup != null && !unknownResult)
+                  TextButton(
+                    onPressed: busy ? null : _load,
+                    child: const Text('Muat ulang jadwal'),
                   ),
                 const SizedBox(height: 14),
                 Row(
@@ -626,7 +642,53 @@ class _PlanningScreenState extends State<PlanningScreen> {
                         ),
                       ),
                     ),
+                  TextButton(
+                    onPressed: busy || stale
+                        ? null
+                        : () {
+                            kind = 'income';
+                            noKnown = false;
+                            begin('coverage', {
+                              'confirmed_through': '',
+                              'unknown_details': '',
+                            });
+                          },
+                    child: const Text('Konfirmasi kelengkapan'),
+                  ),
+                  for (final c in coverage)
+                    Text(
+                      'Cakupan ${c['kind']}: ${c['confirmed_through']} · ${c['no_known_schedules'] == true ? 'tidak ada jadwal diketahui' : 'jadwal ditinjau'} · ${c['unknown_details'] ?? 'tanpa data tidak diketahui'}',
+                    ),
+
                   for (final schedule in schedules) _scheduleCard(schedule),
+                  Text('Occurrence pada $occurrenceStart – $occurrenceEnd'),
+                  for (final o in occurrences)
+                    ListTile(
+                      title: Text('${o['due_on']} · ${o['source']}'),
+                      subtitle: Text(
+                        'Sisa: ${formatIdr(o['remaining'] as String)} · realisasi ${formatIdr(o['allocated'] as String)}\nIdentitas ${o['occurrence_on']} · ${o['uncertainty'] ?? 'Tanpa catatan ketidakpastian'}',
+                      ),
+                      trailing: TextButton(
+                        onPressed: busy || stale
+                            ? null
+                            : () {
+                                closed = o['closed'] as bool;
+                                begin('resolution', {
+                                  'schedule_id': o['schedule_id'],
+                                  'occurrence_on': o['occurrence_on'],
+                                  'due_on': o['due_on'],
+                                  'reason': o['reason'],
+                                });
+                              },
+                        child: const Text('Tinjau'),
+                      ),
+                    ),
+                  if (occurrenceCursor != null)
+                    TextButton(
+                      onPressed: busy ? null : () => more(false),
+                      child: const Text('Occurrence berikutnya'),
+                    ),
+
                   if (scheduleCursor != null)
                     OutlinedButton(
                       onPressed: busy ? null : () => more(true),
@@ -650,6 +712,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                               () => setState(() {
                                 horizon = entry[1];
                                 projection = null;
+                                simulation = null;
                               }),
                             ),
                           ),
@@ -689,81 +752,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Simulasi (tidak mengubah ledger)',
-                          style: TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Uji pembelian atau perubahan pengeluaran sebagai skenario sementara.',
-                        ),
-                        const SizedBox(height: 12),
-                        for (final entry in const {
-                          'purchase_amount': 'Nominal pembelian (IDR)',
-                          'purchase_on': 'Tanggal pembelian YYYY-MM-DD',
-                          'monthly_reduction':
-                              'Pengurangan pengeluaran bulanan (IDR)',
-                        }.entries)
-                          TextField(
-                            controller: fields.putIfAbsent(
-                              entry.key,
-                              () => TextEditingController(),
-                            ),
-                            enabled: !busy && !stale,
-                            keyboardType: entry.key == 'purchase_on'
-                                ? TextInputType.datetime
-                                : const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                            decoration: InputDecoration(labelText: entry.value),
-                            onChanged: (_) => setState(() => simulation = null),
-                          ),
-                        DropdownButton<String>(
-                          isExpanded: true,
-                          value: selectedSchedule,
-                          hint: const Text('Jadwal pengeluaran bulanan'),
-                          items: schedules
-                              .where((s) {
-                                final rule =
-                                    (s['versions'] as List).last['rule'];
-                                return rule['kind'] == 'expense' &&
-                                    rule['repeat'] == 'monthly';
-                              })
-                              .map(
-                                (s) => DropdownMenuItem(
-                                  value: s['id'] as String,
-                                  child: Text(
-                                    (s['versions'] as List)
-                                            .last['rule']['source']
-                                        as String,
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: busy || stale
-                              ? null
-                              : (value) => setState(() {
-                                  selectedSchedule = value;
-                                  simulation = null;
-                                }),
-                        ),
-                        OutlinedButton(
-                          onPressed: busy || stale
-                              ? null
-                              : () => calculate(simulate: true),
-                          child: const Text('Coba simulasi'),
-                        ),
-                        if (simulation != null)
-                          projectionView(
-                            simulation!['scenario'] as Map<String, dynamic>,
-                            'Skenario sementara',
-                          ),
-                        if (simulation != null)
-                          Text(
-                            'Selisih saldo akhir: ${_compactIdr(simulation!['ending_delta'] as String)}',
-                          ),
-                      ],
+                      children: _simulationFields(),
                     ),
                   ),
                 ],
@@ -823,6 +812,92 @@ class _PlanningScreenState extends State<PlanningScreen> {
         ),
         child: Text(label),
       );
+
+  List<Widget> _simulationFields() => [
+    const Text('Simulasi sementara; tidak mengubah data terkonfirmasi.'),
+    TextField(
+      controller: fields.putIfAbsent(
+        'purchase_amount',
+        () => TextEditingController(),
+      ),
+      onChanged: (_) => setState(() => simulation = null),
+      decoration: const InputDecoration(
+        labelText: 'Pembelian sekali IDR (500000.00)',
+      ),
+    ),
+    TextField(
+      controller: fields.putIfAbsent(
+        'purchase_on',
+        () => TextEditingController(),
+      ),
+      onChanged: (_) => setState(() => simulation = null),
+      decoration: const InputDecoration(
+        labelText: 'Tanggal pembelian YYYY-MM-DD',
+      ),
+    ),
+    DropdownButton<String>(
+      value: selectedSchedule,
+      hint: const Text('Pilih jadwal pengeluaran bulanan'),
+      items: schedules
+          .where((s) {
+            final r = (s['versions'] as List).last['rule'];
+            return r['kind'] == 'expense' && r['repeat'] == 'monthly';
+          })
+          .map(
+            (s) => DropdownMenuItem(
+              value: s['id'] as String,
+              child: Text(
+                ((s['versions'] as List).last['rule']['source']) as String,
+              ),
+            ),
+          )
+          .toList(),
+      onChanged: busy
+          ? null
+          : (v) => setState(() {
+              selectedSchedule = v;
+              simulation = null;
+            }),
+    ),
+    TextField(
+      controller: fields.putIfAbsent(
+        'monthly_reduction',
+        () => TextEditingController(),
+      ),
+      onChanged: (_) => setState(() => simulation = null),
+      decoration: const InputDecoration(
+        labelText: 'Pengurangan per occurrence bulanan IDR (200000.00)',
+      ),
+    ),
+    FilledButton(
+      onPressed: busy || stale ? null : () => calculate(simulate: true),
+      child: const Text('Coba simulasi'),
+    ),
+    if (simulation != null) ...[
+      Text(
+        'Selisih saldo akhir: ${formatIdr(simulation!['ending_delta'] as String)}',
+      ),
+      Text(
+        'Selisih minimum: ${formatIdr(simulation!['minimum_delta'] as String)} · D07: ${simulation!['deterioration']}',
+      ),
+      projectionView(
+        simulation!['scenario'] as Map<String, dynamic>,
+        'Skenario sementara',
+      ),
+      if (selectedSchedule != null && simulation!['schedule_edit'] != null)
+        TextButton(
+          onPressed: busy || stale
+              ? null
+              : () => scheduleForm(
+                  schedules.firstWhere((s) => s['id'] == selectedSchedule),
+                  (simulation!['schedule_edit']
+                          as Map<String, dynamic>)['amount']
+                      as String,
+                ),
+          child: const Text('Buka edit jadwal untuk review terpisah'),
+        ),
+    ],
+  ];
 
   @override
   Widget build(BuildContext context) => _planningDesign(context);
@@ -1048,95 +1123,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
             ),
             if (projection != null)
               projectionView(projection!, 'Proyeksi baseline'),
-            const Text(
-              'Simulasi sementara; tidak mengubah data terkonfirmasi.',
-            ),
-            TextField(
-              controller: fields.putIfAbsent(
-                'purchase_amount',
-                () => TextEditingController(),
-              ),
-              onChanged: (_) => setState(() => simulation = null),
-              decoration: const InputDecoration(
-                labelText: 'Pembelian sekali IDR (500000.00)',
-              ),
-            ),
-            TextField(
-              controller: fields.putIfAbsent(
-                'purchase_on',
-                () => TextEditingController(),
-              ),
-              onChanged: (_) => setState(() => simulation = null),
-              decoration: const InputDecoration(
-                labelText: 'Tanggal pembelian YYYY-MM-DD',
-              ),
-            ),
-            DropdownButton<String>(
-              value: selectedSchedule,
-              hint: const Text('Pilih jadwal pengeluaran bulanan'),
-              items: schedules
-                  .where((s) {
-                    final r = (s['versions'] as List).last['rule'];
-                    return r['kind'] == 'expense' && r['repeat'] == 'monthly';
-                  })
-                  .map(
-                    (s) => DropdownMenuItem(
-                      value: s['id'] as String,
-                      child: Text(
-                        ((s['versions'] as List).last['rule']['source'])
-                            as String,
-                      ),
-                    ),
-                  )
-                  .toList(),
-              onChanged: busy
-                  ? null
-                  : (v) => setState(() {
-                      selectedSchedule = v;
-                      simulation = null;
-                    }),
-            ),
-            TextField(
-              controller: fields.putIfAbsent(
-                'monthly_reduction',
-                () => TextEditingController(),
-              ),
-              onChanged: (_) => setState(() => simulation = null),
-              decoration: const InputDecoration(
-                labelText: 'Pengurangan per occurrence bulanan IDR (200000.00)',
-              ),
-            ),
-            FilledButton(
-              onPressed: busy || stale ? null : () => calculate(simulate: true),
-              child: const Text('Coba simulasi'),
-            ),
-            if (simulation != null) ...[
-              Text(
-                'Selisih saldo akhir: ${formatIdr(simulation!['ending_delta'] as String)}',
-              ),
-              Text(
-                'Selisih minimum: ${formatIdr(simulation!['minimum_delta'] as String)} · D07: ${simulation!['deterioration']}',
-              ),
-              projectionView(
-                simulation!['scenario'] as Map<String, dynamic>,
-                'Skenario sementara',
-              ),
-              if (selectedSchedule != null &&
-                  simulation!['schedule_edit'] != null)
-                TextButton(
-                  onPressed: busy || stale
-                      ? null
-                      : () => scheduleForm(
-                          schedules.firstWhere(
-                            (s) => s['id'] == selectedSchedule,
-                          ),
-                          (simulation!['schedule_edit']
-                                  as Map<String, dynamic>)['amount']
-                              as String,
-                        ),
-                  child: const Text('Buka edit jadwal untuk review terpisah'),
-                ),
-            ],
+            ..._simulationFields(),
           ],
         ],
       ],

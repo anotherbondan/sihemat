@@ -1,0 +1,16 @@
+**
+!Dockerfile
+!backend/
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/app/
+!backend/app/**
+!backend/migrations/
+!backend/migrations/**
+!contracts/
+!contracts/**
+!tests/
+!tests/fixtures/
+!tests/fixtures/**
+**/__pycache__
+**/*.pyc

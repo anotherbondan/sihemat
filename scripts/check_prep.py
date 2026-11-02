@@ -63,6 +63,19 @@ def check_private_env(root, workspace=False):
             'Workspace .env must be Git-ignored and untracked; contents were not read')
 
 
+def resolve_local_link(path, target, root):
+    target = target.strip()
+    if target.startswith('<') and target.endswith('>'):
+        target = target[1:-1]
+    if re.match(r'^[a-zA-Z][a-zA-Z0-9+.-]*:', target) or target.startswith('#'):
+        return None
+    target = target.split('#', 1)[0]
+    resolved = (path.parent / target).resolve()
+    require(resolved.is_relative_to(root), f'Link outside kit: {target}')
+    require(resolved.exists(), f'Broken link: {path}: {target}')
+    return resolved
+
+
 def check_files(workspace=False):
     for rel in REQUIRED:
         require((ROOT / rel).is_file(), f'Missing file: {rel}')
@@ -70,19 +83,18 @@ def check_files(workspace=False):
     for path in (p for p in paths if p.suffix == '.md'):
         text = path.read_text(encoding='utf-8')
         for target in re.findall(r'\[[^\]\n]+\]\(([^)]+)\)', text):
-            if re.match(r'^[a-zA-Z][a-zA-Z0-9+.-]*:', target) or target.startswith('#'):
-                continue
-            target = target.split('#', 1)[0]
-            resolved = (path.parent / target).resolve()
-            require(resolved.is_relative_to(ROOT), f'Link outside kit: {target}')
-            require(resolved.exists(), f'Broken link: {path}: {target}')
+            resolve_local_link(path, target, ROOT)
     instructions = [p for p in paths if p.name == 'AGENTS.md']
     require(sum(p.stat().st_size for p in instructions) < 32768, 'Instructions exceed 32 KiB')
     require(all(p.stat().st_size <= 8192 for p in instructions), 'Instruction file exceeds 8 KiB')
     env = (ROOT / '.env.example').read_text()
-    for key in ('POSTGRES_PASSWORD', 'OPENROUTER_API_KEY', 'LLM_PRIMARY_MODEL',
-                'LLM_FALLBACK_MODEL', 'LIVE_AI_BUDGET_IDR'):
+    for key in ('POSTGRES_PASSWORD', 'OPENROUTER_API_KEY', 'LLM_BUDGET_USD',
+                'LLM_PROVIDER', 'LLM_OWNER_DAILY_USD', 'LLM_REQUEST_CAP_USD',
+                'LLM_CONTEXT_TOKENS', 'LLM_INPUT_USD_PER_TOKEN', 'LLM_OUTPUT_USD_PER_TOKEN'):
         require(f'{key}=\n' in env, f'{key} must be empty placeholder')
+    require('LLM_PRIMARY_MODEL=google/gemini-2.5-flash-lite\n' in env,
+            'Only the confirmed model may be preselected')
+    require('LLM_FALLBACK_MODEL=' not in env, 'No automatic fallback configuration')
     for key in ('LLM_ADAPTER', 'STT_ADAPTER', 'PUSH_ADAPTER'):
         require(f'{key}=fake' in env, f'{key} must default to fake')
     check_private_env(ROOT, workspace)

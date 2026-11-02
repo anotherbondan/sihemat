@@ -37,7 +37,6 @@ class _HealthScreenState extends State<HealthScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: Container(
-              constraints: const BoxConstraints(minHeight: 780),
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 34),
               decoration: BoxDecoration(
                 color: const Color(0xFFF0E7D9),
@@ -65,7 +64,7 @@ class _HealthScreenState extends State<HealthScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 220),
+                      const SizedBox(height: 24),
                       const Text(
                         'HEBAT',
                         textAlign: TextAlign.center,
@@ -79,10 +78,10 @@ class _HealthScreenState extends State<HealthScreen> {
                       const SizedBox(height: 18),
                       Text(
                         loading
-                            ? 'Memeriksa koneksi backend'
+                            ? 'Memeriksa koneksi backend…'
                             : health?.ready == true
                             ? 'Backend siap digunakan'
-                            : 'Backend belum sepenuhnya siap',
+                            : 'Backend belum siap',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Color(0xFF765E5B),
@@ -126,7 +125,7 @@ class _HealthScreenState extends State<HealthScreen> {
                           ),
                           child: Text(
                             redis == DependencyStatus.down
-                                ? 'Cache belum tersedia. Data tetap bisa dimuat, tetapi lebih lambat.'
+                                ? 'Antrean notifikasi belum tersedia. Periksa layanan lalu coba lagi.'
                                 : 'Backend belum siap. Periksa layanan yang gagal lalu coba lagi.',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
@@ -165,7 +164,7 @@ class _HealthScreenState extends State<HealthScreen> {
                         ),
                         child: const Text('Coba lagi'),
                       ),
-                      const SizedBox(height: 220),
+                      const SizedBox(height: 24),
                     ],
                   );
                 },
@@ -183,27 +182,16 @@ class _HealthScreenState extends State<HealthScreen> {
     required bool loading,
   }) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 17, color: Color(0xFF241318)),
-          ),
-        ),
-        Text(
-          loading ? 'Memeriksa…' : _status(status!),
-          style: TextStyle(
-            color: loading
-                ? const Color(0xFF765E5B)
-                : status == DependencyStatus.up
-                ? const Color(0xFF216B54)
-                : const Color(0xFFB12720),
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
+    child: Text(
+      '${label == 'PostgreSQL' ? 'Database' : label}: ${loading ? 'Memeriksa?' : _status(status!)}',
+      style: TextStyle(
+        color: loading
+            ? const Color(0xFF765E5B)
+            : status == DependencyStatus.up
+            ? const Color(0xFF216B54)
+            : const Color(0xFFB12720),
+        fontSize: 17,
+      ),
     ),
   );
 

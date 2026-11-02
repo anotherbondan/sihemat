@@ -7,7 +7,14 @@ import 'package:http/http.dart' as http;
 import '../auth/auth_repository.dart';
 import '../assistant/draft.dart';
 
-enum LedgerFailure { stale, invalid, unavailable, changed, unauthorized }
+enum LedgerFailure {
+  stale,
+  invalid,
+  unavailable,
+  changed,
+  unauthorized,
+  consentRequired,
+}
 
 class LedgerOperation {
   LedgerOperation(this.method, this.path, Map<String, dynamic> body)
@@ -20,12 +27,69 @@ class LedgerOperation {
   final String path;
   final Map<String, dynamic> body;
   final String key;
+  LedgerOperation.restore(
+    this.method,
+    this.path,
+    Map<String, dynamic> body,
+    this.key,
+  ) : body = Map.unmodifiable(body);
 }
 
 abstract interface class LedgerRepository {
   Future<Map<String, dynamic>> read(String path);
   Future<Map<String, dynamic>> save(LedgerOperation operation);
   void close();
+}
+
+/// A disposed route cannot start an operation under a newer account's token.
+class SessionLedgerRepository implements LedgerRepository {
+  SessionLedgerRepository(
+    this.delegate,
+    this.auth,
+    this.uid, {
+    this.onConsentRequired,
+  });
+  final LedgerRepository delegate;
+  final AuthRepository auth;
+  final String uid;
+  final void Function()? onConsentRequired;
+  bool _closed = false;
+  void _check() {
+    if (_closed || auth.currentUid != uid) throw LedgerFailure.changed;
+  }
+
+  @override
+  Future<Map<String, dynamic>> read(String path) async {
+    _check();
+    try {
+      final result = await delegate.read(path);
+      _check();
+      return result;
+    } on LedgerFailure catch (failure) {
+      _check();
+      if (failure == LedgerFailure.consentRequired) onConsentRequired?.call();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> save(LedgerOperation operation) async {
+    _check();
+    try {
+      final result = await delegate.save(operation);
+      _check();
+      return result;
+    } on LedgerFailure catch (failure) {
+      _check();
+      if (failure == LedgerFailure.consentRequired) onConsentRequired?.call();
+      rethrow;
+    }
+  }
+
+  @override
+  void close() {
+    _closed = true;
+  } // The app owns the underlying HTTP client.
 }
 
 class HttpLedgerRepository implements LedgerRepository {
@@ -75,11 +139,28 @@ class HttpLedgerRepository implements LedgerRepository {
         if (response.statusCode == 401 && attempt == 0) continue;
         if (response.statusCode == 409) throw LedgerFailure.stale;
         if (response.statusCode == 422) throw LedgerFailure.invalid;
+        if (response.statusCode == 403) {
+          final denied = jsonDecode(response.body);
+          if (denied is Map<String, dynamic> &&
+              denied['error'] is Map &&
+              denied['error']['code'] == 'CONSENT_REQUIRED') {
+            throw LedgerFailure.consentRequired;
+          }
+        }
         if (response.statusCode == 401 || response.statusCode == 403) {
           throw LedgerFailure.unauthorized;
         }
         if (response.statusCode != 200) throw LedgerFailure.unavailable;
         final data = jsonDecode(response.body);
+        if (path == 'consent' ||
+            path == 'session/logout' ||
+            path.startsWith('account?')) {
+          if (data is! Map<String, dynamic>) throw LedgerFailure.unavailable;
+          if (path == 'session/logout' && data['revoked'] != true) {
+            throw LedgerFailure.unavailable;
+          }
+          return data;
+        }
         if (data is! Map<String, dynamic> ||
             data['financial_revision'] is! int ||
             (data['financial_revision'] as int) < 0) {

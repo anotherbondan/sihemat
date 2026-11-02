@@ -1,5 +1,12 @@
 # HEBAT backend baseline
 
+2 November feature update: live adapter selection (fake by default), durable USD
+caps, participant consent, self deletion/anti-resurrection, completion/purge tools
+and schema-aware participant readiness are implemented. Apply migration007 before
+running this code. [Current evidence](../docs/MVP_RELEASE_RESULTS.md) and
+[configuration/deployment](../deploy/README.md) supersede older absence statements
+below. Real model/provider evaluation and hosted acceptance remain unverified.
+
 Python 3.13.7 and uv 0.13.1. FastAPI health + Firebase-authenticated self profile and transactional SQL migrations.
 M2 ledger/dashboard and M4 confirmed schedules/allocations/calendar projections/
 read-only simulations are implemented. M3 adds fake text drafts, explicit atomic

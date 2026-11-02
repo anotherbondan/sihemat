@@ -1,0 +1,162 @@
+import 'package:flutter/material.dart';
+import '../ledger/ledger_repository.dart';
+
+/// The backend independently enforces the current notice on participant routes.
+class ConsentGate extends StatefulWidget {
+  const ConsentGate({
+    super.key,
+    required this.repository,
+    required this.child,
+    required this.logout,
+    this.onAccepted,
+  });
+  final LedgerRepository repository;
+  final Widget child;
+  final Future<void> Function() logout;
+  final VoidCallback? onAccepted;
+  @override
+  State<ConsentGate> createState() => _ConsentGateState();
+}
+
+class _ConsentGateState extends State<ConsentGate> {
+  Map<String, dynamic>? notice;
+  String? error;
+  bool busy = false, checked = false;
+  LedgerOperation? pending;
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final value = await widget.repository.read('consent');
+      if (value['accepted'] is! bool ||
+          value['required'] is! bool ||
+          value['version'] is! String) {
+        throw LedgerFailure.unavailable;
+      }
+      if (mounted) {
+        setState(() {
+          notice = value;
+          checked = false;
+          pending = null;
+        });
+        if (value['accepted'] == true || value['required'] == false) {
+          widget.onAccepted?.call();
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = 'Pemberitahuan belum dapat dimuat. Coba lagi.');
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _accept() async {
+    pending ??= LedgerOperation('POST', 'consent', {
+      'version': notice!['version'],
+      'accepted': true,
+    });
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final value = await widget.repository.save(pending!);
+      if (value['accepted'] != true) throw LedgerFailure.unavailable;
+      if (mounted) {
+        setState(() {
+          notice = value;
+          pending = null;
+        });
+        widget.onAccepted?.call();
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => error =
+              'Persetujuan belum terkonfirmasi. Muat ulang jika pemberitahuan berubah.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _exit() async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await widget.logout();
+    } catch (_) {
+      if (mounted) setState(() => error = 'Keluar belum selesai. Coba lagi.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (notice != null &&
+        (notice!['accepted'] == true || notice!['required'] == false)) {
+      return widget.child;
+    }
+    return Scaffold(
+      appBar: AppBar(title: const Text('Persetujuan peserta')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            if (error != null) Text(error!),
+            if (notice != null) ...[
+              Text(notice!['notice'] as String),
+              const SizedBox(height: 16),
+              Text('Kontak peneliti: ${notice!['contact']}'),
+              Text(
+                'Retensi materi penelitian: ${notice!['research_material_retention']}',
+              ),
+              Text(notice!['operational_retention'] as String),
+              const SizedBox(height: 16),
+              const Text(
+                'AI hanya mengusulkan draft. Periksa hasil sebelum konfirmasi. Izin mikrofon dan push bersifat opsional. Layanan suara perangkat dapat mengirim audio ke layanan remote; aplikasi tidak menyimpan audio permanen.',
+              ),
+              CheckboxListTile(
+                value: checked,
+                onChanged: busy || pending != null
+                    ? null
+                    : (v) => setState(() => checked = v!),
+                title: const Text(
+                  'Saya sudah membaca dan setuju berpartisipasi.',
+                ),
+              ),
+              FilledButton(
+                onPressed: busy || !checked ? null : _accept,
+                child: const Text('Konfirmasi persetujuan'),
+              ),
+            ],
+            TextButton(
+              onPressed: busy ? null : _load,
+              child: const Text('Muat ulang pemberitahuan'),
+            ),
+            OutlinedButton(
+              onPressed: busy ? null : _exit,
+              child: const Text('Keluar tanpa melanjutkan'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

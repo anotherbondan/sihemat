@@ -1,5 +1,16 @@
 # Kontrak AI dan biaya
 
+Current update (2 November): [release features](MVP_RELEASE_RESULTS.md) implement
+explicit OpenRouter routing and durable PostgreSQL USD reservation/reconciliation,
+plus optional FCM HTTP v1. Fake adapters remain default. No live evaluation, price
+or privacy approval is implied by local tests. Native Android SpeechRecognizer is
+present with a visible55s limit, editable transcript and explicit Send; no backend
+audio upload or Cloud STT is used. `voice_transcript` is now accepted as text
+provenance. Dated M3/M6 absence statements below describe those earlier checkouts.
+The configurable human notice version plus its content/provider fingerprint must
+be accepted explicitly before participant domain routes. See
+[configuration and live gates](../deploy/README.md).
+
 ## Tugas LLM
 Ekstraksi transaksi bahasa Indonesia, usulan kategori/wajib-fleksibel/estimasi,
 penjelasan hasil hitung backend dan pilihan tindakan. Angka yang ditampilkan

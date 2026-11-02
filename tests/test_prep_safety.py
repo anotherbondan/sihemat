@@ -67,5 +67,20 @@ class SourceInventoryPolicy(unittest.TestCase):
             self.assertIn(path, list(prep.source_files(root)))
 
 
+class LocalLinkPolicy(unittest.TestCase):
+    def test_angle_wrapped_space_path_resolves_without_weakening_containment(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            source = root / 'README.md'
+            target = root / 'Reference file.md'
+            target.write_text('synthetic', encoding='utf-8')
+            self.assertEqual(prep.resolve_local_link(source, '<Reference file.md>', root), target)
+            with self.assertRaisesRegex(ValueError, 'outside kit'):
+                prep.resolve_local_link(source, '<../private.md>', root)
+            with self.assertRaisesRegex(ValueError, 'Broken link'):
+                prep.resolve_local_link(source, '<Missing file.md>', root)
+            self.assertIsNone(prep.resolve_local_link(source, '<https://example.invalid>', root))
+
+
 if __name__ == '__main__':
     unittest.main()

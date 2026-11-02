@@ -1,5 +1,42 @@
 # Kontrak API draft v0.2
 
+## 2 November release-feature additions
+
+Runtime v0.2 now additionally exposes authenticated `GET /consent`,
+`POST /consent` and `DELETE /account?confirm=true`. `GET /profile` and these account
+routes use verified identity before consent; participant financial/assistant/warning
+routes require acceptance of the current effective notice version. POST requires
+`{"version":"THE_RETURNED_VERSION","accepted":true}` with a strict JSON boolean;
+notice changes return409 and require reload/review. Repeated acceptance is idempotent
+by owner+notice version and does not change financial revision. Responses include
+notice/contact/retention, required/accepted flags and configured adapter names.
+
+Self deletion accepts no owner selector, requires the explicit confirmation query,
+and returns `deleted` plus `identity_cleanup_pending`. Domain data/device/outbox
+purge and a minimal tombstone commit together; external identity cleanup may finish
+later. Retry does not recreate data. Deleted account bootstrap returns410; operator
+deletion replay also protects isolated restores. These account responses do not
+carry `financial_revision`. Bearer authentication remains mandatory.
+
+Assistant `input_kind` now accepts `text` and `voice_transcript`. Both carry only
+user-reviewed text, never audio, and require explicit Send before drafting and
+separate review/confirmation before ledger writes. Native speech recognition is
+Android-only; there is no server audio ingestion/transcription endpoint.
+
+Participant readiness additionally checks migration versions/checksums while
+retaining the existing health response shape. These additions supersede historical
+absence statements in the milestone descriptions below. Evidence:
+[MVP release features](MVP_RELEASE_RESULTS.md).
+
+Authenticated `POST /session/logout` with `{}` is identity-only, so a participant
+can decline a changed notice and still revoke their delivery bindings. It revokes
+only the verified owner's devices and pending outbox, changes no ledger/financial
+revision, and returns `{"revoked":true}`. Repeating the operation is idempotent.
+Flutter uses this conservative all-device fallback when ordinary per-device logout
+is rejected for missing current consent, then clears the local binding/session.
+Notice refresh hides private routes rather than discarding uncertain operations;
+their original retry key/body remain available after renewed consent.
+
 Health (M0), authenticated GET /profile (M1), and the M2 ledger routes described
 below, M4 planning and M3 local advisory/history routes are implemented; remaining
 domain routes are design targets. M5/M6

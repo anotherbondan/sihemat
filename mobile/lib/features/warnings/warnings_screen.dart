@@ -43,6 +43,13 @@ class WarningsScreen extends StatefulWidget {
 }
 
 class _WarningsScreenState extends State<WarningsScreen> {
+  final _scroll = ScrollController();
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   Map<String, dynamic>? warnings, preferences;
   bool busy = false, enabled = false, review = false;
   Set<String> types = warningLabels.keys.toSet();
@@ -148,6 +155,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
               ? 'Preferensi berubah. Muat ulang dan tinjau lagi.'
               : 'Simpan belum terkonfirmasi. Coba konfirmasi lagi.';
         });
+        if (_scroll.hasClients) _scroll.jumpTo(0);
       }
     } catch (_) {
       if (mounted) {
@@ -164,6 +172,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
     backgroundColor: const Color(0xFFEFE6DA),
     body: SafeArea(
       child: ListView(
+        controller: _scroll,
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
         children: [
           const Text(
@@ -198,8 +207,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
-                  warningLabels[(warnings!['items'] as List).first['rule']] ??
-                      'Dana kurang lebih awal',
+                  'Ada peringatan arus kas yang perlu ditinjau',
                   style: const TextStyle(
                     color: Color(0xFF8E410B),
                     fontWeight: FontWeight.w800,
@@ -277,66 +285,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
               ],
             ),
           ),
-          if (preferences != null)
-            _warningCard(
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Jenis peringatan: ${types.map((type) => warningLabels[type]).whereType<String>().join(' · ')}',
-                  ),
-                  const SizedBox(height: 12),
-                  if (!review) ...[
-                    SwitchListTile(
-                      title: const Text('Izinkan push untuk peringatan baru'),
-                      value: enabled,
-                      onChanged: busy
-                          ? null
-                          : (value) => setState(() => enabled = value),
-                    ),
-                    for (final entry in warningLabels.entries)
-                      CheckboxListTile(
-                        title: Text(entry.value),
-                        value: types.contains(entry.key),
-                        onChanged: busy
-                            ? null
-                            : (value) => setState(() {
-                                if (value == true) {
-                                  types.add(entry.key);
-                                } else {
-                                  types.remove(entry.key);
-                                }
-                              }),
-                      ),
-                  ],
-                  if (!review)
-                    OutlinedButton(
-                      onPressed: busy
-                          ? null
-                          : () => setState(() => review = true),
-                      child: const Text('Tinjau preferensi'),
-                    )
-                  else ...[
-                    Text(enabled ? 'Push diaktifkan.' : 'Push dimatikan.'),
-                    if (pending == null)
-                      TextButton(
-                        onPressed: busy
-                            ? null
-                            : () => setState(() => review = false),
-                        child: const Text('Koreksi preferensi'),
-                      ),
-                    const SizedBox(height: 8),
-                    FilledButton(
-                      onPressed: busy ? null : _save,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF6E1D2D),
-                      ),
-                      child: const Text('Konfirmasi preferensi'),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+          ..._preferencesControls(),
           const SizedBox(height: 14),
           OutlinedButton(
             onPressed: busy ? null : _load,
@@ -379,10 +328,11 @@ class _WarningsScreenState extends State<WarningsScreen> {
       onDestinationSelected: (index) {
         if (index == 0) widget.close();
         if (index == 2) Navigator.of(context).pushNamed('/planning');
-        if (index == 3)
+        if (index == 3) {
           Navigator.of(
             context,
           ).pushNamed('/planning', arguments: {'initialProjection': true});
+        }
         if (index == 4) Navigator.of(context).pushNamed('/assistant');
       },
     ),
@@ -402,132 +352,52 @@ class _WarningsScreenState extends State<WarningsScreen> {
   @override
   Widget build(BuildContext context) => _warningDesign(context);
 
-  Widget _legacyBuild(BuildContext context) => SafeArea(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Peringatan arus kas',
-            style: Theme.of(context).textTheme.headlineSmall,
+  List<Widget> _preferencesControls() => [
+    if (preferences != null) ...[
+      if (!review) ...[
+        SwitchListTile(
+          title: const Text('Izinkan push untuk episode baru'),
+          value: enabled,
+          onChanged: busy ? null : (v) => setState(() => enabled = v),
+        ),
+        for (final entry in warningLabels.entries)
+          CheckboxListTile(
+            title: Text('Push: ${entry.value}'),
+            value: types.contains(entry.key),
+            onChanged: busy
+                ? null
+                : (v) => setState(() {
+                    if (v == true) {
+                      types.add(entry.key);
+                    } else {
+                      types.remove(entry.key);
+                    }
+                  }),
           ),
-          const Text(
-            'Peringatan di aplikasi tetap tersedia saat push dimatikan atau izin ditolak.',
-          ),
+        FilledButton(
+          onPressed: busy ? null : () => setState(() => review = true),
+          child: const Text('Tinjau preferensi'),
+        ),
+      ] else ...[
+        Text(
+          enabled
+              ? 'Push diaktifkan untuk episode baru yang memenuhi syarat.'
+              : 'Push dimatikan.',
+        ),
+        for (final type in types) Text('Jenis dipilih: ${warningLabels[type]}'),
+        const Text(
+          'Jam tenang 21.00–08.00 WIB; maksimal sekali per jenis dalam 24 jam. Pengiriman OS tidak dijamin.',
+        ),
+        FilledButton(
+          onPressed: busy ? null : _save,
+          child: const Text('Konfirmasi preferensi'),
+        ),
+        if (pending == null)
           TextButton(
-            onPressed: busy ? null : widget.close,
-            child: const Text('Kembali ke beranda'),
+            onPressed: busy ? null : () => setState(() => review = false),
+            child: const Text('Koreksi preferensi'),
           ),
-          if (busy)
-            const LinearProgressIndicator(semanticsLabel: 'Memuat peringatan'),
-          if (error != null) Text(error!, semanticsLabel: error),
-          if (pending == null)
-            OutlinedButton(
-              onPressed: busy ? null : _load,
-              child: const Text('Muat ulang peringatan'),
-            ),
-          if (warnings != null) ...[
-            Text('Diperiksa: ${warnings!['as_of']}'),
-            if (error != null)
-              const Text('Informasi sebelumnya; belum berhasil diperbarui.'),
-            if (warnings!['status'] == 'needs_review')
-              const Text('Data perlu ditinjau; proyeksi belum lengkap.'),
-            for (final issue in (warnings!['issues'] as List))
-              Text(warningIssue(issue as String)),
-            if ((warnings!['items'] as List).isEmpty)
-              const Text(
-                'Tidak ada episode peringatan aktif pada pemeriksaan ini.',
-              ),
-            for (final item in (warnings!['items'] as List))
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        warningLabels[item['rule']] ?? 'Peringatan arus kas',
-                      ),
-                      Text(
-                        'Saldo acuan: ${formatIdr(item['basis']['recorded_balance'] as String)}',
-                      ),
-                      if (item['rule'] != 'CURRENT_BELOW_SAFE' &&
-                          item['basis']['first_below_safe'] != null)
-                        Text(
-                          'Tanggal proyeksi: ${item['basis']['first_below_safe']}',
-                        ),
-                      if (item['evaluation_status'] == 'needs_review')
-                        const Text('Detail berubah; perlu ditinjau kembali.'),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-          const Divider(),
-          const Text('Preferensi push opsional'),
-          Text(
-            'Izin perangkat: ${const {'permitted': 'diizinkan', 'denied': 'ditolak', 'unknown': 'belum diketahui'}[widget.push?.permission] ?? 'belum diketahui'}',
-          ),
-          const Text(
-            'Pengiriman push belum tersedia pada build lokal ini. Peringatan di aplikasi tetap diperbarui.',
-          ),
-          if (widget.push != null)
-            TextButton(
-              onPressed: busy ? null : _request,
-              child: const Text('Minta izin notifikasi'),
-            ),
-          if (widget.push != null && !widget.push!.synchronized)
-            const Text('Status perangkat belum tersinkron.'),
-          if (preferences != null) ...[
-            if (!review) ...[
-              SwitchListTile(
-                title: const Text('Izinkan push untuk episode baru'),
-                value: enabled,
-                onChanged: busy ? null : (v) => setState(() => enabled = v),
-              ),
-              for (final entry in warningLabels.entries)
-                CheckboxListTile(
-                  title: Text('Push: ${entry.value}'),
-                  value: types.contains(entry.key),
-                  onChanged: busy
-                      ? null
-                      : (v) => setState(() {
-                          if (v == true) {
-                            types.add(entry.key);
-                          } else {
-                            types.remove(entry.key);
-                          }
-                        }),
-                ),
-              FilledButton(
-                onPressed: busy ? null : () => setState(() => review = true),
-                child: const Text('Tinjau preferensi'),
-              ),
-            ] else ...[
-              Text(
-                enabled
-                    ? 'Push diaktifkan untuk episode baru yang memenuhi syarat.'
-                    : 'Push dimatikan.',
-              ),
-              for (final type in types)
-                Text('Jenis dipilih: ${warningLabels[type]}'),
-              const Text(
-                'Jam tenang 21.00?08.00 WIB; maksimal sekali per jenis dalam 24 jam. Pengiriman OS tidak dijamin.',
-              ),
-              FilledButton(
-                onPressed: busy ? null : _save,
-                child: const Text('Konfirmasi preferensi'),
-              ),
-              if (pending == null)
-                TextButton(
-                  onPressed: busy ? null : () => setState(() => review = false),
-                  child: const Text('Koreksi preferensi'),
-                ),
-            ],
-          ],
-        ],
-      ),
-    ),
-  );
+      ],
+    ],
+  ];
 }

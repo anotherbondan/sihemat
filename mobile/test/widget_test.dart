@@ -26,6 +26,7 @@ void main() {
   ) async {
     final repository = ControlledRepository();
     await tester.pumpWidget(HebatApp(repository: repository));
+    await tester.pump();
     expect(find.text('Memeriksa koneksi backend…'), findsOneWidget);
     await tester.tap(find.text('Coba lagi'));
     expect(repository.calls, 1);

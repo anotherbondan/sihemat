@@ -12,18 +12,22 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import java.util.Locale
+import com.google.firebase.messaging.FirebaseMessaging
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    companion object { var pushChannel: MethodChannel? = null }
     private var permissionResult: MethodChannel.Result? = null
     private val requestCode = 7305
     private var voicePermissionResult: MethodChannel.Result? = null
     private var voiceChannel: MethodChannel? = null
     private var recognizer: SpeechRecognizer? = null
     private val voiceHandler = Handler(Looper.getMainLooper())
-    private val voiceTimeout = Runnable { recognizer?.stopListening() }
+    private var voiceListening = false
+    private var acceptVoiceResult = false
+    private val voiceTimeout = Runnable { stopVoice() }
     private fun permissionState(): String {
         val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (manager.areNotificationsEnabled() && (Build.VERSION.SDK_INT < 33 ||
@@ -36,10 +40,20 @@ class MainActivity : FlutterActivity() {
     }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hebat/notification-permission")
-            .setMethodCallHandler { call, result ->
+        pushChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hebat/notification-permission")
+        pushChannel?.setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "read" -> result.success(permissionState())
+                    "read" -> readPush(result)
+                    "opened" -> {
+                        val opened = intent?.hasExtra("hebat_warning") == true
+                        intent?.removeExtra("hebat_warning")
+                        result.success(opened)
+                    }
+                    "deactivate" -> {
+                        getSharedPreferences("hebat-push", MODE_PRIVATE).edit().putBoolean("active", false).apply()
+                        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancelAll()
+                        result.success(null)
+                    }
                     "request" -> {
                         if (permissionResult != null) {
                             result.error("BUSY", "Permission request in progress", null)
@@ -48,7 +62,7 @@ class MainActivity : FlutterActivity() {
                             getSharedPreferences("notification-state", MODE_PRIVATE).edit().putBoolean("asked", true).apply()
                             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), requestCode)
                         } else {
-                            result.success(permissionState())
+                            readPush(result)
                         }
                     }
                     else -> result.notImplemented()
@@ -60,7 +74,7 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "start" -> startVoice(result)
                 "stop" -> {
-                    recognizer?.stopListening()
+                    stopVoice()
                     result.success(null)
                 }
                 "cancel" -> {
@@ -72,7 +86,37 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun readPush(result: MethodChannel.Result) {
+        val state = permissionState()
+        if (!BuildConfig.PUSH_ENABLED || state != "permitted") {
+            getSharedPreferences("hebat-push", MODE_PRIVATE).edit().putBoolean("active", false).apply()
+            result.success(mapOf("permission" to state))
+            return
+        }
+        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                getSharedPreferences("hebat-push", MODE_PRIVATE).edit().putBoolean("active", true).apply()
+                result.success(mapOf("permission" to state, "token" to task.result))
+            } else {
+                result.success(mapOf("permission" to state))
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.hasExtra("hebat_warning")) {
+            intent.removeExtra("hebat_warning")
+            pushChannel?.invokeMethod("openWarnings", null)
+        }
+    }
+
     private fun startVoice(result: MethodChannel.Result) {
+        if (voiceListening || acceptVoiceResult) {
+            result.error("BUSY", "Input suara masih diproses", null)
+            return
+        }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             if (voicePermissionResult != null) {
                 result.error("BUSY", "Permission mikrofon sedang diminta", null)
@@ -96,6 +140,8 @@ class MainActivity : FlutterActivity() {
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
+        voiceListening = true
+        acceptVoiceResult = true
         recognizer?.startListening(intent)
         voiceChannel?.invokeMethod("state", mapOf("state" to "listening"))
         voiceHandler.removeCallbacks(voiceTimeout)
@@ -105,6 +151,9 @@ class MainActivity : FlutterActivity() {
 
     private val listener = object : RecognitionListener {
         override fun onResults(results: Bundle?) {
+            if (!acceptVoiceResult) return
+            acceptVoiceResult = false
+            voiceListening = false
             voiceHandler.removeCallbacks(voiceTimeout)
             val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
             if (text.isNullOrBlank()) {
@@ -115,6 +164,9 @@ class MainActivity : FlutterActivity() {
             voiceChannel?.invokeMethod("state", mapOf("state" to "idle"))
         }
         override fun onError(error: Int) {
+            if (!acceptVoiceResult) return
+            acceptVoiceResult = false
+            voiceListening = false
             voiceHandler.removeCallbacks(voiceTimeout)
             val message = if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                 "Izin mikrofon ditolak. Gunakan input teks/manual."
@@ -134,14 +186,24 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun cancelVoice() {
+        acceptVoiceResult = false
+        voiceListening = false
         voiceHandler.removeCallbacks(voiceTimeout)
         recognizer?.cancel()
         voiceChannel?.invokeMethod("state", mapOf("state" to "idle"))
     }
+
+    private fun stopVoice() {
+        if (!voiceListening) return
+        voiceListening = false
+        voiceHandler.removeCallbacks(voiceTimeout)
+        voiceChannel?.invokeMethod("state", mapOf("state" to "processing"))
+        recognizer?.stopListening()
+    }
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == this.requestCode) {
-            permissionResult?.success(permissionState())
+            permissionResult?.let { readPush(it) }
             permissionResult = null
         }
         if (requestCode == 7310) {
@@ -157,9 +219,15 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        pushChannel = null
         cancelVoice()
         recognizer?.destroy()
         recognizer = null
         super.onDestroy()
+    }
+
+    override fun onPause() {
+        cancelVoice()
+        super.onPause()
     }
 }
