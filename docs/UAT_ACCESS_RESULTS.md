@@ -60,3 +60,11 @@ works in the previous APK; updating adds clearer failure messages.
 No user data was reset, no database migration was added, and no keystore was
 replaced. Live Gemini evaluation still awaits the separately deferred OpenRouter
 funding. Full release-device/voice/UAT and managed-backup gates remain separate.
+
+## Final hosted rollout
+
+API, worker, Beat, PostgreSQL and Redis each report SUCCESS with exactly one running replica. One worker answered the Celery ping; the final IaC plan has zero changes. The old Beat was stopped and its absence verified before starting its replacement.
+
+- api: `32ca551a-7348-4b18-88f4-61f39216f160`.
+- beat: `062349cc-e9a3-429b-b17a-3de82b1babdf`.
+- worker: `264f3ad4-fbd5-40fc-b841-e679d14b44f6`.
