@@ -33,6 +33,9 @@ logs/
 *.log
 .firebase/
 tmp/
+# Railway authoring tools and private/pinned deployment plans
+node_modules/
+.railway/*plan*.json
 # OS/editor
 .DS_Store
 Thumbs.db

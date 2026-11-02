@@ -1,8 +1,13 @@
-# Android pilot deployment preparation
+# Railway deployment and Android pilot
 
 The local feature implementation is described in [release evidence](../docs/MVP_RELEASE_RESULTS.md).
-No hosted rollout, live-provider evaluation or participant acceptance is implied.
-The user deferred account configuration/deployment while completing MVP features.
+Current UAT API: **https://api-production-fc736.up.railway.app**.
+API, worker, one Beat, PostgreSQL and Redis are running in the dedicated
+[hebat-uat](https://railway.com/project/26b88864-de1b-4c20-920d-4e9404714282) project.
+HTTPS/schema/Firebase/worker checks: [Railway results](../docs/RAILWAY_RESULTS.md).
+The local `.env` API_BASE_URL and existing `tmp/hebat-firebase-client.json` public
+build config use this origin. Only configured pilot UIDs can log in. LLM/push
+remain fake; signed APK, actual device UAT and backup restore are separate gates.
 
 ## Shared backend image
 
@@ -11,13 +16,23 @@ The allowlisted build context excludes local environments, signing material and
 private data. The non-root image includes backend migrations, contracts and
 synthetic NLP fixtures. API, worker and Beat use this same image.
 
-On Railway keep repository root as the build context. Select the corresponding
-config file for each service: `deploy/railway.api.json`,
-`deploy/railway.worker.json`, `deploy/railway.beat.json`.
-Set `SERVICE_ROLE=api`, `worker`, or `beat` respectively. Run exactly one Beat;
-do not overlap old/new Beat instances during rollout. Provision PostgreSQL and
-Redis privately. Inject `DATABASE_URL` and `REDIS_URL` through runtime references.
-Only the API needs public HTTPS ingress; it listens on Railway's `PORT`.
+The authoritative new-project definition is
+[.railway/railway.ts](../.railway/railway.ts). It provisions PostgreSQL, Redis and
+three Docker services in Singapore, using private database URL references, one
+replica per role and no sleeping. Only API receives a generated public domain
+after successful deployment; its target port is8000. No public DB/Redis proxy is
+needed. Database volumes are provisioned by the Railway database helpers.
+
+The old `deploy/railway.*.json` files are historical legacy-service examples.
+Do not select them for a new service. Railway now uses Infrastructure as Code;
+new services cannot opt into the deprecated JSON/TOML Config as Code, whose
+remaining legacy reads end1 December2026. See the
+[official migration documentation](https://docs.railway.com/infrastructure-as-code).
+
+Source is intentionally omitted from IaC: upload this checkout from repository
+root with `railway up`. A GitHub app connection and automatic branch deploys
+are not required. Do not use `--no-gitignore`; ignored private files stay excluded.
+Docker's allowlist independently restricts what enters the application image.
 
 Deploy API first: its pre-deploy command explicitly applies transactional migrations.
 Worker/Beat pre-deploy checks configuration and migration checksums without changing
@@ -25,14 +40,131 @@ schema. A participant API's readiness additionally checks the schema. The platfo
 startup healthcheck is not continuous monitoring; monitor readiness/outbox/worker lag.
 Back up before migrations, test a restore separately and retain the tested image/commit.
 
+## Configure and deploy a dedicated project
+
+Connect the suggested Railway integration to the intended account. Installation
+and OAuth are user actions; a suggestion or chat choice does not establish access.
+Alternatively the operator can use Railway CLI5.71.0 (`npx --yes @railway/cli@5.71.0`)
+with an authenticated session. Commands below assume that CLI is available as
+`railway`; commands contain no secret values.
+
+When invoking a task-local executable by absolute path on Windows, also put its
+containing directory on the task process PATH: the SDK's CLI compatibility probe
+starts `railway --version` independently. An authenticated session alone does not
+resolve a missing executable in that child process.
+
+Validate tooling with Node24 (authoring only; application runtime stays Python):
+
+```powershell
+npm --prefix .railway ci --ignore-scripts --no-audit --no-fund
+npm --prefix .railway run check
+npm --prefix .railway test
+```
+
+Inspect the authenticated workspaces/projects before creating anything. Use a
+dedicated `hebat-uat` project; do not apply this complete resource list to a project
+with unrelated resources. IaC can remove omitted resources. For a new project:
+
+```powershell
+railway whoami --json
+railway init --name hebat-uat --workspace ACTUAL_WORKSPACE_ID --json
+railway usage limit status --target workspace --workspace ACTUAL_WORKSPACE_ID --json
+```
+
+Confirm D05's US$5 target/US$10 ceiling against the actual workspace billing and
+usage limits before provisioning. A workspace hard limit affects all its projects;
+do not raise/change limits on a shared workspace without considering those projects.
+Five always-on services are not a promise of a US$5 bill. Measure usage after rollout;
+a hard cap may take the prototype offline. No paid AI adapter is enabled by IaC.
+
+Create these shared variables in the linked **production** environment using
+Railway's private variable UI. `ctx.shared` references do not create their values:
+
+| Shared variable | Required operator value |
+| --- | --- |
+| `FIREBASE_PROJECT_ID` | Actual Firebase project matching the service account |
+| `FIREBASE_ALLOWED_UIDS` | Comma-separated pilot/synthetic Google UIDs |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Complete private Admin service-account JSON; seal it |
+| `STUDY_NOTICE_VERSION` | Reviewed human notice version |
+| `STUDY_NOTICE` | Actual reviewed participant notice |
+| `STUDY_CONTACT` | Actual research contact |
+| `STUDY_MATERIAL_RETENTION` | Actual separately reviewed research-material retention |
+
+Do not paste keys into shell arguments, chat, IaC or mobile builds. No emulator
+host, local ADC path, inherited test identity or unreviewed notice belongs in this
+environment. Participant mode fails closed if required settings are missing.
+
+Participant values are in [participant-notice.json](participant-notice.json).
+They describe today's fake LLM/push setup. The research owner confirmed Rasyad /
+rasyad.zulham@ui.ac.id and a maximum30-day research-material retention on2 Nov2026.
+Operational app data/team backups retain their separate confirmed30-day ceiling
+after declared study completion. Copy only `STUDY_*` fields to runtime settings;
+do not copy review metadata or describe future OpenRouter/FCM calls as active.
+
+`FIREBASE_API_KEY` is the client project's API key used by Flutter's Firebase REST
+flow. A PEM private key does not belong there. Backend credentials use the entire
+Admin service-account JSON, including project/account metadata, in
+`FIREBASE_SERVICE_ACCOUNT_JSON` or a private ADC file. The Android release script
+rejects recognizable private-key material in public build settings before invoking
+Flutter; no such material belongs in an APK.
+
+Plan privately, inspect the redacted diff for only the intended five resources,
+then apply the same unchanged authoring file. Do not use secret-revealing plan flags or
+`--confirm-destructive` to bypass an unexpected deletion:
+
+```powershell
+railway config plan --file .railway/railway.ts --environment production
+railway config apply --file .railway/railway.ts --environment production --yes
+```
+
+For a committed release candidate, prefer `config plan --out .railway/uat-plan.json`
+and `config apply --plan .railway/uat-plan.json` to pin the reviewed plan. The CLI
+defaults its source-tree metadata to `HEAD:.railway`, so commit the authoring files
+before using that default. Plan artifacts are ignored because they can contain
+sensitive deployment metadata; never add them to source control.
+
+Wait for PostgreSQL/Redis to be running. Upload API, verify its migration/startup
+and readiness, then upload worker and finally Beat from the same unchanged checkout:
+
+```powershell
+railway up --service api --environment production --ci
+railway deployment list --service api --environment production --json
+railway domain --service api --environment production --port 8000 --json
+python scripts/smoke_deployment.py --base-url https://ACTUAL_GENERATED_DOMAIN
+railway up --service worker --environment production --ci
+railway up --service beat --environment production --ci
+```
+
+`--ci` streams build logs; inspect actual deployment state separately rather than
+equating upload/build success with readiness. The smoke checks HTTPS, DB/Redis
+readiness, liveness and unauthorized profile/ledger rejection without creating data.
+It does not establish successful Google login, owner isolation, worker processing,
+real push, consent or mobile UAT. Verify a synthetic scheduled warning through the
+worker and the two-owner/permission-off scenarios before participant handoff.
+
+For subsequent rollout, back up first. Stop Beat **before applying changed config
+or uploading its replacement** with `railway down --service beat --environment
+production --yes`, then verify there is no running scheduler. Stop/drain workers
+too when a migration cannot safely coexist with old code. Deploy/check API first,
+then worker, then one Beat. `numReplicas=1` and `overlapSeconds=0` do not alone
+guarantee zero scheduler overlap while a new deployment starts. On failure leave
+Beat stopped, inspect privately and restore the previous compatible image; do not
+reset volumes or automatically reverse migrations. Generated API domains are
+retained outside the authoring file, as required by Railway's IaC reference.
+
 ## Explicit participant/live settings
 
 Use `.env.example` as a names-only inventory. Never copy backend credentials to
 Flutter or commit runtime files. Local fake adapters remain default.
 
 - `APP_ENV=participant`, `AUTH_MODE=firebase`, project and pilot UID allowlist.
-  Provide backend ADC using a private runtime service-account file and
-  `GOOGLE_APPLICATION_CREDENTIALS`; no emulator variables may remain.
+  On Railway provide the sealed `FIREBASE_SERVICE_ACCOUNT_JSON` process variable.
+  Auth, identity cleanup and FCM share the same in-memory credential loader;
+  no key file is written. Existing private runtime ADC files via
+  `GOOGLE_APPLICATION_CREDENTIALS` remain supported elsewhere. Choose one source.
+  Startup checks key parsing/project locally without contacting Google; this is
+  not proof of valid IAM permissions or a successful live login. No emulator
+  variables may remain.
 - Supply the actual reviewed `STUDY_NOTICE`, `STUDY_CONTACT`,
   `STUDY_MATERIAL_RETENTION` and human `STUDY_NOTICE_VERSION`. The effective
   consent version also hashes notice/provider configuration, so changed notices

@@ -116,6 +116,11 @@ checks below are still pending; a debug emulator test does not establish them.
 | Research | Reviewed consent/provider disclosures, pilot identities, questionnaire/interview retention/contact/withdrawal procedure, completion/deletion owner |
 | Handoff | APK/checksum/certificate fingerprint, backend URL, tested commit, install guide, exact results and limitations; all R01-R16 traced to evidence |
 
+Hosted Railway evidence on2 Nov2026 is in [RAILWAY_RESULTS](RAILWAY_RESULTS.md):
+five running services, HTTPS/auth rejection/schema parity, live Firebase reads and
+one worker receiving scheduler ticks. It does not close signed-device, real warning/
+push, live-model or managed-backup acceptance in the table above.
+
 For each evidence item record command or UAT steps, tested commit, environment/
 device/OS, timestamp, expected/actual, pass/fail and artifact location. Never put
 participant payloads/secrets in evidence. Installed M0 checks above are distinct

@@ -109,6 +109,7 @@ def source_files(root=None):
     excluded = {
         '.git', '.venv', '__pycache__', '.pytest_cache', '.ruff_cache', '.dart_tool', '.firebase',
         '.gradle', '.idea', 'build', 'Pods', '.symlinks', 'backups', 'logs', 'tmp',
+        'node_modules',
     }
     for directory, children, filenames in os.walk(root, followlinks=False):
         base = Path(directory)

@@ -12,6 +12,7 @@ from psycopg import sql
 from app.core.database import database_connection
 from app.core.errors import ApiError
 from app.integrations.durable_budget import owner_hash
+from app.integrations.firebase_credentials import admin_credential
 from app.services.ledger import LedgerService
 
 
@@ -99,6 +100,7 @@ class IdentityDeletion:
             with self._lock:
                 if self._app is None:
                     self._app = firebase_admin.initialize_app(
+                        credential=admin_credential(self.settings),
                         options={"projectId": project, "httpTimeout": 5},
                         name="hebat-delete-" + uuid4().hex,
                     )

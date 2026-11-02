@@ -245,6 +245,16 @@ class HttpLedgerRepository implements LedgerRepository {
   void close() => client.close();
 }
 
+/// Exact input representation only: no floating point, grouping guesses or rounding.
+String? canonicalMoneyInput(String input) {
+  final value = input.trim();
+  if (!RegExp(r'^-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,2})?$').hasMatch(value)) {
+    return null;
+  }
+  final parts = value.split('.');
+  return '${parts.first}.${parts.length == 1 ? '00' : parts[1].padRight(2, '0')}';
+}
+
 String formatIdr(String amount) {
   final parts = amount.split('.');
   final digits = parts.first.replaceAll('-', '');

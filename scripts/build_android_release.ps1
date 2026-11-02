@@ -6,6 +6,9 @@ $config = Get-Content -LiteralPath $configFile -Raw | ConvertFrom-Json
 $publicNames = @('API_BASE_URL','AUTH_MODE','FIREBASE_PROJECT_ID','FIREBASE_API_KEY','GOOGLE_SERVER_CLIENT_ID','GOOGLE_IOS_CLIENT_ID','FCM_APP_ID','FCM_SENDER_ID','PUSH_ENABLED','PARTICIPANT_MODE','DESIGN_MODE')
 foreach ($entry in $config.PSObject.Properties) {
     if ($entry.Name -notin $publicNames) { throw "Unexpected build setting; backend secrets must stay off the app: $($entry.Name)" }
+    if ($entry.Value -is [string] -and $entry.Value -match 'PRIVATE KEY|"private_key"\s*:') {
+        throw 'Private service-account material is forbidden in public mobile build configuration.'
+    }
 }
 foreach ($name in @('API_BASE_URL','FIREBASE_PROJECT_ID','FIREBASE_API_KEY','GOOGLE_SERVER_CLIENT_ID','FCM_APP_ID','FCM_SENDER_ID')) {
     if ([string]::IsNullOrWhiteSpace($config.$name)) { throw "Missing public build configuration: $name" }

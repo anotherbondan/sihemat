@@ -6,11 +6,11 @@ from threading import Lock
 from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from firebase_admin import credentials
 from google.auth.transport.requests import Request as AuthRequest
 
 from app.integrations.draft_validation import draft_schema, validate_draft
 from app.integrations.durable_budget import DurableBudget
+from app.integrations.firebase_credentials import admin_credential
 from app.integrations.providers import PushReceipt
 
 
@@ -102,8 +102,8 @@ class OpenRouterLlm:
                 "order": [settings.llm_provider],
                 "allow_fallbacks": False,
                 "require_parameters": True,
-                "data_collection": "deny",
-                "zdr": True,
+                "data_collection": "allow" if settings.llm_provider_retention_days else "deny",
+                "zdr": settings.llm_provider_retention_days == 0,
                 "max_price": {
                     "prompt": settings.llm_input_usd_per_token * 1000000,
                     "completion": settings.llm_output_usd_per_token * 1000000,
@@ -176,7 +176,7 @@ class FcmPush:
         try:
             with self._lock:
                 if self._credential is None:
-                    self._credential = credentials.ApplicationDefault().get_credential()
+                    self._credential = admin_credential(self.settings).get_credential()
                 request = AuthRequest()
 
                 def bounded_request(*args, **kwargs):
