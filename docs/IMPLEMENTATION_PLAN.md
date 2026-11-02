@@ -1,5 +1,15 @@
 # Urutan implementasi - satu slice per tugas
 
+UAT access fix (2 Nov): owner-approved all-Google membership deployed; the user
+confirmed the formerly rejected account now loads consent and proceeds. Release
+APK0.1.1+2 built;56 relevant backend tests and69 Flutter tests PASS. See
+[UAT_ACCESS_RESULTS](UAT_ACCESS_RESULTS.md).
+
+Android delivery update (2 Nov): signed release APK0.1.0+1 built, signature and
+Firebase certificate registration verified;65 Flutter tests PASS. Native FCM
+delivery/tap passed on the earlier debug client; release-device tests and funded
+Gemini evaluation remain. See [ANDROID_RELEASE_RESULTS](ANDROID_RELEASE_RESULTS.md).
+
 Deployment slice (2 Nov): Railway API/worker/one Beat/PostgreSQL/Redis are now
 running at https://api-production-fc736.up.railway.app. Initial migrations, HTTPS
 smoke, schema parity, live Firebase reads and worker/scheduler checks pass. See

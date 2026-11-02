@@ -28,7 +28,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Flutter analysis failed.' }
     flutter test
     if ($LASTEXITCODE -ne 0) { throw 'Flutter tests failed.' }
-    flutter build apk --release --no-pub "--dart-define-from-file=$configFile"
+    # Flutter 3.35 must regenerate the Android plugin registrant in release mode.
+    # --no-pub leaves integration_test registered after the checks above (#169336).
+    flutter build apk --release "--dart-define-from-file=$configFile"
     if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
     Get-FileHash -Algorithm SHA256 -LiteralPath 'build/app/outputs/flutter-apk/app-release.apk'
 } finally { Pop-Location }

@@ -13,6 +13,7 @@ enum LedgerFailure {
   unavailable,
   changed,
   unauthorized,
+  accessDenied,
   consentRequired,
 }
 
@@ -143,6 +144,11 @@ class HttpLedgerRepository implements LedgerRepository {
           final denied = jsonDecode(response.body);
           if (denied is Map<String, dynamic> &&
               denied['error'] is Map &&
+              denied['error']['code'] == 'PILOT_ACCESS_DENIED') {
+            throw LedgerFailure.accessDenied;
+          }
+          if (denied is Map<String, dynamic> &&
+              denied['error'] is Map &&
               denied['error']['code'] == 'CONSENT_REQUIRED') {
             throw LedgerFailure.consentRequired;
           }
@@ -232,6 +238,13 @@ class HttpLedgerRepository implements LedgerRepository {
         return data;
       }
       throw LedgerFailure.unauthorized;
+    } on AuthFailure catch (failure) {
+      throw switch (failure) {
+        AuthFailure.unauthenticated => LedgerFailure.unauthorized,
+        AuthFailure.forbidden => LedgerFailure.accessDenied,
+        AuthFailure.changed => LedgerFailure.changed,
+        _ => LedgerFailure.unavailable,
+      };
     } on TimeoutException {
       throw LedgerFailure.unavailable;
     } on http.ClientException {

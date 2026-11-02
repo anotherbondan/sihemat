@@ -68,6 +68,13 @@ process override for API, migrations and checks. This is a local environment cho
 
 ## Rekam perubahan
 
+2026-11-02 UAT access decision (supersedes D19's restricted membership default for
+this deployment): user explicitly selected all verified Google accounts after
+another account could not load consent. Use `FIREBASE_ALLOWED_UIDS=*`, preserving
+full Firebase/Google verification, owner isolation and explicit participant
+consent. Restricted UID lists remain supported; empty configuration is not public
+access. This is an owner-approved UAT policy, not a finding from the research.
+
 2026-11-02 notice/contact/retention resolution: user requested suggested field
 values, then supplied Rasyad, rasyad.zulham@ui.ac.id and explicitly accepted a
 maximum30-day retention for research materials after declared completion.

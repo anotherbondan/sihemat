@@ -9,6 +9,12 @@ Do not accept Google access tokens, custom Firebase tokens or an unverified JWT
 decode as equivalent ID-token verification. Credential tokens never enter logs.
 Fake identity hanya pada test/development yang fail-closed di deployment peserta.
 
+User decision2 Nov2026: UAT accepts all verified Google accounts using explicit
+`FIREBASE_ALLOWED_UIDS=*`. A comma-separated UID list still provides restricted
+mode; an empty live setting fails startup. The wildcard changes pilot membership
+only, after Firebase token/project/expiry/revocation and Google-provider checks.
+Each account still accepts the participant notice and accesses only its own data.
+
 Seluruh transaksi, draft, asumsi, snapshots, chat, warnings, device tokens, jobs,
 exports dan cache entries di-scope owner. Uji A tidak bisa akses ID milik B pada
 read/update/delete/confirm, termasuk job results. UUID acak bukan authorization.
