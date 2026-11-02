@@ -23,6 +23,23 @@ class ProfileService:
     def get(self, identity: Identity) -> Profile:
         try:
             with database_connection(self.settings) as connection:
+                # Same transaction lock as account deletion prevents a racing bootstrap.
+                from app.services.accounts import account_lock, ensure_not_deleted
+
+                owner = (identity.project_id, identity.uid)
+                account_lock(connection, owner)
+                ensure_not_deleted(connection, owner)
+                if connection.execute(
+                    "SELECT 1 FROM study_lifecycle WHERE firebase_project_id=%s "
+                    "AND research_completed_at<=CURRENT_TIMESTAMP",
+                    (identity.project_id,),
+                ).fetchone():
+                    raise ApiError(
+                        410,
+                        "STUDY_COMPLETED",
+                        "Penelitian sudah selesai. Hubungi peneliti untuk "
+                        "bantuan atau penghapusan akun.",
+                    )
                 connection.execute(
                     """
                     INSERT INTO account_profiles (firebase_project_id, owner_uid, timezone)

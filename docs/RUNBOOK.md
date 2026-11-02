@@ -1,5 +1,12 @@
 # Android pilot operator runbook
 
+Current commands/configuration: [deployment preparation](../deploy/README.md).
+[Release-feature evidence](MVP_RELEASE_RESULTS.md) adds an image/role launcher,
+schema checks, self deletion, pending identity retry, deletion replay and explicit
+study-completion tooling. They do not establish hosted deployment, backup restore
+or participant readiness. D04 uses native Android SpeechRecognizer; the historical
+Cloud STT credential/allowance entries below are superseded for this Android path.
+
 Owner: backend developer; Flutter developer owns APK/signing; user owns billing,
 research completion and participant access. This runbook contains targets alongside
 verified local commands; Railway deployment and restore remain unexecuted targets. Never run an invented command.

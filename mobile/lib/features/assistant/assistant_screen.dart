@@ -33,14 +33,24 @@ class _AssistantScreenState extends State<AssistantScreen> {
   DraftView? editing, review;
   bool busy = false, stale = false, unknown = false, deleting = false;
   String voiceState = 'idle';
+  int voiceSeconds = 0;
+  bool voiceTranscript = false;
   LedgerOperation? pending;
   String? pendingKind;
   @override
   void initState() {
     super.initState();
     voice = VoiceInputController(
+      onTick: (value) {
+        if (mounted) setState(() => voiceSeconds = value);
+      },
       onTranscript: (value) {
-        if (mounted) setState(() => text.text = value);
+        if (mounted) {
+          setState(() {
+            text.text = value;
+            voiceTranscript = true;
+          });
+        }
       },
       onState: (state) {
         if (mounted) setState(() => voiceState = state);
@@ -205,6 +215,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         }
         if (type == 'send') {
           text.clear();
+          voiceTranscript = false;
         }
         await _load();
       }
@@ -258,7 +269,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         'text': text.text.trim().isEmpty
             ? 'Ringkasan periode dari backend.'
             : text.text,
-        'input_kind': 'text',
+        'input_kind': voiceTranscript ? 'voice_transcript' : 'text',
         'intent': insight ? 'insight' : 'transaction',
         if (insight && periodStart.text.isNotEmpty)
           'period_start': periodStart.text,
@@ -515,7 +526,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text('Koreksi draft'),
+                  child: const Text('Koreksi dan review draft'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -523,6 +534,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 child: FilledButton(
                   onPressed: blocked || !canConfirm
                       ? null
+                      : !reviewMode
+                      ? () => form(draft)
                       : () => act(
                           'confirm',
                           LedgerOperation(
@@ -542,7 +555,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     ),
                   ),
                   child: Text(
-                    reviewMode ? 'Konfirmasi transaksi' : 'Konfirmasi',
+                    reviewMode
+                        ? 'Konfirmasi transaksi'
+                        : 'Tinjau sebelum konfirmasi',
                   ),
                 ),
               ),
@@ -586,13 +601,26 @@ class _AssistantScreenState extends State<AssistantScreen> {
           ),
           border: user ? null : Border.all(color: const Color(0xFFDCCFC0)),
         ),
-        child: Text(
-          message['content'] as String? ?? '',
-          style: TextStyle(
-            color: user ? const Color(0xFFFFFBF7) : const Color(0xFF241318),
-            fontSize: 16,
-            height: 1.35,
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              message['content'] as String? ?? '',
+              style: TextStyle(
+                color: user ? const Color(0xFFFFFBF7) : const Color(0xFF241318),
+                fontSize: 16,
+                height: 1.35,
+              ),
+            ),
+            if (message['state'] == 'processing')
+              const Text(
+                'Masih diproses. Muat ulang; transaksi belum disimpan.',
+              ),
+            if (message['state'] == 'unavailable')
+              const Text('Gunakan transaksi manual saat draft tidak tersedia.'),
+            if (message['insight'] is Map<String, dynamic>)
+              insight(message['insight'] as Map<String, dynamic>),
+          ],
         ),
       ),
     );
@@ -663,182 +691,240 @@ class _AssistantScreenState extends State<AssistantScreen> {
   Widget _assistantDesign(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFFEFE6DA),
     body: SafeArea(
-      child: ListView(
-        controller: scroll,
-        padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Asisten',
-                  style: TextStyle(
-                    color: Color(0xFF241318),
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              OutlinedButton(
-                onPressed: blocked ? null : create,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF6E1D2D),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  side: const BorderSide(color: Color(0xFF6E1D2D)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: const Text('Percakapan baru'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'AI hanya membuat draft. Anda yang mengonfirmasi.',
-            style: TextStyle(color: const Color(0xFF765E5B), fontSize: 14),
-          ),
-          if (busy)
-            const Padding(
-              padding: EdgeInsets.only(top: 12),
-              child: LinearProgressIndicator(minHeight: 2),
-            ),
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                error!,
-                style: const TextStyle(color: Color(0xFFC52B1D)),
-              ),
-            ),
-          if (unknown)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: FilledButton(
-                onPressed: busy ? null : () => act(pendingKind!, pending!),
-                child: const Text('Coba operasi yang sama'),
-              ),
-            ),
-          if (cid == null && conversations.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 28),
-              child: Text(
-                'Mulai percakapan untuk mencatat transaksi dengan teks atau suara.',
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-            ),
-          for (final conversation in conversations)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(conversation['title'] as String),
-              subtitle: Text(conversation['created_at'] as String),
-              selected: conversation['id'] == cid,
-              onTap: blocked
-                  ? null
-                  : () {
-                      cid = conversation['id'] as String;
-                      _load();
-                    },
-            ),
-          if (editing != null) _editDraftPanel(),
-          if (cid != null && editing == null) ...[
-            for (final message in messages.reversed) _messageBubble(message),
-            if (review != null)
-              draftCard(review!, reviewMode: true)
-            else
-              for (final draft in drafts) draftCard(draft),
-            if (messageCursor != null)
-              TextButton(
-                onPressed: blocked ? null : () => more('messages'),
-                child: const Text('Pesan sebelumnya'),
-              ),
-            if (draftCursor != null)
-              TextButton(
-                onPressed: blocked ? null : () => more('drafts'),
-                child: const Text('Draft berikutnya'),
-              ),
-            const SizedBox(height: 18),
-            TextField(
-              controller: text,
-              enabled: !blocked,
-              minLines: 1,
-              maxLines: 4,
-              maxLength: 4000,
-              decoration: InputDecoration(
-                hintText: 'Ketik atau ucapkan transaksi…',
-                filled: true,
-                fillColor: const Color(0xFFFBF7F1),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFFDCCFC0)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFFDCCFC0)),
-                ),
-              ),
-            ),
-            Row(
+      child: deleting || editing != null || review != null
+          ? _legacyBuild(context)
+          : ListView(
+              controller: scroll,
+              padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Asisten',
+                        style: TextStyle(
+                          color: Color(0xFF241318),
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    OutlinedButton(
+                      onPressed: blocked ? null : create,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF6E1D2D),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        side: const BorderSide(color: Color(0xFF6E1D2D)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: const Text('Percakapan baru'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'AI hanya membuat draft. Anda yang mengonfirmasi.',
+                  style: TextStyle(
+                    color: const Color(0xFF765E5B),
+                    fontSize: 14,
+                  ),
+                ),
+                if (busy)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: LinearProgressIndicator(minHeight: 2),
+                  ),
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      error!,
+                      style: const TextStyle(color: Color(0xFFC52B1D)),
+                    ),
+                  ),
+                if (unknown)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: FilledButton(
+                      onPressed: busy
+                          ? null
+                          : () => act(pendingKind!, pending!),
+                      child: const Text('Coba operasi yang sama'),
+                    ),
+                  ),
+                if (cid == null && conversations.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 28),
+                    child: Text(
+                      'Mulai percakapan untuk mencatat transaksi dengan teks atau suara.',
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                  ),
+                for (final conversation in conversations)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(conversation['title'] as String),
+                    subtitle: Text(conversation['created_at'] as String),
+                    selected: conversation['id'] == cid,
+                    onTap: blocked
+                        ? null
+                        : () {
+                            cid = conversation['id'] as String;
+                            _load();
+                          },
+                  ),
+                if (editing != null) _editDraftPanel(),
+                if (cid != null && editing == null) ...[
+                  for (final message in messages.reversed)
+                    _messageBubble(message),
+                  if (review != null)
+                    draftCard(review!, reviewMode: true)
+                  else
+                    for (final draft in drafts) draftCard(draft),
+                  if (messageCursor != null)
+                    TextButton(
+                      onPressed: blocked ? null : () => more('messages'),
+                      child: const Text('Pesan sebelumnya'),
+                    ),
+                  if (draftCursor != null)
+                    TextButton(
+                      onPressed: blocked ? null : () => more('drafts'),
+                      child: const Text('Draft berikutnya'),
+                    ),
+                  const SizedBox(height: 18),
+                  TextField(
+                    controller: text,
+                    enabled: !blocked,
+                    minLines: 1,
+                    maxLines: 4,
+                    maxLength: 4000,
+                    decoration: InputDecoration(
+                      labelText: 'Teks transaksi',
+                      hintText: 'Ketik atau ucapkan transaksi…',
+                      filled: true,
+                      fillColor: const Color(0xFFFBF7F1),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFFDCCFC0)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFFDCCFC0)),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    voiceState == 'listening'
+                        ? 'Merekam $voiceSeconds / 55 detik'
+                        : voiceState == 'processing'
+                        ? 'Memproses suara...'
+                        : 'Transcript dapat diedit sebelum Kirim.',
+                  ),
+                  const Text(
+                    'Layanan suara perangkat dapat memproses audio secara remote. Gunakan teks jika tidak setuju.',
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: blocked || voiceState == 'processing'
+                              ? null
+                              : voiceState == 'listening'
+                              ? voice.stop
+                              : voice.start,
+                          icon: Icon(
+                            voiceState == 'listening'
+                                ? Icons.stop_circle_outlined
+                                : Icons.mic_none,
+                          ),
+                          label: Text(
+                            voiceState == 'listening' ? 'Berhenti' : 'Suara',
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF6E1D2D),
+                            minimumSize: const Size.fromHeight(50),
+                            side: const BorderSide(color: Color(0xFF6E1D2D)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: FilledButton(
+                          onPressed:
+                              blocked ||
+                                  voiceState == 'listening' ||
+                                  voiceState == 'processing'
+                              ? null
+                              : send,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF6E1D2D),
+                            minimumSize: const Size.fromHeight(50),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: const Text('Kirim teks untuk draft'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Center(
+                    child: TextButton(
+                      onPressed: blocked ? null : widget.manual,
+                      child: const Text('Gunakan transaksi manual'),
+                    ),
+                  ),
+                  TextField(
+                    controller: periodStart,
+                    enabled: !blocked,
+                    decoration: const InputDecoration(
+                      labelText: 'Awal periode opsional YYYY-MM-DD',
+                    ),
+                  ),
+                  TextField(
+                    controller: periodEnd,
+                    enabled: !blocked,
+                    decoration: const InputDecoration(
+                      labelText: 'Akhir periode opsional YYYY-MM-DD',
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: blocked ? null : () => send(insight: true),
+                    child: const Text('Ringkasan dari backend'),
+                  ),
+                  TextButton(
                     onPressed: blocked
                         ? null
-                        : voiceState == 'listening'
-                        ? voice.stop
-                        : voice.start,
-                    icon: Icon(
-                      voiceState == 'listening'
-                          ? Icons.stop_circle_outlined
-                          : Icons.mic_none,
-                    ),
-                    label: Text(
-                      voiceState == 'listening' ? 'Berhenti' : 'Suara',
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF6E1D2D),
-                      minimumSize: const Size.fromHeight(50),
-                      side: const BorderSide(color: Color(0xFF6E1D2D)),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
+                        : () => setState(() => deleting = true),
+                    child: const Text('Hapus percakapan'),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: FilledButton(
-                    onPressed: blocked ? null : send,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF6E1D2D),
-                      minimumSize: const Size.fromHeight(50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const Text('Kirim teks untuk draft'),
+                ],
+                if (conversationCursor != null)
+                  TextButton(
+                    onPressed: blocked ? null : () => more('conversations'),
+                    child: const Text('Percakapan berikutnya'),
                   ),
-                ),
+                if (!unknown)
+                  TextButton(
+                    onPressed: busy ? null : _load,
+                    child: const Text('Muat ulang asisten'),
+                  ),
+                if (cid == null && conversations.isNotEmpty)
+                  OutlinedButton(
+                    onPressed: blocked ? null : create,
+                    child: const Text('Buat percakapan baru'),
+                  ),
               ],
             ),
-            Center(
-              child: TextButton(
-                onPressed: blocked ? null : widget.manual,
-                child: const Text('Gunakan transaksi manual'),
-              ),
-            ),
-          ],
-          if (cid == null && conversations.isNotEmpty)
-            OutlinedButton(
-              onPressed: blocked ? null : create,
-              child: const Text('Buat percakapan baru'),
-            ),
-        ],
-      ),
     ),
     bottomNavigationBar: NavigationBar(
       selectedIndex: 4,
@@ -890,7 +976,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   Widget _legacyBuild(BuildContext context) => ListView(
     controller: scroll,
-    padding: const EdgeInsets.all(24),
+    padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
     children: [
       const Text('Asisten', style: TextStyle(fontSize: 24)),
       const Text(
@@ -1119,7 +1205,12 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ),
           ),
           FilledButton(
-            onPressed: blocked ? null : send,
+            onPressed:
+                blocked ||
+                    voiceState == 'listening' ||
+                    voiceState == 'processing'
+                ? null
+                : send,
             child: const Text('Kirim teks untuk draft'),
           ),
           TextField(

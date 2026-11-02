@@ -64,6 +64,13 @@ jobs:
           --config ../firebase.json --project demo-hebat --only auth
           "uv run pytest --run-integration --run-auth-emulator"
       - run: uv run python -m app.export_openapi --check
+      - run: uv run python -m app.evaluation.llm_eval
+  container:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t hebat-ci .
+      - run: docker run --rm hebat-ci /opt/venv/bin/python -m app.evaluation.llm_eval
   android:
     runs-on: ubuntu-latest
     defaults:

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {"builder": "DOCKERFILE", "dockerfilePath": "Dockerfile"},
+  "deploy": {
+    "startCommand": "/opt/venv/bin/python -m app.launch",
+    "preDeployCommand": "/opt/venv/bin/python -m app.launch check",
+    "restartPolicyType": "ON_FAILURE", "restartPolicyMaxRetries": 3, "numReplicas": 1
+  }
+}

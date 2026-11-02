@@ -6,6 +6,7 @@ import '../ledger/ledger_screen.dart';
 import '../health/health_repository.dart';
 import 'auth_repository.dart';
 import 'profile_repository.dart';
+import 'consent_gate.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({
@@ -15,12 +16,18 @@ class AuthGate extends StatefulWidget {
     required this.health,
     this.ledger,
     this.pushPermissions,
+    this.pushSession,
+    this.logout,
+    this.participantMode = false,
   });
   final AuthRepository auth;
   final ProfileRepository profiles;
   final HealthRepository health;
   final LedgerRepository? ledger;
   final PushPermissionGateway? pushPermissions;
+  final PushSession? pushSession;
+  final Future<void> Function()? logout;
+  final bool participantMode;
   @override
   State<AuthGate> createState() => _AuthGateState();
 }
@@ -91,18 +98,28 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
       final user = state.data;
       if (user != null && !state.hasError) {
         if (widget.ledger != null) {
-          return LedgerScreen(
+          final ledger = LedgerScreen(
             key: ValueKey(user.uid),
             repository: widget.ledger!,
-            logout: widget.auth.signOut,
+            logout: widget.logout ?? widget.auth.signOut,
             pushPermissions: widget.pushPermissions,
+            pushSession: widget.pushSession,
             resume: _resume,
           );
+          return widget.participantMode
+              ? ConsentGate(
+                  key: ValueKey(user.uid),
+                  repository: widget.ledger!,
+                  logout: widget.logout ?? widget.auth.signOut,
+                  child: ledger,
+                )
+              : ledger;
         }
         return ProfileScreen(
           key: ValueKey('${user.uid}:$_resume'),
           auth: widget.auth,
           profiles: widget.profiles,
+          logout: widget.logout,
         );
       }
       return _loginPage(context);
@@ -140,7 +157,8 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 230),
+                      const Text('Selamat datang'),
+                      const SizedBox(height: 24),
                       const Text(
                         'HEBAT',
                         style: TextStyle(
@@ -250,7 +268,14 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
                       ),
                       const SizedBox(height: 10),
                       OutlinedButton(
-                        onPressed: checking ? null : _retryHealth,
+                        onPressed: checking
+                            ? null
+                            : () async {
+                                await Navigator.of(
+                                  context,
+                                ).pushNamed('/health');
+                                if (mounted) _retryHealth();
+                              },
                         style: OutlinedButton.styleFrom(
                           foregroundColor: const Color(0xFF6E1D2D),
                           minimumSize: const Size.fromHeight(50),
@@ -261,7 +286,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
                         ),
                         child: const Text('Periksa koneksi'),
                       ),
-                      const SizedBox(height: 170),
+                      const SizedBox(height: 24),
                     ],
                   );
                 },
@@ -275,9 +300,19 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
 }
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, required this.auth, required this.profiles});
+  const ProfileScreen({
+    super.key,
+    required this.auth,
+    required this.profiles,
+    this.logout,
+    this.ledger,
+    this.deletedLogout,
+  });
   final AuthRepository auth;
   final ProfileRepository profiles;
+  final Future<void> Function()? logout;
+  final LedgerRepository? ledger;
+  final Future<void> Function()? deletedLogout;
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -286,6 +321,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late Future<AccountProfile> _profile = widget.profiles.load();
   bool _signingOut = false;
   bool _signOutFailed = false;
+  bool _deletingAccount = false;
+  String? _deleteError;
+  LedgerOperation? _deleteOperation;
+
+  Future<void> _deleteAccount() async {
+    final confirmed =
+        _deleteOperation != null ||
+        await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('Hapus akun dan data aplikasi?'),
+                content: const Text(
+                  'Transaksi, jadwal, chat, draft, preferensi dan perangkat akun ini dihapus. Tindakan ini tidak dapat dibatalkan. Penghapusan pada backup mengikuti prosedur retensi tim; salinan provider mengikuti kebijakannya.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Batal'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Konfirmasi hapus akun'),
+                  ),
+                ],
+              ),
+            ) ==
+            true;
+    if (!confirmed || !mounted) return;
+    _deleteOperation ??= LedgerOperation('DELETE', 'account?confirm=true', {});
+    setState(() {
+      _deletingAccount = true;
+      _deleteError = null;
+    });
+    try {
+      final result = await widget.ledger!.save(_deleteOperation!);
+      if (result['deleted'] != true) throw LedgerFailure.unavailable;
+      await (widget.deletedLogout ?? widget.auth.signOut)();
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _deleteError =
+              'Penghapusan atau penutupan sesi belum terkonfirmasi. Coba lagi.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _deletingAccount = false);
+    }
+  }
 
   Future<void> _logout() async {
     setState(() {
@@ -293,7 +376,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _signOutFailed = false;
     });
     try {
-      await widget.auth.signOut();
+      await (widget.logout ?? widget.auth.signOut)();
     } catch (_) {
       if (mounted) setState(() => _signOutFailed = true);
     }
@@ -357,7 +440,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _profileCard(
                   Column(
                     children: [
-                      _profileRow('Zona waktu', profile.timezone),
+                      _profileRow('Zona waktu: ${profile.timezone}', ''),
                       _profileRow(
                         'Status profil',
                         profile.onboardingComplete
@@ -391,6 +474,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: const Text('Muat ulang profil'),
               ),
               const SizedBox(height: 10),
+              if (widget.ledger != null) ...[
+                if (_deleteError != null) Text(_deleteError!),
+                OutlinedButton(
+                  onPressed: _signingOut || _deletingAccount
+                      ? null
+                      : _deleteAccount,
+                  child: Text(
+                    _deletingAccount
+                        ? 'Menghapus akun…'
+                        : 'Hapus akun dan data',
+                  ),
+                ),
+              ],
               OutlinedButton(
                 onPressed: _signingOut ? null : _logout,
                 style: OutlinedButton.styleFrom(
@@ -440,7 +536,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
 
   @override
-  Widget build(BuildContext context) => _profileDesign(context);
+  Widget build(BuildContext context) =>
+      _signingOut ? _legacyProfile(context) : _profileDesign(context);
 
   Widget _legacyProfile(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Profil akun')),

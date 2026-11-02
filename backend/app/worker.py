@@ -5,12 +5,14 @@ from urllib.parse import quote
 from celery import Celery
 
 from app.core.settings import Settings
-from app.integrations.providers import fake_providers
+from app.integrations.providers import configured_providers
+from app.services.accounts import purge_due_study, retry_identity_deletions
 from app.services.warning_jobs import due_owners, run_owner
 
 
 def create_worker(settings=None):
     settings = settings or Settings()
+    providers = configured_providers(settings)
     broker = (
         settings.redis_url.get_secret_value()
         if settings.redis_url
@@ -35,6 +37,8 @@ def create_worker(settings=None):
 
     @app.task(name="hebat.warning_tick", ignore_result=True, shared=False)
     def tick():
+        purge_due_study(settings)
+        retry_identity_deletions(settings)
         after = None
         while True:
             owners = due_owners(settings, after=after)
@@ -46,7 +50,7 @@ def create_worker(settings=None):
 
     @app.task(name="hebat.warning_owner", ignore_result=True, shared=False)
     def owner_job(project_id, uid):
-        run_owner(settings, project_id, uid, fake_providers().push)
+        run_owner(settings, project_id, uid, providers.push)
 
     return app
 

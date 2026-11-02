@@ -228,6 +228,7 @@ class NotificationService(LedgerService):
 
     def dispatch(self, identity, event_id, adapter, now=None):
         """Commit reservation before provider work; never auto-resend a claimed event."""
+        fixed_time = now is not None
         from app.services.warnings import reconcile_warnings
 
         now = now or datetime.now(UTC)
@@ -281,6 +282,24 @@ class NotificationService(LedgerService):
         if not self.run_existing(identity, claim):
             return "skipped"
 
+        try:
+            if hasattr(adapter, "prepare"):
+                adapter.prepare()  # OAuth refresh must not hold the financial owner lock.
+        except Exception:
+
+            def unavailable(c, p, o):
+                c.execute(
+                    "UPDATE push_outbox SET state='uncertain',completed_at=%s WHERE id=%s "
+                    "AND firebase_project_id=%s AND owner_uid=%s AND state='claimed'",
+                    (now, event_id, *o),
+                )
+
+            self.run_existing(identity, unavailable)
+            return "uncertain"
+
+        if not fixed_time:
+            now = datetime.now(UTC)
+
         def send(c, p, o):
             # Hold owner lock over the bounded provider call so server-side revocation
             # cannot commit between this last eligibility check and dispatch.
@@ -298,6 +317,7 @@ class NotificationService(LedgerService):
                 and row["resolved_at"] is None
                 and row["evaluation_status"] == "complete"
                 and target
+                and next_daytime(now) == now
             ):
                 try:
                     receipt = adapter.send(target["token"], str(event_id))

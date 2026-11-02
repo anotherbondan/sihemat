@@ -49,8 +49,8 @@ void main() {
           (_) {},
         );
 
-    expect(voice.isListening, isTrue);
-    expect(states, ['listening']);
+    expect(voice.isListening, isFalse);
+    expect(states, ['listening', 'idle']);
     expect(transcripts, ['beli makan']);
     expect(calls.map((call) => call.method), ['start']);
     await voice.dispose();

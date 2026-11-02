@@ -33,6 +33,13 @@ Current user instructions dapat memperbarui keputusan; catat asal dan dampaknya.
 
 ## Konflik/ketidaklengkapan yang ditemukan
 
+D23 implementation note: a changed participant notice hides private routes and
+cancels microphone capture without discarding uncertain operation keys/bodies.
+Identity-only POST session/logout revokes the verified owner's delivery state
+without creating financial facts or bypassing consent for domain routes. Flutter
+uses this all-device fallback only when ordinary per-device logout requires new
+consent, so declining consent does not trap the user in a session.
+
 2026-10-26 M2 user plan: ledger-first scope; schedules move to M4 and R02 remains
 partial. Opening availability routes the app independently of complete onboarding.
 Engineering implementation: migration 002 preserves profiles/001 checksum;
@@ -60,6 +67,29 @@ process override for API, migrations and checks. This is a local environment cho
   credentials, evaluated routing/privacy and measured costs are still not evidence.
 
 ## Rekam perubahan
+
+2026-11-02 D23 DEFAULT, implementation of the approved recovery plan: retain the
+existing Flutter design while restoring its functional controls; owner-bound
+navigator/repositories and shared push logout; native Firebase Messaging BoM34.0.0
+without native Auth/Analytics; OS-backed device binding persistence. Voice remains
+Android SpeechRecognizer, editable transcript -> Send -> draft review -> confirm,
+with visible55s limit and cancellation on pause. No new STT provider.
+
+Backend live selection is explicit/fake-default, with one provider slug/response
+name, ZDR/data-collection filters and no fallback. Exact USD budgets reserve a full
+reviewed model context at the higher configured token rate; daily limits use UTC.
+The operator must supply reviewed rates/context/caps; no price was assumed or
+provider activated. Request uncertainty consumes the reservation. Account deletion
+aggregates its billing history into an anonymous lifetime total, preserving cap.
+
+Consent version fingerprints notice/provider configuration. Self deletion commits
+domain purge+tombstone before external identity cleanup, which may remain pending.
+An explicit research-owner completion declaration closes further activity and
+schedules DB purge at +29 days as margin for the confirmed <=30-day ceiling. No
+actual completion date was declared. Managed backup/provider deletion remains
+separate acceptance work; no retention/privacy approval is inferred. Migration007
+is additive and does not rewrite prior migration checksums or financial receipts.
+User deferred account deployment/configuration while completing MVP features.
 Tambahkan: tanggal, ID, status baru, alasan, sumber keputusan, affected requirements,
 migration/data impact dan checks. Jangan menimpa catatan confirmed dengan asumsi
 agent. Label research hypothesis berbeda dari observed interview finding.

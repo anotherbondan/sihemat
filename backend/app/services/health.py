@@ -32,6 +32,10 @@ def check_postgres(settings: Settings) -> None:
             cursor.execute("SELECT 1")
             if cursor.fetchone() != (1,):
                 raise RuntimeError("Database probe failed")
+            if settings.app_env == "participant":
+                from app.migrate import assert_current
+
+                assert_current(connection, settings)
 
 
 def check_redis(settings: Settings) -> None:

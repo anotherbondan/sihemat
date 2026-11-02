@@ -1,5 +1,13 @@
 # Urutan implementasi - satu slice per tugas
 
+Current recovery slice (2 Nov): restore functional Flutter paths, complete local
+voice/push/lifecycle/provider features and prepare reproducible deployment. See
+[MVP_RELEASE_RESULTS](MVP_RELEASE_RESULTS.md) for current implementation and exact
+verification. User deferred credential/deployment execution while finishing features.
+M6 live evaluation, signed physical-device acceptance and M7 hosted/operational
+acceptance remain separate gates; historical milestone absence statements below
+must not override the newer evidence.
+
 ## Delivery overlay — user plan 2026-10-25
 
 Full documented MVP target: **31 Oct 2026 23:59 WIB**, signed Android APK plus
