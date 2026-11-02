@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'ledger_repository.dart';
 import '../warnings/push_permission.dart';
-import '../warnings/warnings_screen.dart';
-import '../planning/planning_screen.dart';
-import '../assistant/assistant_screen.dart';
 
 class LedgerScreen extends StatefulWidget {
   const LedgerScreen({
@@ -31,7 +28,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
       editing = false,
       review = false,
       correction = false;
-  bool planningTab = false, projectionTab = false, assistantTab = false;
   final transactionDetails = <String, Map<String, dynamic>>{};
   final incomeSource = TextEditingController();
   String? essentiality;
@@ -51,8 +47,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
   final category = TextEditingController();
   final note = TextEditingController();
   String kind = 'expense';
-  bool leaving = false, needsReload = false, profileTab = false;
-  bool warningsTab = false;
+  bool leaving = false, needsReload = false;
   PushSession? push;
 
   Future<void> _syncPush() async {
@@ -472,6 +467,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
     }
   }
 
+  Future<void> _openAssistant() async {
+    final manual = await Navigator.of(context).pushNamed('/assistant');
+    if (manual == true && mounted && !leaving) {
+      _form();
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -507,42 +509,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
         ),
       ],
     ),
-    body: warningsTab && !leaving
-        ? WarningsScreen(
-            repository: widget.repository,
-            push: push,
-            resume: widget.resume,
-            close: () {
-              setState(() => warningsTab = false);
-              _load();
-            },
-          )
-        : assistantTab && !leaving
-        ? AssistantScreen(
-            repository: widget.repository,
-            close: () {
-              setState(() => assistantTab = false);
-              _load();
-            },
-            manual: () async {
-              setState(() => assistantTab = false);
-              await _load();
-              if (mounted && !leaving) {
-                _form();
-              }
-            },
-          )
-        : planningTab && !leaving
-        ? PlanningScreen(
-            key: ValueKey(projectionTab),
-            repository: widget.repository,
-            initialProjection: projectionTab,
-            close: () {
-              setState(() => planningTab = false);
-              _load();
-            },
-          )
-        : ListView(
+    body: ListView(
             padding: const EdgeInsets.all(24),
             children: [
               if (busy) const LinearProgressIndicator(),
@@ -783,66 +750,58 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       TextButton(
                         onPressed: () => setState(() {
                           transactions = false;
-                          profileTab = false;
                         }),
                         child: const Text('Beranda'),
                       ),
                       TextButton(
                         onPressed: () => setState(() {
                           transactions = true;
-                          profileTab = false;
                         }),
                         child: const Text('Transaksi'),
                       ),
                       TextButton(
                         onPressed: busy
                             ? null
-                            : () => setState(() {
-                                planningTab = true;
-                                projectionTab = false;
-                              }),
+                            : () => Navigator.of(context).pushNamed(
+                                '/planning',
+                                arguments: {'initialProjection': false},
+                              ).then((_) => _load()),
                         child: const Text('Jadwal'),
                       ),
                       TextButton(
                         onPressed: busy
                             ? null
-                            : () => setState(() {
-                                planningTab = true;
-                                projectionTab = true;
-                              }),
+                            : () => Navigator.of(context).pushNamed(
+                                '/planning',
+                                arguments: {'initialProjection': true},
+                              ).then((_) => _load()),
                         child: const Text('Proyeksi'),
                       ),
                       TextButton(
-                        onPressed: busy
-                            ? null
-                            : () => setState(() => assistantTab = true),
+                        onPressed: busy ? null : _openAssistant,
                         child: const Text('Asisten'),
                       ),
                       TextButton(
-                        onPressed: () => setState(() {
-                          transactions = false;
-                          profileTab = true;
-                        }),
+                        onPressed: () => Navigator.of(context).pushNamed(
+                          '/profile',
+                        ),
                         child: const Text('Profil akun'),
                       ),
                       TextButton(
                         onPressed: busy
                             ? null
-                            : () => setState(() => warningsTab = true),
+                            : () => Navigator.of(context).pushNamed(
+                                '/warnings',
+                                arguments: {
+                                  'push': push,
+                                  'resume': widget.resume,
+                                },
+                              ).then((_) => _load()),
                         child: const Text('Peringatan'),
                       ),
                     ],
                   ),
-                  if (profileTab) ...[
-                    const Text('Akun terhubung'),
-                    Text('Revisi finansial: $revision'),
-                    Text(
-                      setup?['onboarding_complete'] == true
-                          ? 'Data awal telah dikonfirmasi.'
-                          : 'Onboarding finansial belum lengkap.',
-                    ),
-                  ],
-                  if (!transactions && !profileTab && dashboard != null) ...[
+                  if (!transactions && dashboard != null) ...[
                     Text(
                       'Saldo tercatat: ${formatIdr(dashboard!['recorded_balance'] as String)}',
                     ),

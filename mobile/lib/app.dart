@@ -8,6 +8,9 @@ import 'features/health/health_screen.dart';
 import 'features/auth/auth_gate.dart';
 import 'features/auth/auth_repository.dart';
 import 'features/auth/profile_repository.dart';
+import 'features/assistant/assistant_screen.dart';
+import 'features/planning/planning_screen.dart';
+import 'features/warnings/warnings_screen.dart';
 
 class HebatApp extends StatefulWidget {
   const HebatApp({
@@ -98,20 +101,106 @@ class _HebatAppState extends State<HebatApp> {
       ),
       useMaterial3: true,
     ),
-    home: widget.designMode && widget.ledger != null
-        ? LedgerScreen(
-            repository: widget.ledger!,
-            logout: () async {},
-            pushPermissions: widget.pushPermissions,
-          )
+    onGenerateRoute: _onGenerateRoute,
+    initialRoute: widget.designMode && widget.ledger != null
+        ? '/home'
         : widget.auth == null
-        ? HealthScreen(repository: widget.repository)
-        : AuthGate(
+        ? '/health'
+        : '/login',
+  );
+
+  Route<dynamic>? _onGenerateRoute(RouteSettings settings) {
+    switch (settings.name) {
+      case '/login':
+        if (widget.auth == null || widget.profiles == null) {
+          return MaterialPageRoute(
+            settings: settings,
+            builder: (_) => HealthScreen(repository: widget.repository),
+          );
+        }
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => AuthGate(
             auth: widget.auth!,
             profiles: widget.profiles!,
             health: widget.repository,
             ledger: widget.ledger,
             pushPermissions: widget.pushPermissions,
           ),
-  );
+        );
+      case '/health':
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => HealthScreen(repository: widget.repository),
+        );
+      case '/home':
+        if (widget.ledger == null) return null;
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => LedgerScreen(
+            repository: widget.ledger!,
+            logout: widget.auth?.signOut ?? () async {},
+            pushPermissions: widget.pushPermissions,
+          ),
+        );
+      case '/planning':
+        if (widget.ledger == null) return null;
+        final args = settings.arguments is Map
+            ? settings.arguments as Map
+            : const <dynamic, dynamic>{};
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (context) => PlanningScreen(
+            repository: widget.ledger!,
+            initialProjection: args['initialProjection'] == true,
+            close: () => Navigator.of(context).pop(),
+          ),
+        );
+      case '/assistant':
+        if (widget.ledger == null) return null;
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (context) => AssistantScreen(
+            repository: widget.ledger!,
+            close: () => Navigator.of(context).pop(),
+            manual: () => Navigator.of(context).pop(true),
+          ),
+        );
+      case '/warnings':
+        if (widget.ledger == null) return null;
+        final args = settings.arguments is Map
+            ? settings.arguments as Map
+            : const <dynamic, dynamic>{};
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (context) => WarningsScreen(
+            repository: widget.ledger!,
+            push: args['push'] as PushSession?,
+            resume: args['resume'] as int? ?? 0,
+            close: () => Navigator.of(context).pop(),
+          ),
+        );
+      case '/profile':
+        if (widget.auth == null || widget.profiles == null) {
+          return MaterialPageRoute(
+            settings: settings,
+            builder: (_) => const Scaffold(
+              appBar: AppBar(title: Text('Profil akun')),
+              body: Center(
+                child: Text('Profil belum tersedia pada mode desain.'),
+              ),
+            ),
+          );
+        }
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => ProfileScreen(
+            auth: widget.auth!,
+            profiles: widget.profiles!,
+          ),
+        );
+      default:
+        return null;
+    }
+  }
 }
