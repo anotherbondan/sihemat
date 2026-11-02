@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../design/hebat_navigation.dart';
 import '../ledger/ledger_repository.dart';
 
 /// Account-scoped child of LedgerScreen; no cached financial arithmetic.
@@ -380,16 +381,18 @@ class _PlanningScreenState extends State<PlanningScreen> {
       Text('Horizon: ${p['starts_on']} – ${p['ends_on']}'),
       Text('Saldo tercatat: ${formatIdr(p['recorded_balance'] as String)}'),
       Text('Saldo akhir: ${formatIdr(p['ending_balance'] as String)}'),
-      Text('Minimum future: ${formatIdr(p['minimum_balance'] as String)}'),
       Text(
-        'Risiko future: ${p['forecast_below_safe'] == null
+        'Saldo terendah dalam proyeksi: ${formatIdr(p['minimum_balance'] as String)}',
+      ),
+      Text(
+        'Risiko saldo: ${p['forecast_below_safe'] == null
             ? 'Belum dapat disimpulkan'
             : p['forecast_below_safe'] == true
             ? 'Di bawah batas'
             : 'Tidak di bawah batas pada basis ini'}',
       ),
       Text(
-        'Tanggal pertama di bawah batas (bersyarat): ${p['first_below_safe'] ?? 'Tidak ada pada angka future'}',
+        'Perkiraan pertama di bawah batas aman: ${p['first_below_safe'] ?? 'Tidak terlihat dalam periode ini'}',
       ),
       for (final issue in p['issues'] as List)
         Text(
@@ -418,7 +421,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                     'reason': o['reason'],
                   });
                 },
-          child: const Text('Tinjau occurrence jatuh tempo'),
+          child: const Text('Tinjau jadwal jatuh tempo'),
         ),
       ],
       ExpansionTile(
@@ -455,7 +458,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
         ],
       ),
       ExpansionTile(
-        title: const Text('Sisa occurrence'),
+        title: const Text('Sisa jadwal'),
         children: [
           for (final o in p['occurrences'] as List)
             ListTile(
@@ -635,7 +638,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: const Text(
-                        'Occurrence jatuh tempo. Tinjau jadwal.',
+                        'Ada jadwal jatuh tempo yang perlu ditinjau.',
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF8E410B),
@@ -661,7 +664,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                     ),
 
                   for (final schedule in schedules) _scheduleCard(schedule),
-                  Text('Occurrence pada $occurrenceStart – $occurrenceEnd'),
+                  Text('Jadwal pada $occurrenceStart – $occurrenceEnd'),
                   for (final o in occurrences)
                     ListTile(
                       title: Text('${o['due_on']} · ${o['source']}'),
@@ -686,7 +689,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                   if (occurrenceCursor != null)
                     TextButton(
                       onPressed: busy ? null : () => more(false),
-                      child: const Text('Occurrence berikutnya'),
+                      child: const Text('Jadwal berikutnya'),
                     ),
 
                   if (scheduleCursor != null)
@@ -731,7 +734,13 @@ class _PlanningScreenState extends State<PlanningScreen> {
                         ? const Text(
                             'Hitung proyeksi untuk melihat perubahan saldo berdasarkan jadwal terkonfirmasi.',
                           )
-                        : projectionView(projection!, 'Proyeksi baseline'),
+                        : Material(
+                            color: Colors.transparent,
+                            child: projectionView(
+                              projection!,
+                              'Perkiraan saat ini',
+                            ),
+                          ),
                   ),
                   const SizedBox(height: 14),
                   FilledButton(
@@ -759,37 +768,17 @@ class _PlanningScreenState extends State<PlanningScreen> {
               ],
             ),
     ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: showProjection ? 3 : 2,
-      backgroundColor: const Color(0xFFFBF7F1),
-      indicatorColor: const Color(0xFFF0DFD5),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          label: 'Beranda',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.receipt_long_outlined),
-          label: 'Transaksi',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.event_note_outlined),
-          label: 'Jadwal',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.insights_outlined),
-          label: 'Proyeksi',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.chat_bubble_outline),
-          label: 'Asisten',
-        ),
-      ],
-      onDestinationSelected: (index) {
+    bottomNavigationBar: HebatNavigation(
+      selected: 3,
+      onSelect: (index) {
         if (index == 0) widget.close();
-        if (index == 2 || index == 3)
-          setState(() => showProjection = index == 3);
-        if (index == 4) Navigator.of(context).pushNamed('/assistant');
+        if (index == 1) Navigator.of(context).pop('transactions');
+        if (index == 2) {
+          Navigator.of(context).pushReplacementNamed('/assistant');
+        }
+        if (index == 3 && !showProjection) {
+          setState(() => showProjection = true);
+        }
       },
     ),
   );

@@ -299,43 +299,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
         ],
       ),
     ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: 0,
-      backgroundColor: const Color(0xFFFBF7F1),
-      indicatorColor: const Color(0xFFF0DFD5),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          label: 'Beranda',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.receipt_long_outlined),
-          label: 'Transaksi',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.event_note_outlined),
-          label: 'Jadwal',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.insights_outlined),
-          label: 'Proyeksi',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.chat_bubble_outline),
-          label: 'Asisten',
-        ),
-      ],
-      onDestinationSelected: (index) {
-        if (index == 0) widget.close();
-        if (index == 2) Navigator.of(context).pushNamed('/planning');
-        if (index == 3) {
-          Navigator.of(
-            context,
-          ).pushNamed('/planning', arguments: {'initialProjection': true});
-        }
-        if (index == 4) Navigator.of(context).pushNamed('/assistant');
-      },
-    ),
+    appBar: AppBar(title: const Text('Peringatan')),
   );
 
   Widget _warningCard(Widget child) => Container(

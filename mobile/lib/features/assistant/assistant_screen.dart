@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../design/hebat_navigation.dart';
 import '../ledger/ledger_repository.dart';
 import 'draft.dart';
 import 'voice_input.dart';
@@ -926,46 +927,19 @@ class _AssistantScreenState extends State<AssistantScreen> {
               ],
             ),
     ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: 4,
-      backgroundColor: const Color(0xFFFBF7F1),
-      indicatorColor: const Color(0xFFF0DFD5),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          label: 'Beranda',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.receipt_long_outlined),
-          label: 'Transaksi',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.event_note_outlined),
-          label: 'Jadwal',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.insights_outlined),
-          label: 'Proyeksi',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.chat_bubble_outline),
-          label: 'Asisten',
-        ),
-      ],
-      onDestinationSelected: (index) {
+    bottomNavigationBar: HebatNavigation(
+      selected: 2,
+      onSelect: (index) {
         switch (index) {
           case 0:
             widget.close();
           case 1:
             widget.manual();
-          case 2:
-            Navigator.of(
-              context,
-            ).pushNamed('/planning', arguments: {'initialProjection': false});
           case 3:
-            Navigator.of(
-              context,
-            ).pushNamed('/planning', arguments: {'initialProjection': true});
+            Navigator.of(context).pushReplacementNamed(
+              '/planning',
+              arguments: {'initialProjection': true},
+            );
         }
       },
     ),

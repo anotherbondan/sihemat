@@ -14,6 +14,7 @@ import 'features/auth/consent_gate.dart';
 import 'features/assistant/assistant_screen.dart';
 import 'features/planning/planning_screen.dart';
 import 'features/warnings/warnings_screen.dart';
+import 'design/hebat_theme.dart';
 
 class HebatApp extends StatefulWidget {
   const HebatApp({
@@ -188,60 +189,7 @@ class _HebatAppState extends State<HebatApp> with WidgetsBindingObserver {
     navigatorKey: _navigator,
     title: 'HEBAT',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF66202E)),
-      scaffoldBackgroundColor: const Color(0xFFEFE6DA),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFFEFE6DA),
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        titleTextStyle: TextStyle(
-          color: Color(0xFF2A1418),
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      cardTheme: CardThemeData(
-        color: const Color(0xFFFBF7F1),
-        elevation: 0,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFFDCCFC0)),
-        ),
-      ),
-      textTheme: const TextTheme(
-        bodyLarge: TextStyle(color: Color(0xFF2A1418)),
-        bodyMedium: TextStyle(color: Color(0xFF2A1418)),
-        bodySmall: TextStyle(color: Color(0xFF6B5A57)),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ButtonStyle(
-          backgroundColor: WidgetStatePropertyAll(Color(0xFF66202E)),
-          foregroundColor: WidgetStatePropertyAll(Colors.white),
-          minimumSize: WidgetStatePropertyAll(Size(0, 44)),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(12)),
-            ),
-          ),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: ButtonStyle(
-          foregroundColor: WidgetStatePropertyAll(Color(0xFF66202E)),
-          minimumSize: WidgetStatePropertyAll(Size(0, 44)),
-          side: WidgetStatePropertyAll(BorderSide(color: Color(0xFF66202E))),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(12)),
-            ),
-          ),
-        ),
-      ),
-      useMaterial3: true,
-    ),
+    theme: HebatTheme.light,
     onGenerateRoute: _onGenerateRoute,
     builder: (context, child) => _deleted
         ? Scaffold(

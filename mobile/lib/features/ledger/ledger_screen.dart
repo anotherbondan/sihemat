@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../design/hebat_navigation.dart';
+import '../../design/hebat_theme.dart';
 
 import 'ledger_repository.dart';
 import '../warnings/push_permission.dart';
@@ -535,38 +537,34 @@ class _LedgerScreenState extends State<LedgerScreen> {
     final opening = dashboard!['period_opening_balance'] as String;
     final closing = dashboard!['period_closing_balance'] as String;
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF6E1D2D),
-        borderRadius: BorderRadius.circular(22),
-      ),
+      margin: const EdgeInsets.fromLTRB(24, 18, 24, 24),
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'Saldo tercatat',
-            style: TextStyle(color: Color(0xFFF7EDE4), fontSize: 14),
+            style: TextStyle(color: HebatColors.muted, fontSize: 14),
           ),
           const SizedBox(height: 8),
           Text(
             _compactIdr(balance),
             style: const TextStyle(
-              color: Color(0xFFFFFBF7),
+              color: HebatColors.ink,
               fontSize: 36,
               height: 1,
               fontWeight: FontWeight.w800,
               letterSpacing: -1.2,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
                 child: Text(
                   'Awal Okt: ${_compactIdr(opening)}',
                   style: const TextStyle(
-                    color: Color(0xFFF7EDE4),
+                    color: HebatColors.muted,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -575,7 +573,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
               Text(
                 'Akhir: ${_compactIdr(closing)}',
                 style: const TextStyle(
-                  color: Color(0xFFF7EDE4),
+                  color: HebatColors.muted,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -635,10 +633,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
       Expanded(
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFBF7F1),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFDCCFC0)),
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: HebatColors.border)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -666,10 +662,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
     return Container(
       margin: const EdgeInsets.only(top: 14),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFBF7F1),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFDCCFC0)),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: HebatColors.border)),
       ),
       child: Column(
         children: [
@@ -686,14 +680,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            height: 7,
-            decoration: BoxDecoration(
-              color: below ? const Color(0xFFC52B1D) : const Color(0xFF6E1D2D),
-              borderRadius: BorderRadius.circular(8),
-            ),
           ),
           const SizedBox(height: 10),
           Align(
@@ -718,10 +704,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
     return Container(
       margin: const EdgeInsets.only(top: 14),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFBF7F1),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFDCCFC0)),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: HebatColors.border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1029,7 +1013,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
               ],
             ),
           _formField('Nominal IDR (contoh 25000.00)', amount),
-          _formField('Waktu efektif ISO 8601 dengan offset', when),
+          _formField('Waktu transaksi (tanggal, jam, zona waktu)', when),
           if (!anchorForm) ...[
             _formField('Kategori', category),
             _formField('Catatan', note),
@@ -1087,13 +1071,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
               ),
             TextButton(
               onPressed: busy ? null : _chooseOccurrences,
-              child: const Text('Pilih occurrence untuk realisasi'),
+              child: const Text('Hubungkan ke jadwal'),
             ),
             if (choices.isNotEmpty) ...[
               DropdownButton<String>(
                 isExpanded: true,
                 value: selectedOccurrence,
-                hint: const Text('Pilih occurrence'),
+                hint: const Text('Pilih jadwal'),
                 items: choices
                     .map(
                       (o) => DropdownMenuItem(
@@ -1125,7 +1109,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 child: const Text('Pilihan occurrence berikutnya'),
               ),
             const Text(
-              'Alokasi hanya atas pilihan Anda. Backend memvalidasi arah, nominal, dan sisa.',
+              'Jumlah yang dihubungkan ke jadwal hanya berubah setelah Anda mengonfirmasi transaksi.',
             ),
           ] else
             _formField('Batas aman opsional', safe),
@@ -1178,6 +1162,11 @@ class _LedgerScreenState extends State<LedgerScreen> {
       onChanged: controller == incomeSource
           ? (_) => metadataTouched = true
           : null,
+      keyboardType: controller == amount || controller == safe
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : controller == when
+          ? TextInputType.datetime
+          : TextInputType.text,
       decoration: InputDecoration(
         labelText: label,
         filled: true,
@@ -1253,54 +1242,35 @@ class _LedgerScreenState extends State<LedgerScreen> {
     ),
   );
 
-  Widget _bottomNav(
-    BuildContext context, {
-    int selectedIndex = 0,
-  }) => NavigationBar(
-    selectedIndex: selectedIndex,
-    backgroundColor: const Color(0xFFFBF7F1),
-    indicatorColor: const Color(0xFFF0DFD5),
-    destinations: const [
-      NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Beranda'),
-      NavigationDestination(
-        icon: Icon(Icons.receipt_long_outlined),
-        label: 'Transaksi',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.event_note_outlined),
-        label: 'Jadwal',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.insights_outlined),
-        label: 'Proyeksi',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.chat_bubble_outline),
-        label: 'Asisten',
-      ),
-    ],
-    onDestinationSelected: (index) {
-      switch (index) {
-        case 0:
-          setState(() {
-            transactions = false;
-            editing = false;
-          });
-        case 1:
-          setState(() => transactions = true);
-        case 2:
-          Navigator.of(context)
-              .pushNamed('/planning', arguments: {'initialProjection': false})
-              .then((_) => _load());
-        case 3:
-          Navigator.of(context)
-              .pushNamed('/planning', arguments: {'initialProjection': true})
-              .then((_) => _load());
-        case 4:
-          _openAssistant();
-      }
-    },
-  );
+  Widget _bottomNav(BuildContext context, {int selectedIndex = 0}) =>
+      HebatNavigation(
+        selected: selectedIndex,
+        onSelect: (index) {
+          switch (index) {
+            case 0:
+              setState(() {
+                transactions = false;
+                editing = false;
+              });
+            case 1:
+              setState(() => transactions = true);
+            case 2:
+              _openAssistant();
+            case 3:
+              Navigator.of(context)
+                  .pushNamed(
+                    '/planning',
+                    arguments: {'initialProjection': true},
+                  )
+                  .then((result) {
+                    if (result == 'transactions' && mounted) {
+                      setState(() => transactions = true);
+                    }
+                    _load();
+                  });
+          }
+        },
+      );
 
   @override
   Widget build(BuildContext context) {

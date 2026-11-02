@@ -50,8 +50,10 @@ Grafik + tabel aksesibel        [Kembali edit] [Konfirmasi simpan]
 
 ## Tokens and accessibility (engineering defaults)
 
-Use Material 3 color scheme: primary #176B5B, surface #FFFBF5, on-surface #1A1C1B,
-error #BA1A1A; verify contrast in the actual theme before release. Spacing
+The Android redesign uses a restrained warm palette: accent #633F36,
+background #F5F1EA, surface #FCF9F4, ink #29251F, error #AA332B.
+These are engineering design choices, not research findings. Verify contrast in
+the actual theme before release. Spacing
 4/8/16/24/32 dp, card radius 16 dp. Body 16 sp, labels 14 sp, heading 24 sp,
 balance 32 sp; support system scaling without clipping. Minimum interactive
 target 48 dp. Visible labels and semantic descriptions, logical focus order,

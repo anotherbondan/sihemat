@@ -3,6 +3,13 @@
 Updated: 2026-11-02
 
 ## Current
+- UI redesign is in progress: shared warm Material theme and four-destination
+  navigation, flatter dashboard sections and a Material fix for projection
+  expansion panels are implemented. Warning review is a subordinate page with
+  Back navigation. Other screens still contain legacy layout and hard-coded styles;
+  full redesign and physical-device accessibility acceptance are not complete.
+  Current checkout: `flutter analyze` clean; `flutter test --reporter expanded`
+  57 passed. A four-tab widget test and updated planning navigation test are included.
 - M0-M5 financial core, Firebase ownership/session, exact ledger, confirmed schedules,
   projections/read-only simulation, advisory review/history and deterministic warning
   lifecycle retain their earlier local evidence. No financial arithmetic was moved

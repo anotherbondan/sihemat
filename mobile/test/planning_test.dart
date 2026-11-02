@@ -212,7 +212,7 @@ void main() {
       await t.pumpAndSettle();
       await tap(t, 'Tambah transaksi');
       await fill(t, 'Nominal IDR (contoh 25000.00)', '150000.00');
-      await tap(t, 'Pilih occurrence untuk realisasi');
+      await tap(t, 'Hubungkan ke jadwal');
       final dropdown = find.byType(DropdownButton<String>).last;
       await t.ensureVisible(dropdown);
       await t.pumpAndSettle();
@@ -248,6 +248,7 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
+      await tap(t, 'Proyeksi');
       await tap(t, 'Jadwal');
       await tap(t, 'Tambah jadwal');
       await fill(t, 'Nominal estimasi IDR (600000.00)', '123456.00');
