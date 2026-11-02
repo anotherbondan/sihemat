@@ -8,6 +8,7 @@ import 'package:hebat/app.dart';
 import 'package:hebat/features/health/health_repository.dart';
 import 'package:hebat/features/ledger/ledger_repository.dart';
 import 'package:hebat/features/ledger/ledger_screen.dart';
+import 'package:hebat/features/ledger/effective_time.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -52,10 +53,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, '12345.00');
-      await tester.enterText(
-        find.byType(TextField).at(1),
-        '2026-01-01T00:00:00Z',
-      );
+      tester
+              .widget<EffectiveTimeField>(find.byType(EffectiveTimeField))
+              .controller
+              .text =
+          '2026-01-01T00:00:00Z';
+      await tester.ensureVisible(find.text('Tinjau'));
       await tester.tap(find.text('Tinjau'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Konfirmasi simpan'));
@@ -118,11 +121,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(0), '1000000.00');
-      await tester.enterText(
-        find.byType(TextField).at(1),
-        '2026-01-01T00:00:00Z',
-      );
+      tester
+              .widget<EffectiveTimeField>(find.byType(EffectiveTimeField))
+              .controller
+              .text =
+          '2026-01-01T00:00:00Z';
       expect(repository.operations, isEmpty);
+      await tester.ensureVisible(find.text('Tinjau'));
       await tester.tap(find.text('Tinjau'));
       await tester.pumpAndSettle();
       expect(find.text('Tinjau: Rp1.000.000,00'), findsOneWidget);

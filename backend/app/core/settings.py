@@ -56,6 +56,9 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int = Field(default=2048, ge=1, le=8192)
     llm_timeout_seconds: int = Field(default=8, ge=1, le=10)
     llm_privacy_reviewed: bool = False
+    # Zero-retention stays the default. The research owner explicitly approved
+    # Google AI Studio's 55-day retention for this pilot on 2 November 2026.
+    llm_provider_retention_days: Literal[0, 55] = 0
     llm_rates_reviewed: bool = False
     study_notice_version: str = Field(default="local-preview-v1", min_length=1, max_length=80)
     study_notice: str = ""
@@ -75,6 +78,8 @@ class Settings(BaseSettings):
             self.study_material_retention,
             self.llm_adapter,
             self.llm_provider,
+            self.llm_provider_response_name,
+            self.llm_provider_retention_days,
             self.llm_primary_model,
             self.push_adapter,
         )
@@ -87,6 +92,15 @@ class Settings(BaseSettings):
         # Existing local .env templates left this field empty. No alternate model.
         return value or "google/gemini-2.5-flash-lite"
 
+    @field_validator("llm_provider_retention_days", mode="before")
+    @classmethod
+    def retention_from_environment(cls, value):
+        if isinstance(value, str) and value in {"0", "55"}:
+            return int(value)
+        if type(value) is not int:
+            raise ValueError("Retention must be an explicitly supported number of days")
+        return value
+
     @model_validator(mode="after")
     def auth_configuration(self):
         if self.app_env == "participant":
@@ -95,6 +109,11 @@ class Settings(BaseSettings):
             if not all((self.study_notice, self.study_contact, self.study_material_retention)):
                 raise ValueError("Participant notice, contact and research retention are required")
         if self.llm_adapter == "openrouter":
+            if self.llm_provider_retention_days == 55 and (
+                self.llm_provider != "google-ai-studio"
+                or self.llm_provider_response_name != "Google AI Studio"
+            ):
+                raise ValueError("Approved retention is limited to Google AI Studio")
             required = (
                 self.openrouter_api_key.get_secret_value(),
                 self.llm_provider,

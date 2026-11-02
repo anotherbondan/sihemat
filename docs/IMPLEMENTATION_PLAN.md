@@ -1,6 +1,12 @@
 # Urutan implementasi - satu slice per tugas
 
-Current recovery slice (2 Nov): restore functional Flutter paths, complete local
+Deployment slice (2 Nov): Railway API/worker/one Beat/PostgreSQL/Redis are now
+running at https://api-production-fc736.up.railway.app. Initial migrations, HTTPS
+smoke, schema parity, live Firebase reads and worker/scheduler checks pass. See
+[RAILWAY_RESULTS](RAILWAY_RESULTS.md). Next: signed Android connection/device UAT,
+reviewed live-provider evaluation and managed backup restoration/expiry evidence.
+
+Earlier recovery slice (2 Nov): restore functional Flutter paths, complete local
 voice/push/lifecycle/provider features and prepare reproducible deployment. See
 [MVP_RELEASE_RESULTS](MVP_RELEASE_RESULTS.md) for current implementation and exact
 verification. User deferred credential/deployment execution while finishing features.

@@ -47,8 +47,10 @@ Sebelum peserta: tetapkan research_completed_at dan retention policy; inventaris
 DB, caches, queue payload, logs, exports, backups dan temporary audio. Simpan
 payload job minimal IDs. Backup restore wajib menerapkan deletion ledger sebelum
 akses dibuka; crypto-erasure hanya boleh diklaim jika mekanismenya benar ada.
-Research dataset pseudonymous disimpan terpisah; masa retensinya belum ditetapkan
-D09, sehingga bukan bagian dari default operational purge yang menghapus semuanya.
+Research dataset pseudonymous disimpan terpisah. Pada2 Nov2026 pemilik penelitian
+menetapkan retensi kuesioner/transkrip maksimal30 hari setelah riset dinyatakan
+selesai (D09), terpisah dari penghapusan operasional; backend tidak otomatis
+menghapus bahan penelitian yang disimpan di luar aplikasi.
 Jangan menghapus data nyata dari environment pengguna sebagai 'test'; siapkan dry
 run, synthetic acceptance evidence dan jalur operasional terotorisasi.
 

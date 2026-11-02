@@ -9,6 +9,7 @@ import 'package:hebat/features/ledger/ledger_repository.dart';
 import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
 import 'planning_flow_test.dart' show waitText, tapText, fill;
+import 'support/effective_time_fixture.dart';
 
 Future<void> visibleText(WidgetTester t, String text) async {
   await t.pump(const Duration(seconds: 1));
@@ -72,11 +73,7 @@ void main() {
       await tapText(t, 'Masuk dengan Google');
       await waitText(t, 'Saldo awal');
       await fill(t, 'Nominal IDR (contoh 25000.00)', '1000000.00');
-      await fill(
-        t,
-        'Waktu efektif ISO 8601 dengan offset',
-        '2026-01-01T00:00:00Z',
-      );
+      await seedEffectiveTime(t, '2026-01-01T00:00:00Z');
       await tapText(t, 'Tinjau');
       await tapText(t, 'Konfirmasi simpan');
       await waitText(t, 'Saldo tercatat: Rp1.000.000,00');

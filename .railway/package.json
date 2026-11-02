@@ -1,0 +1,11 @@
+{
+  "name": "hebat-railway",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test railway.test.mjs"
+  },
+  "devDependencies": {"railway": "3.16.0", "typescript": "7.0.2"}
+}

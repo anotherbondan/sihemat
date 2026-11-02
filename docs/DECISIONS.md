@@ -15,7 +15,7 @@ Current user instructions dapat memperbarui keputusan; catat asal dan dampaknya.
 | D06 | DEFAULT | Aggregate IDR per akun, Decimal/NUMERIC, API strings, Asia/Jakarta baseline, strict threshold '<', horizon calendar; rincian FINANCIAL_RULES |
 | D07 | CONFIRMED | Confirmed financial change creates new 30-day shortfall or earlier first breach, comparing complete old/new forecasts at identical as_of and threshold. Recompute on relevant confirmed changes and daily 08:00 WIB; persist immediately; push new/reopened episodes only, at most once/type/24h; quiet 21:00-08:00 WIB and recheck before delivery. No snooze UI in initial pilot |
 | D08 | DEFAULT | Modular monolith, direct provider adapters, uv/Python + pytest/Ruff, satu Flutter state approach sesudah inspeksi; dependency versions dipilih/locked M0 |
-| D09 | CONFIRMED / OPEN | Research owner: user, supported by backend developer; no raw app-data research exports; operational purge <=30 days after declared study completion. Exact completion date, separate questionnaire/interview retention, provider privacy review and purge implementation remain OPEN |
+| D09 | CONFIRMED / OPEN | Research owner: user, supported by backend developer; participant contact Rasyad, rasyad.zulham@ui.ac.id (confirmed 2 Nov). No raw app-data research exports. Operational app data/team backups and separately stored questionnaire/interview materials each have a maximum30-day retention after declared study completion. Actual completion date, provider privacy review and hosted purge/backup evidence remain OPEN |
 | D10 | CONFIRMED | Batas rencana Rp1000000 untuk development+testing total; bukan realisasi, bukan tarif bulanan |
 | D11 | DEFAULT | Nonpersistent what-if snapshot, revision/idempotency, outbox untuk warning delivery; policy runtime dipastikan sebelum M4/M5 |
 | D12 | OPEN | Widget home-screen, multi-wallet, offline queue dan brand; widget opsional, lainnya bukan MVP yang disahkan |
@@ -67,6 +67,16 @@ process override for API, migrations and checks. This is a local environment cho
   credentials, evaluated routing/privacy and measured costs are still not evidence.
 
 ## Rekam perubahan
+
+2026-11-02 notice/contact/retention resolution: user requested suggested field
+values, then supplied Rasyad, rasyad.zulham@ui.ac.id and explicitly accepted a
+maximum30-day retention for research materials after declared completion.
+`deploy/participant-notice.json` describes Firebase, Railway Singapore, Android
+SpeechRecognizer and current fake LLM/push adapters. Separate questionnaire/
+interview materials now have an explicit owner decision; this was not inferred
+from the previously confirmed operational-data/team-backup ceiling. No actual
+completion date or purge execution is implied. Update notice/provider wording and
+renew consent before activating the reviewed live model/push configuration.
 
 2026-11-02 D23 DEFAULT, implementation of the approved recovery plan: retain the
 existing Flutter design while restoring its functional controls; owner-bound
@@ -178,6 +188,16 @@ Session device UUID/retry state is memory-only. The native gateway supplies no F
 token. Persistent device rebind after process restart, real adapter timeouts, FCM
 configuration and OS delivery/deep-link UAT are M6 gates before live activation.
 Denial never gates ledger access. No live provider or deployment was activated.
+
+2026-11-02 Railway engineering defaults: use current TypeScript IaC (SDK3.16.0,
+CLI5.71.0, authoring Node24), dedicated hebat-uat project, Singapore private
+PostgreSQL/Redis and API/worker/one Beat sharing the Docker image. Upload the
+current checkout; no GitHub autodeploy is assumed. Participant mode and reviewed
+research fields remain required; fake providers remain default. Seal a Firebase
+service-account JSON runtime variable and load it in memory for all three Admin
+consumers, retaining ADC compatibility elsewhere. No account credential, notice,
+cost-limit change, backup policy or live acceptance is invented. Stop the old Beat
+before any replacement/config apply; replica count alone is not a scheduler lease.
 
 2026-10-28: user changes D04 voice implementation for the Android prototype from
 Google Cloud STT to Android `SpeechRecognizer` default recognition service. This

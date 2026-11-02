@@ -3,6 +3,7 @@ import '../../design/hebat_navigation.dart';
 import '../../design/hebat_theme.dart';
 
 import 'ledger_repository.dart';
+import 'effective_time.dart';
 import '../warnings/push_permission.dart';
 
 class LedgerScreen extends StatefulWidget {
@@ -28,6 +29,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
   Map<String, dynamic>? warnings;
   final items = <Map<String, dynamic>>[];
   String? cursor, error;
+  String? amountError, timeError, safeError;
   bool busy = false,
       transactions = false,
       editing = false,
@@ -134,7 +136,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
         dashboard = d;
         warnings = warningSnapshot;
         if (s['opening_at'] == null && when.text.isEmpty) {
-          when.text = DateTime.now().toUtc().toIso8601String();
+          when.text = effectiveTimeIso(DateTime.now());
         }
         items
           ..clear()
@@ -169,14 +171,14 @@ class _LedgerScreenState extends State<LedgerScreen> {
       pending = null;
       error = null;
       editingId = item?['id'] as String?;
+      amountError = timeError = safeError = null;
       if (anchor) {
         amount.text = setup?['opening_balance'] as String? ?? '';
         when.text = setup?['opening_at'] as String? ?? '';
       } else {
         amount.text = item?['amount'] as String? ?? '';
         when.text =
-            item?['occurred_at'] as String? ??
-            DateTime.now().toUtc().toIso8601String();
+            item?['occurred_at'] as String? ?? effectiveTimeIso(DateTime.now());
       }
       safe.text = setup?['safe_balance'] as String? ?? '';
       category.text = item?['category'] as String? ?? '';
@@ -343,20 +345,34 @@ class _LedgerScreenState extends State<LedgerScreen> {
   bool get anchorForm => !anchored || correction;
   void _review() {
     if (needsReload || busy) return;
-    if (!RegExp(r'^-?(0|[1-9][0-9]{0,17})\.[0-9]{2}$').hasMatch(amount.text) ||
-        (!anchorForm &&
-            (amount.text.startsWith('-') || amount.text == '0.00')) ||
-        !RegExp(r'(Z|[+-]\d\d:\d\d)$').hasMatch(when.text) ||
-        DateTime.tryParse(when.text) == null ||
-        (anchorForm &&
-            safe.text.isNotEmpty &&
-            !RegExp(r'^(0|[1-9][0-9]{0,17})\.[0-9]{2}$').hasMatch(safe.text))) {
-      setState(
-        () => error =
-            'Periksa nominal (contoh 25000.00) dan waktu ISO dengan offset.',
+    FocusScope.of(context).unfocus();
+    final value = canonicalMoneyInput(amount.text);
+    final threshold = safe.text.trim().isEmpty
+        ? null
+        : canonicalMoneyInput(safe.text);
+    final instant = parseEffectiveTime(when.text);
+    amountError = value == null
+        ? 'Isi nominal rupiah, contoh 1000000; maksimal 2 angka desimal.'
+        : !anchorForm && (value.startsWith('-') || value == '0.00')
+        ? 'Nominal transaksi harus lebih dari nol.'
+        : null;
+    timeError = instant == null ? 'Pilih tanggal dan jam efektif.' : null;
+    safeError =
+        anchorForm &&
+            safe.text.trim().isNotEmpty &&
+            (threshold == null || threshold.startsWith('-'))
+        ? 'Batas aman harus nol atau positif, contoh 50000.'
+        : null;
+    if (amountError != null || timeError != null || safeError != null) {
+      setState(() => error = 'Periksa kolom yang ditandai sebelum meninjau.');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Periksa kolom yang ditandai.')),
       );
       return;
     }
+    amount.text = value!;
+    if (anchorForm) safe.text = threshold ?? '';
+    when.text = effectiveTimeIso(instant!);
     final body = <String, dynamic>{'expected_revision': revision};
     if (anchorForm) {
       body.addAll({
@@ -991,128 +1007,142 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 : 'Edit transaksi',
             style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
           ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(error!),
+            ),
           const SizedBox(height: 18),
-          if (!anchorForm)
-            Row(
-              children: [
-                Expanded(
-                  child: _formChoice(
-                    'Pengeluaran',
-                    kind == 'expense',
-                    () => setState(() => kind = 'expense'),
+          if (!review) ...[
+            if (!anchorForm)
+              Row(
+                children: [
+                  Expanded(
+                    child: _formChoice(
+                      'Pengeluaran',
+                      kind == 'expense',
+                      () => setState(() => kind = 'expense'),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _formChoice(
-                    'Pemasukan',
-                    kind == 'income',
-                    () => setState(() => kind = 'income'),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _formChoice(
+                      'Pemasukan',
+                      kind == 'income',
+                      () => setState(() => kind = 'income'),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          _formField('Nominal IDR (contoh 25000.00)', amount),
-          _formField('Waktu transaksi (tanggal, jam, zona waktu)', when),
-          if (!anchorForm) ...[
-            _formField('Kategori', category),
-            _formField('Catatan', note),
-            _formField('Sumber pemasukan opsional', incomeSource),
-            Row(
-              children: [
-                Expanded(
-                  child: _formChoice(
-                    'Wajib',
-                    essentiality == 'mandatory',
-                    () => setState(() {
-                      essentiality = 'mandatory';
-                      metadataTouched = true;
-                    }),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _formChoice(
-                    'Fleksibel',
-                    essentiality == 'flexible',
-                    () => setState(() {
-                      essentiality = 'flexible';
-                      metadataTouched = true;
-                    }),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _formChoice(
-                    'Belum ditentukan',
-                    essentiality == null,
-                    () => setState(() {
-                      essentiality = null;
-                      metadataTouched = true;
-                    }),
-                  ),
-                ),
-              ],
-            ),
-            for (final a in allocations)
-              ListTile(
-                title: Text(
-                  'Realisasi ${a['schedule_id']}/${a['occurrence_on']}: ${a['amount']}',
-                ),
-                trailing: TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => setState(() {
-                          allocations.remove(a);
-                          allocationsTouched = true;
-                        }),
-                  child: const Text('Lepas'),
-                ),
+                ],
               ),
-            TextButton(
-              onPressed: busy ? null : _chooseOccurrences,
-              child: const Text('Hubungkan ke jadwal'),
+            _formField('Nominal IDR (contoh 25000.00)', amount),
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: EffectiveTimeField(
+                controller: when,
+                enabled: !busy && !needsReload,
+                errorText: timeError,
+              ),
             ),
-            if (choices.isNotEmpty) ...[
-              DropdownButton<String>(
-                isExpanded: true,
-                value: selectedOccurrence,
-                hint: const Text('Pilih jadwal'),
-                items: choices
-                    .map(
-                      (o) => DropdownMenuItem(
-                        value: '${o['schedule_id']}/${o['occurrence_on']}',
-                        child: Text(
-                          '${o['due_on']} / ${o['source']} / sisa ${o['remaining']}',
+            if (!anchorForm) ...[
+              _formField('Kategori', category),
+              _formField('Catatan', note),
+              _formField('Sumber pemasukan opsional', incomeSource),
+              Row(
+                children: [
+                  Expanded(
+                    child: _formChoice(
+                      'Wajib',
+                      essentiality == 'mandatory',
+                      () => setState(() {
+                        essentiality = 'mandatory';
+                        metadataTouched = true;
+                      }),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _formChoice(
+                      'Fleksibel',
+                      essentiality == 'flexible',
+                      () => setState(() {
+                        essentiality = 'flexible';
+                        metadataTouched = true;
+                      }),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _formChoice(
+                      'Belum ditentukan',
+                      essentiality == null,
+                      () => setState(() {
+                        essentiality = null;
+                        metadataTouched = true;
+                      }),
+                    ),
+                  ),
+                ],
+              ),
+              for (final a in allocations)
+                ListTile(
+                  title: Text(
+                    'Realisasi ${a['schedule_id']}/${a['occurrence_on']}: ${a['amount']}',
+                  ),
+                  trailing: TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => setState(() {
+                            allocations.remove(a);
+                            allocationsTouched = true;
+                          }),
+                    child: const Text('Lepas'),
+                  ),
+                ),
+              TextButton(
+                onPressed: busy ? null : _chooseOccurrences,
+                child: const Text('Pilih occurrence untuk realisasi'),
+              ),
+              if (choices.isNotEmpty) ...[
+                DropdownButton<String>(
+                  isExpanded: true,
+                  value: selectedOccurrence,
+                  hint: const Text('Pilih occurrence'),
+                  items: choices
+                      .map(
+                        (o) => DropdownMenuItem(
+                          value: '${o['schedule_id']}/${o['occurrence_on']}',
+                          child: Text(
+                            '${o['due_on']} / ${o['source']} / sisa ${o['remaining']}',
+                          ),
                         ),
-                      ),
-                    )
-                    .toList(),
-                onChanged: busy
-                    ? null
-                    : (v) => setState(() => selectedOccurrence = v),
-              ),
-              TextField(
-                controller: allocationAmount,
-                decoration: const InputDecoration(
-                  labelText: 'Nominal realisasi IDR (100000.00)',
+                      )
+                      .toList(),
+                  onChanged: busy
+                      ? null
+                      : (v) => setState(() => selectedOccurrence = v),
                 ),
+                TextField(
+                  controller: allocationAmount,
+                  decoration: const InputDecoration(
+                    labelText: 'Nominal realisasi IDR (100000.00)',
+                  ),
+                ),
+                TextButton(
+                  onPressed: busy ? null : _addAllocation,
+                  child: const Text('Tambahkan realisasi ke review'),
+                ),
+              ],
+              if (occurrenceNext != null)
+                TextButton(
+                  onPressed: busy ? null : () => _chooseOccurrences(more: true),
+                  child: const Text('Pilihan occurrence berikutnya'),
+                ),
+              const Text(
+                'Alokasi hanya atas pilihan Anda. Backend memvalidasi arah, nominal, dan sisa.',
               ),
-              TextButton(
-                onPressed: busy ? null : _addAllocation,
-                child: const Text('Tambahkan realisasi ke review'),
-              ),
-            ],
-            if (occurrenceNext != null)
-              TextButton(
-                onPressed: busy ? null : () => _chooseOccurrences(more: true),
-                child: const Text('Pilihan occurrence berikutnya'),
-              ),
-            const Text(
-              'Jumlah yang dihubungkan ke jadwal hanya berubah setelah Anda mengonfirmasi transaksi.',
-            ),
-          ] else
-            _formField('Batas aman opsional', safe),
+            ] else
+              _formField('Batas aman opsional', safe),
+          ],
           if (review) ...[
             const SizedBox(height: 14),
             _formReviewCard(),
@@ -1137,7 +1167,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 Expanded(
                   flex: 2,
                   child: FilledButton(
-                    onPressed: busy ? null : _review,
+                    onPressed: busy || needsReload ? null : _review,
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF6E1D2D),
                       minimumSize: const Size.fromHeight(50),
@@ -1159,6 +1189,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
     child: TextField(
       controller: controller,
       enabled: !busy,
+      keyboardType: controller == amount || controller == safe
+          ? TextInputType.numberWithOptions(
+              decimal: true,
+              signed: controller == amount && anchorForm,
+            )
+          : TextInputType.text,
       onChanged: controller == incomeSource
           ? (_) => metadataTouched = true
           : null,
@@ -1169,6 +1205,15 @@ class _LedgerScreenState extends State<LedgerScreen> {
           : TextInputType.text,
       decoration: InputDecoration(
         labelText: label,
+        errorText: controller == amount
+            ? amountError
+            : controller == safe
+            ? safeError
+            : null,
+        errorMaxLines: 3,
+        helperText: controller == amount || controller == safe
+            ? 'Rupiah bulat boleh, tanpa pemisah ribuan.'
+            : null,
         filled: true,
         fillColor: const Color(0xFFFBF7F1),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
@@ -1204,7 +1249,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Nominal: ${formatIdr(amount.text)}'),
-        Text('Waktu: ${when.text}'),
+        Text('Waktu: ${formatEffectiveTime(when.text)}'),
         if (!anchorForm) ...[
           for (final a in allocations)
             Text(
@@ -1344,21 +1389,32 @@ class _LedgerScreenState extends State<LedgerScreen> {
               if (!review) ...[
                 TextField(
                   controller: amount,
-                  decoration: const InputDecoration(
+                  keyboardType: const TextInputType.numberWithOptions(
+                    signed: true,
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
                     labelText: 'Nominal IDR (contoh 25000.00)',
+                    errorText: amountError,
+                    errorMaxLines: 3,
+                    helperText: 'Rupiah bulat boleh, tanpa pemisah ribuan.',
                   ),
                 ),
-                TextField(
+                EffectiveTimeField(
                   controller: when,
-                  decoration: const InputDecoration(
-                    labelText: 'Waktu efektif ISO 8601 dengan offset',
-                  ),
+                  enabled: !busy && !needsReload,
+                  errorText: timeError,
                 ),
                 if (anchorForm)
                   TextField(
                     controller: safe,
-                    decoration: const InputDecoration(
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
                       labelText: 'Batas aman opsional',
+                      errorText: safeError,
+                      errorMaxLines: 3,
                     ),
                   )
                 else ...[
@@ -1496,12 +1552,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
                   ),
                 ],
                 FilledButton(
-                  onPressed: busy ? null : _review,
+                  onPressed: busy || needsReload ? null : _review,
                   child: const Text('Tinjau'),
                 ),
               ] else ...[
                 Text('Tinjau: ${formatIdr(amount.text)}'),
-                Text('Waktu: ${when.text}'),
+                Text('Waktu: ${formatEffectiveTime(when.text)}'),
                 if (anchorForm)
                   Text(
                     'Batas aman: ${safe.text.isEmpty ? 'Belum diatur' : formatIdr(safe.text)}',

@@ -123,6 +123,55 @@ def test_live_adapter_pins_route_minimizes_context_and_preserves_exact_cost():
     assert result.metadata["cost_usd"] == "0.000123456789"
 
 
+def test_retention_opt_in_is_provider_specific_and_invalidates_previous_consent():
+    previous = configured()
+    with pytest.raises(ValidationError):
+        configured(llm_provider_retention_days=55)
+    with pytest.raises(ValidationError):
+        configured(llm_provider_retention_days=30)
+    approved = configured(
+        llm_provider="google-ai-studio",
+        llm_provider_response_name="Google AI Studio",
+        llm_provider_retention_days=55,
+    )
+    zero_retention = configured(
+        llm_provider="google-ai-studio", llm_provider_response_name="Google AI Studio"
+    )
+    assert approved.notice_version != zero_retention.notice_version != previous.notice_version
+    calls = []
+
+    def transport(key, payload, timeout):
+        calls.append(payload)
+        return {
+            "model": approved.llm_primary_model,
+            "provider": "Google AI Studio",
+            "usage": {"cost": Decimal("0.0001")},
+            "choices": [
+                {
+                    "finish_reason": "stop",
+                    "message": {"content": json.dumps(FakeLlm().propose("unknown"))},
+                }
+            ],
+        }
+
+    OpenRouterLlm(approved, BudgetStub(), transport).propose("unknown", {"budget_owner": "owner"})
+    assert calls[0]["provider"]["only"] == ["google-ai-studio"]
+    assert calls[0]["provider"]["allow_fallbacks"] is False
+    assert calls[0]["provider"]["zdr"] is False
+    assert calls[0]["provider"]["data_collection"] == "allow"
+
+
+def test_retention_runtime_environment_and_unsupported_policy_fail_closed(monkeypatch):
+    route = {"llm_provider": "google-ai-studio", "llm_provider_response_name": "Google AI Studio"}
+    monkeypatch.setenv("LLM_PROVIDER_RETENTION_DAYS", "55")
+    assert configured(**route).llm_provider_retention_days == 55
+    monkeypatch.setenv("LLM_PROVIDER_RETENTION_DAYS", "0")
+    assert configured(**route).llm_provider_retention_days == 0
+    monkeypatch.setenv("LLM_PROVIDER_RETENTION_DAYS", "30")
+    with pytest.raises(ValidationError):
+        configured(**route)
+
+
 @pytest.mark.parametrize("outcome", ["timeout", "missing_usage", "wrong_provider", "malformed"])
 def test_live_failure_never_retries_or_releases_uncertain_cost(outcome):
     budget = BudgetStub()

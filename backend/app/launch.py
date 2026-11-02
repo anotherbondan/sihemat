@@ -5,12 +5,14 @@ import sys
 
 from app.core.database import database_connection
 from app.core.settings import Settings
+from app.integrations.firebase_credentials import check_runtime_credentials
 from app.migrate import assert_current
 
 
 def main():
     try:
         settings = Settings()
+        check_runtime_credentials(settings)
         if sys.argv[1:] == ["check"]:
             with database_connection(settings) as connection:
                 assert_current(connection, settings)

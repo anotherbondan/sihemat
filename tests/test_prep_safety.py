@@ -52,7 +52,8 @@ class SourceInventoryPolicy(unittest.TestCase):
             root = Path(directory)
             for name in ('docs/STATUS.md', 'contracts/example.json',
                          'backend/.venv/dependency/README.md',
-                         'mobile/build/generated.json', 'data/private/session.json'):
+                         'mobile/build/generated.json', 'data/private/session.json',
+                         '.railway/node_modules/dependency/package.json'):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text('synthetic', encoding='utf-8')

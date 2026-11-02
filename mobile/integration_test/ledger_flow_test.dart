@@ -9,6 +9,7 @@ import 'package:hebat/features/health/health_repository.dart';
 import 'package:hebat/features/ledger/ledger_repository.dart';
 import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
+import 'support/effective_time_fixture.dart';
 
 Future<void> waitText(WidgetTester tester, String text) async {
   for (var i = 0; i < 100 && find.text(text).evaluate().isEmpty; i++) {
@@ -75,10 +76,7 @@ void main() {
       }
 
       await amount('1000000.00');
-      await tester.enterText(
-        find.byType(TextField).at(1),
-        '2026-01-01T00:00:00Z',
-      );
+      await seedEffectiveTime(tester, '2026-01-01T00:00:00Z');
       await tapText(tester, 'Tinjau');
       await tapText(tester, 'Konfirmasi simpan');
       await waitText(tester, 'Saldo tercatat: Rp1.000.000,00');
@@ -86,7 +84,7 @@ void main() {
       Future<void> create(String value, String stamp, bool income) async {
         await tapText(tester, 'Tambah transaksi');
         await amount(value);
-        await tester.enterText(find.byType(TextField).at(1), stamp);
+        await seedEffectiveTime(tester, stamp);
         if (income) {
           await tester.ensureVisible(find.byType(DropdownButton<String>));
           await tester.tap(find.byType(DropdownButton<String>));
@@ -125,10 +123,7 @@ void main() {
       expect(find.text('Saldo tercatat: Rp1.500.000,00'), findsNothing);
       expect((await ledger.read('transactions'))['items'], isEmpty);
       await amount('0.00');
-      await tester.enterText(
-        find.byType(TextField).at(1),
-        '2026-01-01T00:00:00Z',
-      );
+      await seedEffectiveTime(tester, '2026-01-01T00:00:00Z');
       await tapText(tester, 'Tinjau');
       await tapText(tester, 'Konfirmasi simpan');
       await waitText(tester, 'Saldo tercatat: Rp0,00');

@@ -134,3 +134,29 @@ No live FCM SDK, provider retention or pricing is inferred from these references
   [configuration schema](https://railway.com/railway.schema.json):
   shared Docker build, role-specific start/pre-deploy commands and startup readiness.
   Configurations/builds are preparation; no hosted service or billing was inspected.
+
+## Railway deployment references (checked 2 Nov 2026)
+
+- [Infrastructure as Code](https://docs.railway.com/infrastructure-as-code) and
+  [reference](https://docs.railway.com/infrastructure-as-code/reference): new
+  services use IaC; legacy Config as Code ends1 Dec2026. Database helpers own
+  provisioning, shared references require existing values, source may be omitted
+  for CLI uploads, generated domains remain outside the authoring file.
+- [Regions](https://docs.railway.com/deployments/regions): Singapore identifier
+  `asia-southeast1-eqsg3a`; verify placement on the actual workspace after access.
+- [CLI config](https://docs.railway.com/cli/config),
+  [usage](https://docs.railway.com/cli/usage), and
+  [cost controls](https://docs.railway.com/pricing/cost-control): redacted plans,
+  explicit applies and workspace-level budget scope. CLI5.71.0 help additionally
+  checked locally for `up`, `domain`, `down`, `init`, `login` and `config apply`.
+- [Deployment reference](https://docs.railway.com/deployments/reference): default
+  replacement startup may overlap; one Beat replica alone is not a lease.
+- [Restart policy](https://docs.railway.com/deployments/restart-policy) and
+  [Serverless](https://docs.railway.com/deployments/serverless): default On Failure
+  and opt-in sleeping. Authenticated config readback normalizes those defaults
+  to omitted fields and placement to multiRegionConfig; canonical authoring gives
+  a no-change plan for the newly provisioned project.
+- [Firebase Admin setup](https://firebase.google.com/docs/admin/setup): server
+  service-account/ADC setup. Installed Admin7.7.0 locally accepts dictionary
+  Certificate credentials, tested offline with generated synthetic keys. No live
+  Firebase IAM permissions or provider delivery were verified.

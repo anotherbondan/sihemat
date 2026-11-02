@@ -8,6 +8,7 @@ import 'package:hebat/features/health/health_repository.dart';
 import 'package:hebat/features/ledger/ledger_repository.dart';
 import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
+import 'support/effective_time_fixture.dart';
 
 Future<void> waitText(WidgetTester t, String text) async {
   for (var i = 0; i < 100 && find.text(text).evaluate().isEmpty; i++) {
@@ -100,11 +101,7 @@ void main() {
       await tapText(t, 'Masuk dengan Google');
       await waitText(t, 'Saldo awal');
       await fill(t, 'Nominal IDR (contoh 25000.00)', '2000000.00');
-      await fill(
-        t,
-        'Waktu efektif ISO 8601 dengan offset',
-        '2026-01-01T00:00:00Z',
-      );
+      await seedEffectiveTime(t, '2026-01-01T00:00:00Z');
       await fill(t, 'Batas aman opsional', '1000000.00');
       await tapText(t, 'Tinjau');
       await tapText(t, 'Konfirmasi simpan');
@@ -160,11 +157,7 @@ void main() {
       await waitText(t, 'Tambah transaksi');
       await tapText(t, 'Tambah transaksi');
       await fill(t, 'Nominal IDR (contoh 25000.00)', '150000.00');
-      await fill(
-        t,
-        'Waktu efektif ISO 8601 dengan offset',
-        '2026-01-02T00:00:00Z',
-      );
+      await seedEffectiveTime(t, '2026-01-02T00:00:00Z');
       await tapText(t, 'Pilih occurrence untuk realisasi');
       await waitText(t, 'Pilih occurrence');
       final dd = find.byType(DropdownButton<String>).last;
