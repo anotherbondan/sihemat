@@ -394,9 +394,501 @@ class _AssistantScreenState extends State<AssistantScreen> {
         Text('Riwayat parsial sejak ${d['coverage_start']}.'),
     ],
   );
+
+  String compactIdr(String amount) => formatIdr(amount).replaceAll(',00', '');
+
+  String draftStatus(String status) =>
+      const {
+        'needs_confirmation': 'DRAFT · belum tersimpan',
+        'needs_clarification': 'DRAFT · perlu dilengkapi',
+        'confirmed': 'TRANSAKSI · tersimpan',
+        'stale': 'DRAFT · acuan berubah',
+        'expired': 'DRAFT · kedaluwarsa',
+      }[status] ??
+      'DRAFT';
+
+  Widget draftCard(DraftView draft, {bool reviewMode = false}) {
+    final item = draft.item;
+    final kindLabel = item['kind'] == 'income' ? 'Pemasukan' : 'Pengeluaran';
+    final status = draft.status;
+    final canConfirm = status == 'needs_confirmation';
+    return Container(
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFBF7F1),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFF6E1D2D), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  draftStatus(status),
+                  style: const TextStyle(
+                    color: Color(0xFF765E5B),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: item['kind'] == 'income'
+                      ? const Color(0xFFDDEFE6)
+                      : const Color(0xFFFFDAD8),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  kindLabel,
+                  style: TextStyle(
+                    color: item['kind'] == 'income'
+                        ? const Color(0xFF216B54)
+                        : const Color(0xFFC52B1D),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            item['amount'] == null
+                ? 'Nominal belum diketahui'
+                : compactIdr(item['amount'] as String),
+            style: const TextStyle(
+              color: Color(0xFF241318),
+              fontSize: 30,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text('Kategori: ${item['category'] ?? 'Belum ditentukan'}'),
+          Text('Tanggal: ${item['occurred_on'] ?? 'Belum diketahui'}'),
+          Text(
+            'Waktu: ${draft.data['occurred_at'] ?? 'Belum ditentukan'} ${draft.data['timezone'] ?? ''}',
+          ),
+          Text('Catatan: ${item['description'] ?? 'Belum ada uraian'}'),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: [
+              _chip(
+                'Wajib',
+                item['essentiality'] == 'mandatory',
+                () => form(draft),
+              ),
+              _chip(
+                'Fleksibel',
+                item['essentiality'] == 'flexible',
+                () => form(draft),
+              ),
+            ],
+          ),
+          if ((draft.data['issues'] as List).isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 10),
+              child: Text(
+                'Beberapa bagian perlu dilengkapi sebelum konfirmasi.',
+                style: TextStyle(color: Color(0xFFC52B1D)),
+              ),
+            ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: blocked ? null : () => form(draft),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF6E1D2D),
+                    minimumSize: const Size.fromHeight(50),
+                    side: const BorderSide(color: Color(0xFF6E1D2D)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: const Text('Koreksi draft'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  onPressed: blocked || !canConfirm
+                      ? null
+                      : () => act(
+                          'confirm',
+                          LedgerOperation(
+                            'POST',
+                            'transaction-drafts/${draft.id}/confirm',
+                            {
+                              'expected_revision': revision,
+                              'expected_draft_version': draft.version,
+                            },
+                          ),
+                        ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF6E1D2D),
+                    minimumSize: const Size.fromHeight(50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(
+                    reviewMode ? 'Konfirmasi transaksi' : 'Konfirmasi',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(String label, bool selected, VoidCallback onTap) => ActionChip(
+    label: Text(label),
+    onPressed: blocked ? null : onTap,
+    side: BorderSide(
+      color: selected ? const Color(0xFF6E1D2D) : const Color(0xFFDCCFC0),
+    ),
+    backgroundColor: selected
+        ? const Color(0xFFF1D9D4)
+        : const Color(0xFFFBF7F1),
+    labelStyle: TextStyle(
+      color: const Color(0xFF6E1D2D),
+      fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+    ),
+  );
+
+  Widget _messageBubble(Map<String, dynamic> message) {
+    final user = message['role'] == 'user';
+    return Align(
+      alignment: user ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 360),
+        margin: const EdgeInsets.only(top: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: user ? const Color(0xFF6E1D2D) : const Color(0xFFFBF7F1),
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(16),
+            topRight: const Radius.circular(16),
+            bottomLeft: Radius.circular(user ? 16 : 4),
+            bottomRight: Radius.circular(user ? 4 : 16),
+          ),
+          border: user ? null : Border.all(color: const Color(0xFFDCCFC0)),
+        ),
+        child: Text(
+          message['content'] as String? ?? '',
+          style: TextStyle(
+            color: user ? const Color(0xFFFFFBF7) : const Color(0xFF241318),
+            fontSize: 16,
+            height: 1.35,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _editDraftPanel() => Container(
+    margin: const EdgeInsets.only(top: 18),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFBF7F1),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFF6E1D2D)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Koreksi draft',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 12),
+        DropdownButton<String>(
+          value: kind,
+          hint: const Text('Pilih arah transaksi'),
+          items: const [
+            DropdownMenuItem(value: 'income', child: Text('Pemasukan')),
+            DropdownMenuItem(value: 'expense', child: Text('Pengeluaran')),
+          ],
+          onChanged: blocked ? null : (value) => setState(() => kind = value),
+        ),
+        field('amount', 'Nominal draft IDR'),
+        field('occurred_on', 'Tanggal draft YYYY-MM-DD'),
+        field('occurred_at', 'Waktu efektif ISO dengan offset'),
+        field('description', 'Uraian draft'),
+        field('category', 'Kategori draft opsional'),
+        field('income_source', 'Sumber pemasukan opsional'),
+        DropdownButton<String>(
+          value: essentiality,
+          hint: const Text('Penandaan belum ditentukan'),
+          items: const [
+            DropdownMenuItem(value: 'mandatory', child: Text('Wajib')),
+            DropdownMenuItem(value: 'flexible', child: Text('Fleksibel')),
+            DropdownMenuItem(
+              value: 'unspecified',
+              child: Text('Tidak ditentukan'),
+            ),
+          ],
+          onChanged: blocked
+              ? null
+              : (value) => setState(() => essentiality = value),
+        ),
+        const SizedBox(height: 10),
+        FilledButton(
+          onPressed: blocked ? null : prepareReview,
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF6E1D2D),
+          ),
+          child: const Text('Tinjau koreksi draft'),
+        ),
+        TextButton(
+          onPressed: blocked ? null : () => setState(() => editing = null),
+          child: const Text('Batal koreksi draft'),
+        ),
+      ],
+    ),
+  );
   bool get blocked => busy || stale || unknown;
+  Widget _assistantDesign(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFFEFE6DA),
+    body: SafeArea(
+      child: ListView(
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Asisten',
+                  style: TextStyle(
+                    color: Color(0xFF241318),
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              OutlinedButton(
+                onPressed: blocked ? null : create,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF6E1D2D),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  side: const BorderSide(color: Color(0xFF6E1D2D)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: const Text('Percakapan baru'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'AI hanya membuat draft. Anda yang mengonfirmasi.',
+            style: TextStyle(color: const Color(0xFF765E5B), fontSize: 14),
+          ),
+          if (busy)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: LinearProgressIndicator(minHeight: 2),
+            ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                error!,
+                style: const TextStyle(color: Color(0xFFC52B1D)),
+              ),
+            ),
+          if (unknown)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: FilledButton(
+                onPressed: busy ? null : () => act(pendingKind!, pending!),
+                child: const Text('Coba operasi yang sama'),
+              ),
+            ),
+          if (cid == null && conversations.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 28),
+              child: Text(
+                'Mulai percakapan untuk mencatat transaksi dengan teks atau suara.',
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ),
+          for (final conversation in conversations)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(conversation['title'] as String),
+              subtitle: Text(conversation['created_at'] as String),
+              selected: conversation['id'] == cid,
+              onTap: blocked
+                  ? null
+                  : () {
+                      cid = conversation['id'] as String;
+                      _load();
+                    },
+            ),
+          if (editing != null) _editDraftPanel(),
+          if (cid != null && editing == null) ...[
+            for (final message in messages.reversed) _messageBubble(message),
+            if (review != null)
+              draftCard(review!, reviewMode: true)
+            else
+              for (final draft in drafts) draftCard(draft),
+            if (messageCursor != null)
+              TextButton(
+                onPressed: blocked ? null : () => more('messages'),
+                child: const Text('Pesan sebelumnya'),
+              ),
+            if (draftCursor != null)
+              TextButton(
+                onPressed: blocked ? null : () => more('drafts'),
+                child: const Text('Draft berikutnya'),
+              ),
+            const SizedBox(height: 18),
+            TextField(
+              controller: text,
+              enabled: !blocked,
+              minLines: 1,
+              maxLines: 4,
+              maxLength: 4000,
+              decoration: InputDecoration(
+                hintText: 'Ketik atau ucapkan transaksi…',
+                filled: true,
+                fillColor: const Color(0xFFFBF7F1),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFFDCCFC0)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFFDCCFC0)),
+                ),
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: blocked
+                        ? null
+                        : voiceState == 'listening'
+                        ? voice.stop
+                        : voice.start,
+                    icon: Icon(
+                      voiceState == 'listening'
+                          ? Icons.stop_circle_outlined
+                          : Icons.mic_none,
+                    ),
+                    label: Text(
+                      voiceState == 'listening' ? 'Berhenti' : 'Suara',
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF6E1D2D),
+                      minimumSize: const Size.fromHeight(50),
+                      side: const BorderSide(color: Color(0xFF6E1D2D)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: FilledButton(
+                    onPressed: blocked ? null : send,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF6E1D2D),
+                      minimumSize: const Size.fromHeight(50),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text('Kirim teks untuk draft'),
+                  ),
+                ),
+              ],
+            ),
+            Center(
+              child: TextButton(
+                onPressed: blocked ? null : widget.manual,
+                child: const Text('Gunakan transaksi manual'),
+              ),
+            ),
+          ],
+          if (cid == null && conversations.isNotEmpty)
+            OutlinedButton(
+              onPressed: blocked ? null : create,
+              child: const Text('Buat percakapan baru'),
+            ),
+        ],
+      ),
+    ),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: 4,
+      backgroundColor: const Color(0xFFFBF7F1),
+      indicatorColor: const Color(0xFFF0DFD5),
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.home_outlined),
+          label: 'Beranda',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.receipt_long_outlined),
+          label: 'Transaksi',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.event_note_outlined),
+          label: 'Jadwal',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.insights_outlined),
+          label: 'Proyeksi',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.chat_bubble_outline),
+          label: 'Asisten',
+        ),
+      ],
+      onDestinationSelected: (index) {
+        switch (index) {
+          case 0:
+            widget.close();
+          case 1:
+            widget.manual();
+          case 2:
+            Navigator.of(
+              context,
+            ).pushNamed('/planning', arguments: {'initialProjection': false});
+          case 3:
+            Navigator.of(
+              context,
+            ).pushNamed('/planning', arguments: {'initialProjection': true});
+        }
+      },
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) => _assistantDesign(context);
+
+  Widget _legacyBuild(BuildContext context) => ListView(
     controller: scroll,
     padding: const EdgeInsets.all(24),
     children: [
