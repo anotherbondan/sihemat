@@ -1,8 +1,22 @@
 # Android pilot operator runbook
 
+Current commands/configuration: [deployment preparation](../deploy/README.md).
+[Release-feature evidence](MVP_RELEASE_RESULTS.md) adds an image/role launcher,
+schema checks, self deletion, pending identity retry, deletion replay and explicit
+study-completion tooling. They do not establish hosted deployment, backup restore
+or participant readiness. D04 uses native Android SpeechRecognizer; the historical
+Cloud STT credential/allowance entries below are superseded for this Android path.
+
+[Railway evidence](RAILWAY_RESULTS.md) now records the actual five-service rollout
+at https://api-production-fc736.up.railway.app, schema/HTTPS/Firebase checks and one
+worker/scheduler. Local build URL settings were updated. Signed/device acceptance,
+live model/push and managed backup restore/expiry are still open; do not substitute
+health checks for those gates.
+
 Owner: backend developer; Flutter developer owns APK/signing; user owns billing,
 research completion and participant access. This runbook contains targets alongside
-verified local commands; Railway deployment and restore remain unexecuted targets. Never run an invented command.
+verified commands; Railway hosting is verified in the newer evidence above, while
+managed backup restore remains unexecuted. Never run an invented command.
 
 ## Current setup and evidence
 

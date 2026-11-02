@@ -1,5 +1,8 @@
 """Validated local baseline settings; secrets never appear in repr/errors."""
 
+import json
+from decimal import Decimal
+from hashlib import sha256
 from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -12,11 +15,10 @@ ROOT = Path(__file__).resolve().parents[3]
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=ROOT / ".env", extra="ignore", hide_input_in_errors=True
+        env_file=ROOT / ".env", extra="ignore", hide_input_in_errors=True, env_ignore_empty=True
     )
 
-    # Participant/production startup remains unsupported until release gates pass.
-    app_env: Literal["development", "test"] = "development"
+    app_env: Literal["development", "test", "participant"] = "development"
     app_timezone: str = "Asia/Jakarta"
     postgres_host: str = "127.0.0.1"
     postgres_port: int = Field(default=15432, ge=1, le=65535)
@@ -28,16 +30,122 @@ class Settings(BaseSettings):
     redis_url: SecretStr | None = None
     redis_host: str = "127.0.0.1"
     redis_port: int = Field(default=6379, ge=1, le=65535)
-    llm_adapter: Literal["fake"] = "fake"
+    llm_adapter: Literal["fake", "openrouter"] = "fake"
     stt_adapter: Literal["fake"] = "fake"
-    push_adapter: Literal["fake"] = "fake"
+    push_adapter: Literal["fake", "fcm"] = "fake"
+    openrouter_api_key: SecretStr = SecretStr("")
+    llm_primary_model: Literal["google/gemini-2.5-flash-lite"] = "google/gemini-2.5-flash-lite"
+    llm_provider: str = ""
+    llm_provider_response_name: str = ""
+    llm_budget_usd: Decimal | None = Field(
+        default=None, gt=0, le=5, max_digits=20, decimal_places=12
+    )
+    llm_owner_daily_usd: Decimal | None = Field(
+        default=None, gt=0, max_digits=20, decimal_places=12
+    )
+    llm_request_cap_usd: Decimal | None = Field(
+        default=None, gt=0, max_digits=20, decimal_places=12
+    )
+    llm_context_tokens: int | None = Field(default=None, ge=1, le=10000000)
+    llm_input_usd_per_token: Decimal | None = Field(
+        default=None, gt=0, max_digits=20, decimal_places=12
+    )
+    llm_output_usd_per_token: Decimal | None = Field(
+        default=None, gt=0, max_digits=20, decimal_places=12
+    )
+    llm_max_output_tokens: int = Field(default=2048, ge=1, le=8192)
+    llm_timeout_seconds: int = Field(default=8, ge=1, le=10)
+    llm_privacy_reviewed: bool = False
+    # Zero-retention stays the default. The research owner explicitly approved
+    # Google AI Studio's 55-day retention for this pilot on 2 November 2026.
+    llm_provider_retention_days: Literal[0, 55] = 0
+    llm_rates_reviewed: bool = False
+    study_notice_version: str = Field(default="local-preview-v1", min_length=1, max_length=80)
+    study_notice: str = ""
+    study_contact: str = ""
+    study_material_retention: str = ""
     auth_mode: Literal["disabled", "firebase", "emulator"] = "disabled"
     firebase_project_id: str = ""
     firebase_allowed_uids: SecretStr = SecretStr("")
     firebase_auth_emulator_host: str = ""
 
+    @property
+    def notice_version(self):
+        # Configuration changes cannot silently reuse old participant consent.
+        notice = (
+            self.study_notice,
+            self.study_contact,
+            self.study_material_retention,
+            self.llm_adapter,
+            self.llm_provider,
+            self.llm_provider_response_name,
+            self.llm_provider_retention_days,
+            self.llm_primary_model,
+            self.push_adapter,
+        )
+        digest = sha256(json.dumps(notice, ensure_ascii=False).encode()).hexdigest()[:24]
+        return self.study_notice_version + ":" + digest
+
+    @field_validator("llm_primary_model", mode="before")
+    @classmethod
+    def planned_model(cls, value):
+        # Existing local .env templates left this field empty. No alternate model.
+        return value or "google/gemini-2.5-flash-lite"
+
+    @field_validator("llm_provider_retention_days", mode="before")
+    @classmethod
+    def retention_from_environment(cls, value):
+        if isinstance(value, str) and value in {"0", "55"}:
+            return int(value)
+        if type(value) is not int:
+            raise ValueError("Retention must be an explicitly supported number of days")
+        return value
+
     @model_validator(mode="after")
     def auth_configuration(self):
+        if self.app_env == "participant":
+            if self.auth_mode != "firebase":
+                raise ValueError("Participant mode requires live Firebase authentication")
+            if not all((self.study_notice, self.study_contact, self.study_material_retention)):
+                raise ValueError("Participant notice, contact and research retention are required")
+        if self.llm_adapter == "openrouter":
+            if self.llm_provider_retention_days == 55 and (
+                self.llm_provider != "google-ai-studio"
+                or self.llm_provider_response_name != "Google AI Studio"
+            ):
+                raise ValueError("Approved retention is limited to Google AI Studio")
+            required = (
+                self.openrouter_api_key.get_secret_value(),
+                self.llm_provider,
+                self.llm_provider_response_name,
+                self.llm_budget_usd,
+                self.llm_owner_daily_usd,
+                self.llm_request_cap_usd,
+                self.llm_context_tokens,
+                self.llm_input_usd_per_token,
+                self.llm_output_usd_per_token,
+                self.llm_privacy_reviewed,
+                self.llm_rates_reviewed,
+            )
+            if not all(required):
+                raise ValueError(
+                    "Live LLM requires explicit routing, reviewed privacy/rates and durable"
+                    " cost caps"
+                )
+            if self.auth_mode != "firebase":
+                raise ValueError("Live providers require live Firebase authentication")
+            if self.llm_max_output_tokens >= self.llm_context_tokens:
+                raise ValueError("Output limit must be below the reviewed model context limit")
+            # Reserve a full model context at the maximum reviewed token rate.
+            maximum = self.llm_context_tokens * max(
+                self.llm_input_usd_per_token, self.llm_output_usd_per_token
+            )
+            if maximum > min(
+                self.llm_request_cap_usd, self.llm_owner_daily_usd, self.llm_budget_usd
+            ):
+                raise ValueError("Cost caps must cover the worst-case full-context reservation")
+        if self.push_adapter == "fcm" and self.auth_mode != "firebase":
+            raise ValueError("FCM requires live Firebase configuration")
         if self.database_schema.startswith("pg_"):
             raise ValueError("Reserved database schema")
         if self.auth_mode != "disabled" and not self.firebase_project_id:

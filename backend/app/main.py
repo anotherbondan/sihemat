@@ -7,13 +7,15 @@ from fastapi import Depends, FastAPI, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
+from app.account_routes import account_router
 from app.assistant_routes import assistant_router
 from app.core.errors import ErrorResponse, install_error_handlers
 from app.core.settings import Settings
 from app.integrations.identity import Identity, TokenVerifier, token_verifier, unauthenticated
-from app.integrations.providers import fake_providers
+from app.integrations.providers import configured_providers
 from app.ledger_routes import ledger_router
 from app.planning_routes import planning_router
+from app.services.accounts import AccountService, IdentityDeletion
 from app.services.health import HealthService, health_service
 from app.services.profiles import Profile, ProfileService
 from app.warning_routes import warning_router
@@ -44,6 +46,8 @@ def create_app(
         raise ValueError("Injected identity verifier is test-only")
     identity_verifier = verifier if verifier is not None else token_verifier(settings)
     profiles = ProfileService(settings)
+    accounts = AccountService(settings)
+    deletion = IdentityDeletion(settings)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -51,13 +55,16 @@ def create_app(
             yield
         finally:
             identity_verifier.close()
+            deletion.close()
+            if hasattr(app.state.providers.push, "close"):
+                app.state.providers.push.close()
 
     app = FastAPI(title="HEBAT API", version="0.2.0", lifespan=lifespan)
     install_error_handlers(app)
-    app.state.providers = fake_providers()
+    app.state.providers = configured_providers(settings)
     bearer = HTTPBearer(auto_error=False, scheme_name="FirebaseIdToken")
 
-    def current_identity(
+    def verified_identity(
         credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
     ) -> Identity:
         if (
@@ -67,6 +74,10 @@ def create_app(
         ):
             raise unauthenticated()
         return identity_verifier.verify(credentials.credentials)
+
+    def current_identity(identity: Annotated[Identity, Depends(verified_identity)]) -> Identity:
+        accounts.require_consent(identity)
+        return identity
 
     @app.get(
         "/api/v1/profile",
@@ -78,7 +89,7 @@ def create_app(
         },
     )
     def profile(
-        response: Response, identity: Annotated[Identity, Depends(current_identity)]
+        response: Response, identity: Annotated[Identity, Depends(verified_identity)]
     ) -> Profile:
         response.headers["Cache-Control"] = "no-store"
         return profiles.get(identity)
@@ -103,6 +114,7 @@ def create_app(
             dependencies=DependencyHealth(**dependencies),
         )
 
+    app.include_router(account_router(settings, verified_identity, deletion))
     app.include_router(assistant_router(settings, current_identity, app.state.providers.llm))
     app.include_router(ledger_router(settings, current_identity))
     app.include_router(planning_router(settings, current_identity))

@@ -244,6 +244,23 @@ class LedgerService:
                 ).fetchone()
                 if row is None:
                     return None
+                # Restored snapshots remain inaccessible until deletion-ledger replay.
+                from app.integrations.durable_budget import owner_hash
+
+                deleted = connection.execute(
+                    "SELECT 1 FROM account_deletions WHERE owner_hash=%s",
+                    (owner_hash(identity.project_id, identity.uid),),
+                ).fetchone()
+                if deleted:
+                    if not bootstrap:
+                        return None
+                    raise ApiError(410, "ACCOUNT_DELETED", "Akun sudah dihapus.")
+                if connection.execute(
+                    "SELECT 1 FROM study_lifecycle WHERE firebase_project_id=%s "
+                    "AND research_completed_at<=CURRENT_TIMESTAMP",
+                    (identity.project_id,),
+                ).fetchone():
+                    return None
                 return action(connection, row, (identity.project_id, identity.uid))
         except (psycopg.Error, RuntimeError):
             raise ApiError(503, "LEDGER_UNAVAILABLE", "Data sementara tidak tersedia.") from None

@@ -48,3 +48,13 @@ class Providers:
 
 def fake_providers() -> Providers:
     return Providers(FakeLlm(), FakeStt(), FakePush())
+
+
+def configured_providers(settings) -> Providers:
+    from app.integrations.live_providers import FcmPush, OpenRouterLlm
+
+    return Providers(
+        OpenRouterLlm(settings) if settings.llm_adapter == "openrouter" else FakeLlm(),
+        FakeStt(),
+        FcmPush(settings) if settings.push_adapter == "fcm" else FakePush(),
+    )

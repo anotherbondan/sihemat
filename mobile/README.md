@@ -1,5 +1,12 @@
 # HEBAT mobile baseline
 
+2 November feature update: active-screen simulations/coverage/allocations/history
+controls restored; owner-bound navigation/logout, consent and account deletion,
+visible55s native voice flow, persistent push binding and optional native FCM are
+implemented. [Current evidence](../docs/MVP_RELEASE_RESULTS.md) and
+[release instructions](../deploy/README.md) supersede historical absence statements
+below. Physical-device Google/voice/FCM acceptance and signed release remain pending.
+
 Flutter 3.35.7 / Dart 3.9.2. Android/iOS scaffolds, Indonesian backend health,
 Google login/profile/logout, opening review, manual confirm/edit/delete and dashboard
 are implemented through M2. M4 adds confirmed schedules, explicit realization,
@@ -18,6 +25,17 @@ flutter test
 flutter build apk --debug --no-pub
 flutter run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:8000
 ```
+
+Untuk memeriksa UI di laptop tanpa login atau backend, jalankan dari root repo:
+
+```powershell
+.\run_flutter_design.ps1
+```
+
+Mode ini memakai data sintetis lokal dan hanya aktif karena script meneruskan
+`DESIGN_MODE=true`; build normal tetap menggunakan autentikasi dan backend.
+Chrome/Edge dapat menampilkan seluruh UI, tetapi input suara native hanya aktif
+di Android.
 
 Start PostgreSQL/Redis and FastAPI first (see [backend](../backend/README.md)).
 Android emulator 10.0.2.2 maps to host loopback. For USB use
@@ -104,7 +122,11 @@ Money input uses exact decimal strings such as 25000.00; effective time uses ISO
 same operation key and immutable body in memory; conflicts require reload/review.
 Pending state is cleared on logout/account switch. App termination loses pending
 UI state; users should reload and inspect the ledger before making a new operation.
-No offline queue, schedules, AI, voice, forecasts or persisted warning episodes.
+No offline queue, voice on iOS, or live model/provider capability is claimed by
+this build. Android voice input uses the device `SpeechRecognizer` service:
+recording stops at 55 seconds, returns an editable transcript, and never submits
+it until the user presses Send. Microphone denial/error falls back to text/manual
+input; audio is not stored by the app.
 
 M4 local Android integration uses the existing Firebase Auth Emulator on9099 and
 the backend emulator configuration from backend/README.md with --port 8002 and

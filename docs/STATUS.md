@@ -65,18 +65,18 @@ No paid calls; external balances/privacy settings not inspected. Debug/emulator
 results do not establish participant readiness, iOS validation or research success.
 
 ## Next slice
-M6 provider readiness: configured credentials/project paths plus routing/privacy
-evidence before live model/STT/FCM evaluation. Budget guards, voice, persistent
-device rebind and real OS delivery remain separate acceptance work.
-M1 live verification awaits private Firebase/OAuth configuration and pilot identities;
-it remains a separate outstanding gate.
+Install/test the signed Android client against the hosted API, verify release
+Google login and physical-device/two-owner UAT, then complete reviewed live-provider
+synthetic evaluation and managed backup restore/expiry rehearsal. Cloud schema is
+current; apply007 explicitly only before using current code against an older local
+application schema. M6 live/M7 participant acceptance are not complete from hosting
+and unit tests alone. No research-completion date or research-success claim is made.
 
-## Open decisions
-User plan confirms D02 Firebase, D03 selected model/US$5/no fallback, D04 Google
-STT/US$1/55s, D05 Railway/US$5 target/US$10 ceiling, D07 warning policy, D09 research
-owner and D15 deadline/team. Still pending: provider routing/privacy evidence,
-credentials, release checks and separate research-material retention/contact review.
-D12 optional widget remains open. Defaults D06/D08/D11/D13/D14/D16
-boleh membantu local work tetapi bukan keputusan produk yang disahkan laporan.
-
-Setup commands: [backend](../backend/README.md), [mobile](../mobile/README.md).
+## Decisions and defaults
+D02 Firebase, D03 selected model/US$5/no fallback, D04 Android SpeechRecognizer,
+D05 Railway targetUS$5/ceilingUS$10, D07 warning policy, D09 research ownership and
+D15 Android delivery/study sequence remain confirmed. D23 records engineering
+implementation defaults, including conservative budget reservation and DB purge at
+completion+29days; it does not approve provider privacy or live prices. The owner
+separately confirmed research-material retention on2 Nov. Actual seven-day study
+follows accepted delivery.

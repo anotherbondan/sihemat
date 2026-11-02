@@ -11,6 +11,22 @@ from app.core.settings import Settings
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 
 
+def assert_current(connection, settings):
+    expected = {
+        path.name: hashlib.sha256(path.read_text(encoding="utf-8").encode()).hexdigest()
+        for path in sorted(MIGRATIONS.glob("[0-9][0-9][0-9]_*.sql"))
+    }
+    actual = dict(
+        connection.execute(
+            sql.SQL("SELECT version,checksum FROM {}.schema_migrations").format(
+                sql.Identifier(settings.database_schema)
+            )
+        ).fetchall()
+    )
+    if actual != expected:
+        raise RuntimeError("Database schema is not current")
+
+
 def migrate(settings: Settings) -> list[str]:
     applied = []
     with database_connection(settings) as connection:

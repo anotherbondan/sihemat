@@ -10,12 +10,12 @@ Current user instructions dapat memperbarui keputusan; catat asal dan dampaknya.
 | D01 | CONFIRMED | Flutter Android+iOS, FastAPI, PostgreSQL, Redis, Celery Beat/Worker, OpenRouter, FCM; orchestrator shared Python module (diskusi), bukan service baru |
 | D02 | CONFIRMED | Google sign-in via Firebase Authentication; FastAPI verifies Firebase ID token and derives owner from verified UID; pilot identity access configured before release |
 | D03 | CONFIRMED | OpenRouter model `google/gemini-2.5-flash-lite`, subject to synthetic evaluation; US$5 total credit limit; automatic model/provider fallback disabled. Exact upstream allowlist/privacy settings still require integration evidence |
-| D04 | CONFIRMED | Google Cloud STT Indonesian (id-ID); US$1 combined development/pilot allowance; visible 55-second recording limit; no permanent application audio. API version/region/retention settings verified before live |
+| D04 | CONFIRMED | Android `SpeechRecognizer` default recognition service for the Android prototype, Indonesian `id-ID`; visible 55-second recording limit; no permanent application audio. Service availability, remote/on-device processing and retention must be disclosed; iOS voice remains a separate gate |
 | D05 | CONFIRMED | Railway; target US$5/month, ceiling US$10/month across required services. Included usage credit is not unlimited usage. Credentials/billing provisioning owned by user |
 | D06 | DEFAULT | Aggregate IDR per akun, Decimal/NUMERIC, API strings, Asia/Jakarta baseline, strict threshold '<', horizon calendar; rincian FINANCIAL_RULES |
 | D07 | CONFIRMED | Confirmed financial change creates new 30-day shortfall or earlier first breach, comparing complete old/new forecasts at identical as_of and threshold. Recompute on relevant confirmed changes and daily 08:00 WIB; persist immediately; push new/reopened episodes only, at most once/type/24h; quiet 21:00-08:00 WIB and recheck before delivery. No snooze UI in initial pilot |
 | D08 | DEFAULT | Modular monolith, direct provider adapters, uv/Python + pytest/Ruff, satu Flutter state approach sesudah inspeksi; dependency versions dipilih/locked M0 |
-| D09 | CONFIRMED / OPEN | Research owner: user, supported by backend developer; no raw app-data research exports; operational purge <=30 days after declared study completion. Exact completion date, separate questionnaire/interview retention, provider privacy review and purge implementation remain OPEN |
+| D09 | CONFIRMED / OPEN | Research owner: user, supported by backend developer; participant contact Rasyad, rasyad.zulham@ui.ac.id (confirmed 2 Nov). No raw app-data research exports. Operational app data/team backups and separately stored questionnaire/interview materials each have a maximum30-day retention after declared study completion. Actual completion date, provider privacy review and hosted purge/backup evidence remain OPEN |
 | D10 | CONFIRMED | Batas rencana Rp1000000 untuk development+testing total; bukan realisasi, bukan tarif bulanan |
 | D11 | DEFAULT | Nonpersistent what-if snapshot, revision/idempotency, outbox untuk warning delivery; policy runtime dipastikan sebelum M4/M5 |
 | D12 | OPEN | Widget home-screen, multi-wallet, offline queue dan brand; widget opsional, lainnya bukan MVP yang disahkan |
@@ -29,8 +29,16 @@ Current user instructions dapat memperbarui keputusan; catat asal dan dampaknya.
 | D19 | DEFAULT | M1 Firebase Admin 7.7.0 verifies Google ID tokens with revocation checks; live pilot UID allowlist mandatory. Explicit demo-project/local Auth Emulator only for development/tests; default auth disabled. Composite project+UID profile key; first GET creates nonfinancial defaults only |
 | D20 | DEFAULT | Mobile Google Sign-In 7.2.0 plus documented Firebase REST exchange/refresh. ID token memory-only, refresh token in flutter_secure_storage 10.3.4 (Keystore/Keychain); Android backup off. Serialized session operations, no owner cache. Avoid native Firebase SDK persistence in ordinary preferences and incompatible Kotlin 2.4 metadata; retain M0 Kotlin 2.1/JDK21 |
 | D21 | DEFAULT | Ordered SQL migrations via explicit python -m app.migrate: checksums, per-schema advisory transaction lock and rollback. Synchronous Psycopg per-request transaction, no ORM/pool. Public profile schema migrated locally; tests use unique synthetic schemas |
+| D22 | DEFAULT | M6 readiness only: dependency-free validator for the current draft-schema subset; isolated in-process USD Decimal cost guard, 60s monotonic TTL, maximum 18 integer/12 fractional digits. Expired uncertain bills retain maximum cost; live cross-process persistence/pricing/configuration remain gates. No provider enabled |
 
 ## Konflik/ketidaklengkapan yang ditemukan
+
+D23 implementation note: a changed participant notice hides private routes and
+cancels microphone capture without discarding uncertain operation keys/bodies.
+Identity-only POST session/logout revokes the verified owner's delivery state
+without creating financial facts or bypassing consent for domain routes. Flutter
+uses this all-device fallback only when ordinary per-device logout requires new
+consent, so declining consent does not trap the user in a session.
 
 2026-10-26 M2 user plan: ledger-first scope; schedules move to M4 and R02 remains
 partial. Opening availability routes the app independently of complete onboarding.
@@ -59,6 +67,46 @@ process override for API, migrations and checks. This is a local environment cho
   credentials, evaluated routing/privacy and measured costs are still not evidence.
 
 ## Rekam perubahan
+
+2026-11-02 UAT access decision (supersedes D19's restricted membership default for
+this deployment): user explicitly selected all verified Google accounts after
+another account could not load consent. Use `FIREBASE_ALLOWED_UIDS=*`, preserving
+full Firebase/Google verification, owner isolation and explicit participant
+consent. Restricted UID lists remain supported; empty configuration is not public
+access. This is an owner-approved UAT policy, not a finding from the research.
+
+2026-11-02 notice/contact/retention resolution: user requested suggested field
+values, then supplied Rasyad, rasyad.zulham@ui.ac.id and explicitly accepted a
+maximum30-day retention for research materials after declared completion.
+`deploy/participant-notice.json` describes Firebase, Railway Singapore, Android
+SpeechRecognizer and current fake LLM/push adapters. Separate questionnaire/
+interview materials now have an explicit owner decision; this was not inferred
+from the previously confirmed operational-data/team-backup ceiling. No actual
+completion date or purge execution is implied. Update notice/provider wording and
+renew consent before activating the reviewed live model/push configuration.
+
+2026-11-02 D23 DEFAULT, implementation of the approved recovery plan: retain the
+existing Flutter design while restoring its functional controls; owner-bound
+navigator/repositories and shared push logout; native Firebase Messaging BoM34.0.0
+without native Auth/Analytics; OS-backed device binding persistence. Voice remains
+Android SpeechRecognizer, editable transcript -> Send -> draft review -> confirm,
+with visible55s limit and cancellation on pause. No new STT provider.
+
+Backend live selection is explicit/fake-default, with one provider slug/response
+name, ZDR/data-collection filters and no fallback. Exact USD budgets reserve a full
+reviewed model context at the higher configured token rate; daily limits use UTC.
+The operator must supply reviewed rates/context/caps; no price was assumed or
+provider activated. Request uncertainty consumes the reservation. Account deletion
+aggregates its billing history into an anonymous lifetime total, preserving cap.
+
+Consent version fingerprints notice/provider configuration. Self deletion commits
+domain purge+tombstone before external identity cleanup, which may remain pending.
+An explicit research-owner completion declaration closes further activity and
+schedules DB purge at +29 days as margin for the confirmed <=30-day ceiling. No
+actual completion date was declared. Managed backup/provider deletion remains
+separate acceptance work; no retention/privacy approval is inferred. Migration007
+is additive and does not rewrite prior migration checksums or financial receipts.
+User deferred account deployment/configuration while completing MVP features.
 Tambahkan: tanggal, ID, status baru, alasan, sumber keputusan, affected requirements,
 migration/data impact dan checks. Jangan menimpa catatan confirmed dengan asumsi
 agent. Label research hypothesis berbeda dari observed interview finding.
@@ -192,3 +240,20 @@ Session device UUID/retry state is memory-only. The native gateway supplies no F
 token. Persistent device rebind after process restart, real adapter timeouts, FCM
 configuration and OS delivery/deep-link UAT are M6 gates before live activation.
 Denial never gates ledger access. No live provider or deployment was activated.
+
+2026-11-02 Railway engineering defaults: use current TypeScript IaC (SDK3.16.0,
+CLI5.71.0, authoring Node24), dedicated hebat-uat project, Singapore private
+PostgreSQL/Redis and API/worker/one Beat sharing the Docker image. Upload the
+current checkout; no GitHub autodeploy is assumed. Participant mode and reviewed
+research fields remain required; fake providers remain default. Seal a Firebase
+service-account JSON runtime variable and load it in memory for all three Admin
+consumers, retaining ADC compatibility elsewhere. No account credential, notice,
+cost-limit change, backup policy or live acceptance is invented. Stop the old Beat
+before any replacement/config apply; replica count alone is not a scheduler lease.
+
+2026-10-28: user changes D04 voice implementation for the Android prototype from
+Google Cloud STT to Android `SpeechRecognizer` default recognition service. This
+affects R05/M6 and removes the planned US$1 Cloud STT allowance for this local
+Android path. The app keeps the 55-second visible limit, editable transcript,
+explicit Send and manual fallback. Service availability, remote/on-device
+processing, provider retention and iOS support remain separate gates.

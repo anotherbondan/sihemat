@@ -19,3 +19,5 @@ jobs:
         run: python scripts/check_delivery_contract.py
       - name: Check preparation secret-file policy (not application tests)
         run: python -m unittest discover -s tests -p test_prep_safety.py
+      - name: Check deployment smoke failure handling (offline)
+        run: python -m unittest discover -s tests -p test_deployment_smoke.py

@@ -114,3 +114,49 @@ future provider, participant readiness or a research outcome.
 - [Apple notification authorization](https://developer.apple.com/documentation/usernotifications/asking-permission-to-use-notifications):
   native permission seam only; iOS compilation/device evidence remains absent.
 No live FCM SDK, provider retention or pricing is inferred from these references.
+
+## Release integration references (checked 2 Nov 2026)
+
+- [OpenRouter provider routing](https://openrouter.ai/docs/guides/routing/provider-selection):
+  explicit `only`/`order`, fallback off, supported parameters, data collection/ZDR
+  and maximum rates. Actual selected upstream privacy/rates remain unreviewed.
+- [OpenRouter structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs)
+  and [usage accounting](https://openrouter.ai/docs/cookbook/administration/usage-accounting):
+  request schema plus exact cost response; server still validates independently.
+- [FCM HTTP v1](https://firebase.google.com/docs/cloud-messaging/send/v1-api):
+  ADC/OAuth2 and data-only device-targeted requests. The installed Admin7.7.0
+  HTTP client retries500/503 by default, so dispatch uses HTTP v1 once instead.
+- [FCM Android client](https://firebase.google.com/docs/cloud-messaging/android/get-started)
+  and [message reception](https://firebase.google.com/docs/cloud-messaging/android/receive-messages):
+  token retrieval/rotation, messaging service and OS permission requirements.
+- [Railway deployment](https://docs.railway.com/deployments),
+  [healthchecks](https://docs.railway.com/deployments/healthchecks) and
+  [configuration schema](https://railway.com/railway.schema.json):
+  shared Docker build, role-specific start/pre-deploy commands and startup readiness.
+  Configurations/builds are preparation; no hosted service or billing was inspected.
+
+## Railway deployment references (checked 2 Nov 2026)
+
+- [Infrastructure as Code](https://docs.railway.com/infrastructure-as-code) and
+  [reference](https://docs.railway.com/infrastructure-as-code/reference): new
+  services use IaC; legacy Config as Code ends1 Dec2026. Database helpers own
+  provisioning, shared references require existing values, source may be omitted
+  for CLI uploads, generated domains remain outside the authoring file.
+- [Regions](https://docs.railway.com/deployments/regions): Singapore identifier
+  `asia-southeast1-eqsg3a`; verify placement on the actual workspace after access.
+- [CLI config](https://docs.railway.com/cli/config),
+  [usage](https://docs.railway.com/cli/usage), and
+  [cost controls](https://docs.railway.com/pricing/cost-control): redacted plans,
+  explicit applies and workspace-level budget scope. CLI5.71.0 help additionally
+  checked locally for `up`, `domain`, `down`, `init`, `login` and `config apply`.
+- [Deployment reference](https://docs.railway.com/deployments/reference): default
+  replacement startup may overlap; one Beat replica alone is not a lease.
+- [Restart policy](https://docs.railway.com/deployments/restart-policy) and
+  [Serverless](https://docs.railway.com/deployments/serverless): default On Failure
+  and opt-in sleeping. Authenticated config readback normalizes those defaults
+  to omitted fields and placement to multiRegionConfig; canonical authoring gives
+  a no-change plan for the newly provisioned project.
+- [Firebase Admin setup](https://firebase.google.com/docs/admin/setup): server
+  service-account/ADC setup. Installed Admin7.7.0 locally accepts dictionary
+  Certificate credentials, tested offline with generated synthetic keys. No live
+  Firebase IAM permissions or provider delivery were verified.

@@ -11,7 +11,16 @@ from app.migrate import migrate
 @pytest.fixture
 def account_database():
     schema = "hebat_m1_test_" + uuid4().hex
-    settings = Settings(app_env="test", auth_mode="disabled", database_schema=schema)
+    settings = Settings(
+        app_env="test",
+        auth_mode="disabled",
+        database_schema=schema,
+        llm_adapter="fake",
+        stt_adapter="fake",
+        push_adapter="fake",
+        firebase_allowed_uids="",
+        firebase_auth_emulator_host="",
+    )
     migrate(settings)
     try:
         yield settings

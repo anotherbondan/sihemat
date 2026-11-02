@@ -1,5 +1,16 @@
 # Kontrak AI dan biaya
 
+Current update (2 November): [release features](MVP_RELEASE_RESULTS.md) implement
+explicit OpenRouter routing and durable PostgreSQL USD reservation/reconciliation,
+plus optional FCM HTTP v1. Fake adapters remain default. No live evaluation, price
+or privacy approval is implied by local tests. Native Android SpeechRecognizer is
+present with a visible55s limit, editable transcript and explicit Send; no backend
+audio upload or Cloud STT is used. `voice_transcript` is now accepted as text
+provenance. Dated M3/M6 absence statements below describe those earlier checkouts.
+The configurable human notice version plus its content/provider fingerprint must
+be accepted explicitly before participant domain routes. See
+[configuration and live gates](../deploy/README.md).
+
 ## Tugas LLM
 Ekstraksi transaksi bahasa Indonesia, usulan kategori/wajib-fleksibel/estimasi,
 penjelasan hasil hitung backend dan pilihan tindakan. Angka yang ditampilkan
@@ -52,13 +63,16 @@ pricing/currency must be recorded at integration. Guard perlu reservation agar r
 bukan unlimited. Demo manual/fake tetap berjalan tanpa pengeluaran layanan.
 
 ## Suara
-Google Cloud STT, Indonesian id-ID, US$1 combined development/pilot allowance.
-Visible recording timer stops at 55 seconds. Record -> stop -> transcript editable
+Android `SpeechRecognizer` default recognition service, Indonesian id-ID, is the
+Android prototype path. It is not assumed to be on-device or universally backed by
+Google; service availability and remote-processing/retention behavior must be
+disclosed and tested. Visible recording timer stops at 55 seconds. Record -> stop -> transcript editable
 -> explicit Send -> LLM -> draft review -> confirm. Transcription is separate
 from assistant submission and cannot commit anything. Server validates actual audio
 duration/size/format; client timer alone is not a billing guard. Exhaustion leaves
 text/manual entry. API version/region/rate/billing granularity and project data
-logging settings must be recorded and verified before live activation.
+service availability and provider data-logging settings must be recorded and
+verified before participant activation. iOS voice remains a separate adapter gate.
 Microphone denied -> text/manual. Hapus temporary audio pada success, cancellation,
 error dan timeout; periksa crash recovery. Periksa provider retention/OS STT remote
 processing sebelum peserta; tidak menjanjikan 'on-device' tanpa bukti.
@@ -86,5 +100,28 @@ confirmation. Input_kind=voice_transcript is deliberately rejected until M6 cons
 audio/STT and explicit transcript Send are implemented.
 
 D03 live provider/model routing, privacy evidence, synthetic real-model evaluation,
-usage reservation/budget guards and retry/recovery remain open gates. Unsupported
+durable live usage reservation/budget enforcement and retry/recovery remain open gates. Unsupported
 live configuration still fails closed. No missing key can activate another provider.
+
+## M6 local provider readiness (1 Nov 2026)
+
+`uv run python -m app.evaluation.llm_eval` from backend validates all ten synthetic
+fixtures against the checked-in draft contract and semantic expectations using
+FakeLlm only. Runtime assistant uses the same schema+domain validator. Invalid
+output, provider exceptions and TimeoutError return unavailable/manual fallback;
+there is no automatic retry or alternate provider. This does not implement a
+transport timeout for a live adapter. No live accuracy or provider privacy claim.
+
+The isolated in-process Decimal cost guard supports reserve/settle/release with
+atomic thread locking, idempotent attempt IDs and null/zero caps disabled. Expired
+uncertain reservations consume their maximum until actual usage is reconciled;
+release is only for known unbilled failures/cancellation. It is not wired to fake
+or live providers. Persistence across workers/restarts, actual rates, billing
+granularity, live caps and routing/privacy review remain activation gates.
+
+Voice context in the M6 request was ahead of this checkout: Android SpeechRecognizer
+is absent and input_kind remains text-only. Planned disclosure must explain that
+SpeechRecognizer can use device/remote services according to device configuration;
+no on-device guarantee, no permanent application audio, transcript edit + explicit
+Send before drafting. Consent/native audio cleanup and iOS remain separate gates.
+Evidence and data minimization/retention limits: [M6_RESULTS](M6_RESULTS.md).

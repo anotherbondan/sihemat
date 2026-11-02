@@ -9,6 +9,12 @@ Do not accept Google access tokens, custom Firebase tokens or an unverified JWT
 decode as equivalent ID-token verification. Credential tokens never enter logs.
 Fake identity hanya pada test/development yang fail-closed di deployment peserta.
 
+User decision2 Nov2026: UAT accepts all verified Google accounts using explicit
+`FIREBASE_ALLOWED_UIDS=*`. A comma-separated UID list still provides restricted
+mode; an empty live setting fails startup. The wildcard changes pilot membership
+only, after Firebase token/project/expiry/revocation and Google-provider checks.
+Each account still accepts the participant notice and accesses only its own data.
+
 Seluruh transaksi, draft, asumsi, snapshots, chat, warnings, device tokens, jobs,
 exports dan cache entries di-scope owner. Uji A tidak bisa akses ID milik B pada
 read/update/delete/confirm, termasuk job results. UUID acak bukan authorization.
@@ -47,8 +53,10 @@ Sebelum peserta: tetapkan research_completed_at dan retention policy; inventaris
 DB, caches, queue payload, logs, exports, backups dan temporary audio. Simpan
 payload job minimal IDs. Backup restore wajib menerapkan deletion ledger sebelum
 akses dibuka; crypto-erasure hanya boleh diklaim jika mekanismenya benar ada.
-Research dataset pseudonymous disimpan terpisah; masa retensinya belum ditetapkan
-D09, sehingga bukan bagian dari default operational purge yang menghapus semuanya.
+Research dataset pseudonymous disimpan terpisah. Pada2 Nov2026 pemilik penelitian
+menetapkan retensi kuesioner/transkrip maksimal30 hari setelah riset dinyatakan
+selesai (D09), terpisah dari penghapusan operasional; backend tidak otomatis
+menghapus bahan penelitian yang disimpan di luar aplikasi.
 Jangan menghapus data nyata dari environment pengguna sebagai 'test'; siapkan dry
 run, synthetic acceptance evidence dan jalur operasional terotorisasi.
 

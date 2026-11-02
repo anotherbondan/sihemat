@@ -21,6 +21,7 @@ class PlanningScreen extends StatefulWidget {
 }
 
 class _PlanningScreenState extends State<PlanningScreen> {
+  final _scroll = ScrollController();
   Map<String, dynamic>? setup, projection, simulation;
   final schedules = <Map<String, dynamic>>[];
   final occurrences = <Map<String, dynamic>>[];
@@ -120,7 +121,10 @@ class _PlanningScreenState extends State<PlanningScreen> {
         });
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+        if (error != null && _scroll.hasClients) _scroll.jumpTo(0);
+      }
     }
   }
 
@@ -489,6 +493,435 @@ class _PlanningScreenState extends State<PlanningScreen> {
       ),
     ],
   );
+  String _compactIdr(String amount) => formatIdr(amount).replaceAll(',00', '');
+
+  Map<String, dynamic> _rule(Map<String, dynamic> schedule) =>
+      ((schedule['versions'] as List).last as Map<String, dynamic>)['rule']
+          as Map<String, dynamic>;
+
+  Widget _scheduleCard(Map<String, dynamic> schedule) {
+    final rule = _rule(schedule);
+    final income = rule['kind'] == 'income';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFBF7F1),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFDCCFC0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  rule['source'] as String? ?? 'Jadwal tanpa nama',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Text(
+                '${income ? '+' : '-'}${_compactIdr(rule['amount'] as String)}',
+                style: TextStyle(
+                  color: income
+                      ? const Color(0xFF216B54)
+                      : const Color(0xFFC52B1D),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${rule['repeat']} · mulai ${rule['first_on']} · ${rule['category'] ?? 'Tanpa kategori'} · ${rule['uncertainty'] ?? 'Tidak pasti'}',
+            style: const TextStyle(color: Color(0xFF765E5B)),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: busy || stale
+                      ? null
+                      : () => scheduleForm(schedule),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF6E1D2D),
+                    minimumSize: const Size.fromHeight(48),
+                    side: const BorderSide(color: Color(0xFF6E1D2D)),
+                  ),
+                  child: const Text('Edit jadwal'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: busy || stale || rule['stopped'] == true
+                      ? null
+                      : () {
+                          form = 'stop';
+                          prepare(
+                            'DELETE',
+                            'schedules/${schedule['id']}?expected_revision=$revision',
+                            {},
+                          );
+                        },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF6E1D2D),
+                    minimumSize: const Size.fromHeight(48),
+                    side: const BorderSide(color: Color(0xFF6E1D2D)),
+                  ),
+                  child: const Text('Hentikan jadwal'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _planningDesign(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFFEFE6DA),
+    body: SafeArea(
+      child: form != null
+          ? _legacyBuild(context)
+          : ListView(
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        showProjection ? 'Proyeksi' : 'Jadwal',
+                        style: const TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    if (!showProjection)
+                      FilledButton(
+                        onPressed: busy || stale ? null : scheduleForm,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF6E1D2D),
+                        ),
+                        child: const Text('Tambah jadwal'),
+                      ),
+                  ],
+                ),
+                if (busy)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: LinearProgressIndicator(minHeight: 2),
+                  ),
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(error!),
+                  ),
+                if (setup != null && !unknownResult)
+                  TextButton(
+                    onPressed: busy ? null : _load,
+                    child: const Text('Muat ulang jadwal'),
+                  ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _modeButton(
+                        'Jadwal',
+                        !showProjection,
+                        () => setState(() => showProjection = false),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _modeButton(
+                        'Proyeksi',
+                        showProjection,
+                        () => setState(() => showProjection = true),
+                      ),
+                    ),
+                  ],
+                ),
+                if (!showProjection) ...[
+                  if (occurrences.any((o) => o['closed'] != true))
+                    Container(
+                      margin: const EdgeInsets.only(top: 14, bottom: 12),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF0B8),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Text(
+                        'Occurrence jatuh tempo. Tinjau jadwal.',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF8E410B),
+                        ),
+                      ),
+                    ),
+                  TextButton(
+                    onPressed: busy || stale
+                        ? null
+                        : () {
+                            kind = 'income';
+                            noKnown = false;
+                            begin('coverage', {
+                              'confirmed_through': '',
+                              'unknown_details': '',
+                            });
+                          },
+                    child: const Text('Konfirmasi kelengkapan'),
+                  ),
+                  for (final c in coverage)
+                    Text(
+                      'Cakupan ${c['kind']}: ${c['confirmed_through']} · ${c['no_known_schedules'] == true ? 'tidak ada jadwal diketahui' : 'jadwal ditinjau'} · ${c['unknown_details'] ?? 'tanpa data tidak diketahui'}',
+                    ),
+
+                  for (final schedule in schedules) _scheduleCard(schedule),
+                  Text('Occurrence pada $occurrenceStart – $occurrenceEnd'),
+                  for (final o in occurrences)
+                    ListTile(
+                      title: Text('${o['due_on']} · ${o['source']}'),
+                      subtitle: Text(
+                        'Sisa: ${formatIdr(o['remaining'] as String)} · realisasi ${formatIdr(o['allocated'] as String)}\nIdentitas ${o['occurrence_on']} · ${o['uncertainty'] ?? 'Tanpa catatan ketidakpastian'}',
+                      ),
+                      trailing: TextButton(
+                        onPressed: busy || stale
+                            ? null
+                            : () {
+                                closed = o['closed'] as bool;
+                                begin('resolution', {
+                                  'schedule_id': o['schedule_id'],
+                                  'occurrence_on': o['occurrence_on'],
+                                  'due_on': o['due_on'],
+                                  'reason': o['reason'],
+                                });
+                              },
+                        child: const Text('Tinjau'),
+                      ),
+                    ),
+                  if (occurrenceCursor != null)
+                    TextButton(
+                      onPressed: busy ? null : () => more(false),
+                      child: const Text('Occurrence berikutnya'),
+                    ),
+
+                  if (scheduleCursor != null)
+                    OutlinedButton(
+                      onPressed: busy ? null : () => more(true),
+                      child: const Text('Jadwal berikutnya'),
+                    ),
+                ] else ...[
+                  Row(
+                    children: [
+                      for (final entry in const [
+                        ['30 hari', '30d'],
+                        ['3 bln', '3m'],
+                        ['6 bln', '6m'],
+                        ['12 bln', '12m'],
+                      ])
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: _modeButton(
+                              entry[0],
+                              horizon == entry[1],
+                              () => setState(() {
+                                horizon = entry[1];
+                                projection = null;
+                                simulation = null;
+                              }),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFBF7F1),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFDCCFC0)),
+                    ),
+                    child: projection == null
+                        ? const Text(
+                            'Hitung proyeksi untuk melihat perubahan saldo berdasarkan jadwal terkonfirmasi.',
+                          )
+                        : projectionView(projection!, 'Proyeksi baseline'),
+                  ),
+                  const SizedBox(height: 14),
+                  FilledButton(
+                    onPressed: busy || stale ? null : () => calculate(),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF6E1D2D),
+                      minimumSize: const Size.fromHeight(50),
+                    ),
+                    child: const Text('Hitung proyeksi'),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFBF7F1),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFDCCFC0)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: _simulationFields(),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+    ),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: showProjection ? 3 : 2,
+      backgroundColor: const Color(0xFFFBF7F1),
+      indicatorColor: const Color(0xFFF0DFD5),
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.home_outlined),
+          label: 'Beranda',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.receipt_long_outlined),
+          label: 'Transaksi',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.event_note_outlined),
+          label: 'Jadwal',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.insights_outlined),
+          label: 'Proyeksi',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.chat_bubble_outline),
+          label: 'Asisten',
+        ),
+      ],
+      onDestinationSelected: (index) {
+        if (index == 0) widget.close();
+        if (index == 4) Navigator.of(context).pushNamed('/assistant');
+      },
+    ),
+  );
+
+  Widget _modeButton(String label, bool selected, VoidCallback onTap) =>
+      OutlinedButton(
+        onPressed: busy ? null : onTap,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: selected
+              ? const Color(0xFFFFFBF7)
+              : const Color(0xFF241318),
+          backgroundColor: selected ? const Color(0xFF6E1D2D) : null,
+          minimumSize: const Size.fromHeight(48),
+          side: BorderSide(
+            color: selected ? const Color(0xFF6E1D2D) : const Color(0xFFCDBEAF),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        child: Text(label),
+      );
+
+  List<Widget> _simulationFields() => [
+    const Text('Simulasi sementara; tidak mengubah data terkonfirmasi.'),
+    TextField(
+      controller: fields.putIfAbsent(
+        'purchase_amount',
+        () => TextEditingController(),
+      ),
+      onChanged: (_) => setState(() => simulation = null),
+      decoration: const InputDecoration(
+        labelText: 'Pembelian sekali IDR (500000.00)',
+      ),
+    ),
+    TextField(
+      controller: fields.putIfAbsent(
+        'purchase_on',
+        () => TextEditingController(),
+      ),
+      onChanged: (_) => setState(() => simulation = null),
+      decoration: const InputDecoration(
+        labelText: 'Tanggal pembelian YYYY-MM-DD',
+      ),
+    ),
+    DropdownButton<String>(
+      value: selectedSchedule,
+      hint: const Text('Pilih jadwal pengeluaran bulanan'),
+      items: schedules
+          .where((s) {
+            final r = (s['versions'] as List).last['rule'];
+            return r['kind'] == 'expense' && r['repeat'] == 'monthly';
+          })
+          .map(
+            (s) => DropdownMenuItem(
+              value: s['id'] as String,
+              child: Text(
+                ((s['versions'] as List).last['rule']['source']) as String,
+              ),
+            ),
+          )
+          .toList(),
+      onChanged: busy
+          ? null
+          : (v) => setState(() {
+              selectedSchedule = v;
+              simulation = null;
+            }),
+    ),
+    TextField(
+      controller: fields.putIfAbsent(
+        'monthly_reduction',
+        () => TextEditingController(),
+      ),
+      onChanged: (_) => setState(() => simulation = null),
+      decoration: const InputDecoration(
+        labelText: 'Pengurangan per occurrence bulanan IDR (200000.00)',
+      ),
+    ),
+    FilledButton(
+      onPressed: busy || stale ? null : () => calculate(simulate: true),
+      child: const Text('Coba simulasi'),
+    ),
+    if (simulation != null) ...[
+      Text(
+        'Selisih saldo akhir: ${formatIdr(simulation!['ending_delta'] as String)}',
+      ),
+      Text(
+        'Selisih minimum: ${formatIdr(simulation!['minimum_delta'] as String)} · D07: ${simulation!['deterioration']}',
+      ),
+      projectionView(
+        simulation!['scenario'] as Map<String, dynamic>,
+        'Skenario sementara',
+      ),
+      if (selectedSchedule != null && simulation!['schedule_edit'] != null)
+        TextButton(
+          onPressed: busy || stale
+              ? null
+              : () => scheduleForm(
+                  schedules.firstWhere((s) => s['id'] == selectedSchedule),
+                  (simulation!['schedule_edit']
+                          as Map<String, dynamic>)['amount']
+                      as String,
+                ),
+          child: const Text('Buka edit jadwal untuk review terpisah'),
+        ),
+    ],
+  ];
+
   @override
   Widget build(BuildContext context) {
     WidgetsBinding.instance.addPostFrameCallback((_) {

@@ -5,6 +5,21 @@ on:
 permissions:
   contents: read
 jobs:
+  railway-config:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: .railway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: .railway/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run check
+      - run: npm test
   backend:
     # Python 3.13.7 is pinned in .python-version; ubuntu-latest currently
     # resolves to Ubuntu 26.04, where that patch build is unavailable.
@@ -64,6 +79,13 @@ jobs:
           --config ../firebase.json --project demo-hebat --only auth
           "uv run pytest --run-integration --run-auth-emulator"
       - run: uv run python -m app.export_openapi --check
+      - run: uv run python -m app.evaluation.llm_eval
+  container:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t hebat-ci .
+      - run: docker run --rm hebat-ci /opt/venv/bin/python -m app.evaluation.llm_eval
   android:
     runs-on: ubuntu-latest
     defaults:

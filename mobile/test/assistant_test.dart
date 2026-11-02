@@ -343,12 +343,18 @@ void main() {
       await tap(t, 'Koreksi dan review draft');
       repo.delayed = Completer();
       final button = find.text('Tinjau koreksi draft');
+      await t.scrollUntilVisible(
+        button,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
       await t.ensureVisible(button);
       await t.pumpAndSettle();
       await t.ensureVisible(button);
       await t.pumpAndSettle();
       await t.tap(button);
       await t.pump();
+      expect(repo.operations, isNotEmpty);
       expect(repo.operations, isNotEmpty);
       auth.switchTo('b');
       await t.pumpAndSettle();

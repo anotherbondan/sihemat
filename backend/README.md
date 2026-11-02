@@ -1,5 +1,12 @@
 # HEBAT backend baseline
 
+2 November feature update: live adapter selection (fake by default), durable USD
+caps, participant consent, self deletion/anti-resurrection, completion/purge tools
+and schema-aware participant readiness are implemented. Apply migration007 before
+running this code. [Current evidence](../docs/MVP_RELEASE_RESULTS.md) and
+[configuration/deployment](../deploy/README.md) supersede older absence statements
+below. Real model/provider evaluation and hosted acceptance remain unverified.
+
 Python 3.13.7 and uv 0.13.1. FastAPI health + Firebase-authenticated self profile and transactional SQL migrations.
 M2 ledger/dashboard and M4 confirmed schedules/allocations/calendar projections/
 read-only simulations are implemented. M3 adds fake text drafts, explicit atomic
@@ -20,10 +27,18 @@ uv run ruff format --check .
 uv run python -m app.migrate
 uv run pytest --run-integration
 uv run python -m app.export_openapi --check
+uv run python -m app.evaluation.llm_eval
 uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
 ```
 
 `uv run pytest` explicitly skips real-infrastructure/auth-emulator cases.
+The M6 evaluator prints a synthetic JSON PASS/FAIL report for all ten NLP fixtures,
+validates the checked-in draft schema plus domain rules, and exits nonzero on failure.
+It uses FakeLlm only, without database writes or provider/network calls. Its result
+is not live model accuracy. The isolated Decimal cost guard is not wired to any
+provider; cross-process persistence and live privacy/billing/routing remain gates.
+See [M6 results](../docs/M6_RESULTS.md). No voice implementation is present in this
+checkout; voice_transcript is still rejected. Fake remains the only adapter setting.
 `--run-integration` requires PostgreSQL/Redis; profile tests create uniquely named
 synthetic schemas and drop only their own schemas. Existing public data/volumes
 are preserved. `python -m app.migrate` explicitly applies ordered, checksummed SQL

@@ -2,10 +2,12 @@
 
 Paket ini menerjemahkan laporan kajian dan diagram 17 Oktober 2026 menjadi
 konteks kerja agent yang ringkas, dapat ditelusuri, dan siap ditempatkan di repo.
-M0/M1 supply a FastAPI backend with health and authenticated owner profiles,
-transactional migrations, and Flutter login/profile/logout with secure credential
-storage. Local Firebase/Android emulator tests pass; live Google configuration
-is pending. Financial features and participant release remain unimplemented.
+M0-M6 local slices supply a FastAPI backend, authenticated owner profiles, an
+exact ledger, schedules/projections/simulations, deterministic warnings, a fake
+assistant flow, and Android voice transcription. Local Firebase/Android emulator
+tests pass; live provider configuration, participant release, and several
+acceptance gates remain pending. Check [STATUS](docs/STATUS.md) before claiming
+any feature or environment is production-ready.
 
 ## Mulai dalam tiga langkah
 1. Ekstrak ZIP. Untuk repo baru, gunakan isi folder ini sebagai root proyek.
@@ -18,6 +20,21 @@ is pending. Financial features and participant release remain unimplemented.
 3. Buka Codex dari root repo dan gunakan [prompt awal](prompts/START.md).
    M0 setup/run instructions: [backend](backend/README.md), [mobile](mobile/README.md).
    Consult [STATUS](docs/STATUS.md) and [M1 evidence](docs/M1_RESULTS.md) before M2.
+
+## Preview UI Flutter sesuai prototype HTML
+
+Desain visual Flutter mengikuti [HEBAT – Prototype Design.html](<HEBAT – Prototype Design.html>).
+Prototype tersebut menjadi acuan warna, radius, tombol, spacing, navigasi, dan
+layout mobile/laptop. Untuk membuka Flutter di laptop tanpa login atau backend,
+jalankan dari root repo:
+
+```powershell
+.\run_flutter_design.ps1
+```
+
+Script ini menjalankan Chrome dengan `DESIGN_MODE=true` dan data sintetis lokal.
+Mode tersebut hanya untuk preview UI; build normal tetap memakai autentikasi dan
+repository HTTP. Input suara native tidak aktif di Chrome/Edge, hanya di Android.
 
 Gunakan nama tepat `AGENTS.md`. Panduan root berlaku umum, sedangkan
 [backend](backend/AGENTS.md) dan [mobile](mobile/AGENTS.md) berisi aturan setempat.
@@ -65,8 +82,9 @@ setelah diverifikasi pada M0. Jangan memakai konfigurasi lokal ini di staging.
 
 ## Yang sengaja tidak diasumsikan
 User delivery plan confirms Firebase Google sign-in, Railway, OpenRouter
-`google/gemini-2.5-flash-lite` (no automatic model/provider fallback) and Google
-Cloud STT. Android delivery target: 31 October 2026 23:59 WIB. Fake adapters remain
+`google/gemini-2.5-flash-lite` (no automatic model/provider fallback) and Android
+`SpeechRecognizer` for voice input. Android delivery target: 31 October 2026
+23:59 WIB. Fake adapters remain
 the development default; credentials, privacy settings, evaluation and release
 evidence are still required. Flutter state choice remains an engineering decision.
 See DECISIONS and TEAM_WORKFLOW; no application completion is implied.

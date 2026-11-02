@@ -43,6 +43,13 @@ class WarningsScreen extends StatefulWidget {
 }
 
 class _WarningsScreenState extends State<WarningsScreen> {
+  final _scroll = ScrollController();
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   Map<String, dynamic>? warnings, preferences;
   bool busy = false, enabled = false, review = false;
   Set<String> types = warningLabels.keys.toSet();
@@ -148,6 +155,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
               ? 'Preferensi berubah. Muat ulang dan tinjau lagi.'
               : 'Simpan belum terkonfirmasi. Coba konfirmasi lagi.';
         });
+        if (_scroll.hasClients) _scroll.jumpTo(0);
       }
     } catch (_) {
       if (mounted) {
@@ -160,133 +168,236 @@ class _WarningsScreenState extends State<WarningsScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget _warningDesign(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFFEFE6DA),
+    body: SafeArea(
+      child: ListView(
+        controller: _scroll,
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
         children: [
-          Text(
-            'Peringatan arus kas',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
           const Text(
-            'Peringatan di aplikasi tetap tersedia saat push dimatikan atau izin ditolak.',
-          ),
-          TextButton(
-            onPressed: busy ? null : widget.close,
-            child: const Text('Kembali ke beranda'),
+            'Peringatan',
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
           ),
           if (busy)
-            const LinearProgressIndicator(semanticsLabel: 'Memuat peringatan'),
-          if (error != null) Text(error!, semanticsLabel: error),
-          if (pending == null)
-            OutlinedButton(
-              onPressed: busy ? null : _load,
-              child: const Text('Muat ulang peringatan'),
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: LinearProgressIndicator(minHeight: 2),
+            ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                error!,
+                style: const TextStyle(color: Color(0xFFB12720)),
+              ),
             ),
           if (warnings != null) ...[
-            Text('Diperiksa: ${warnings!['as_of']}'),
-            if (error != null)
-              const Text('Informasi sebelumnya; belum berhasil diperbarui.'),
-            if (warnings!['status'] == 'needs_review')
-              const Text('Data perlu ditinjau; proyeksi belum lengkap.'),
-            for (final issue in (warnings!['issues'] as List))
-              Text(warningIssue(issue as String)),
-            if ((warnings!['items'] as List).isEmpty)
-              const Text(
-                'Tidak ada episode peringatan aktif pada pemeriksaan ini.',
-              ),
-            for (final item in (warnings!['items'] as List))
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        warningLabels[item['rule']] ?? 'Peringatan arus kas',
-                      ),
-                      Text(
-                        'Saldo acuan: ${formatIdr(item['basis']['recorded_balance'] as String)}',
-                      ),
-                      if (item['rule'] != 'CURRENT_BELOW_SAFE' &&
-                          item['basis']['first_below_safe'] != null)
-                        Text(
-                          'Tanggal proyeksi: ${item['basis']['first_below_safe']}',
-                        ),
-                      if (item['evaluation_status'] == 'needs_review')
-                        const Text('Detail berubah; perlu ditinjau kembali.'),
-                    ],
+            const SizedBox(height: 12),
+            Text(
+              'Diperiksa: ${warnings!['as_of']}',
+              style: const TextStyle(color: Color(0xFF765E5B)),
+            ),
+            if ((warnings!['items'] as List).isNotEmpty)
+              Container(
+                margin: const EdgeInsets.only(top: 14),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF0B8),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  'Ada peringatan arus kas yang perlu ditinjau',
+                  style: const TextStyle(
+                    color: Color(0xFF8E410B),
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
+            for (final issue in (warnings!['issues'] as List))
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(warningIssue(issue as String)),
+              ),
+            if ((warnings!['items'] as List).isEmpty)
+              _warningCard(
+                const Text(
+                  'Tidak ada episode peringatan aktif pada pemeriksaan ini.',
+                ),
+              ),
+            for (final item in (warnings!['items'] as List))
+              _warningCard(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      warningLabels[item['rule']] ?? 'Peringatan arus kas',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Saldo acuan: ${formatIdr(item['basis']['recorded_balance'] as String)}',
+                    ),
+                    if (item['basis']['first_below_safe'] != null)
+                      Text('Mulai: ${item['basis']['first_below_safe']}'),
+                  ],
+                ),
+              ),
           ],
-          const Divider(),
-          const Text('Preferensi push opsional'),
-          Text(
-            'Izin perangkat: ${const {'permitted': 'diizinkan', 'denied': 'ditolak', 'unknown': 'belum diketahui'}[widget.push?.permission] ?? 'belum diketahui'}',
-          ),
-          const Text(
-            'Pengiriman push belum tersedia pada build lokal ini. Peringatan di aplikasi tetap diperbarui.',
-          ),
-          if (widget.push != null)
-            TextButton(
-              onPressed: busy ? null : _request,
-              child: const Text('Minta izin notifikasi'),
+          const SizedBox(height: 14),
+          _warningCard(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Push notifikasi',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      widget.push?.permission == 'permitted'
+                          ? 'Izin diberikan'
+                          : 'Izin belum diberikan',
+                      style: const TextStyle(color: Color(0xFF765E5B)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Peringatan tetap tampil di aplikasi walau push ditolak.',
+                ),
+                const SizedBox(height: 12),
+                if (widget.push != null)
+                  FilledButton(
+                    onPressed: busy ? null : _request,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF6E1D2D),
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    child: const Text('Minta izin notifikasi'),
+                  ),
+              ],
             ),
-          if (widget.push != null && !widget.push!.synchronized)
-            const Text('Status perangkat belum tersinkron.'),
-          if (preferences != null) ...[
-            if (!review) ...[
-              SwitchListTile(
-                title: const Text('Izinkan push untuk episode baru'),
-                value: enabled,
-                onChanged: busy ? null : (v) => setState(() => enabled = v),
-              ),
-              for (final entry in warningLabels.entries)
-                CheckboxListTile(
-                  title: Text('Push: ${entry.value}'),
-                  value: types.contains(entry.key),
-                  onChanged: busy
-                      ? null
-                      : (v) => setState(() {
-                          if (v == true) {
-                            types.add(entry.key);
-                          } else {
-                            types.remove(entry.key);
-                          }
-                        }),
-                ),
-              FilledButton(
-                onPressed: busy ? null : () => setState(() => review = true),
-                child: const Text('Tinjau preferensi'),
-              ),
-            ] else ...[
-              Text(
-                enabled
-                    ? 'Push diaktifkan untuk episode baru yang memenuhi syarat.'
-                    : 'Push dimatikan.',
-              ),
-              for (final type in types)
-                Text('Jenis dipilih: ${warningLabels[type]}'),
-              const Text(
-                'Jam tenang 21.00?08.00 WIB; maksimal sekali per jenis dalam 24 jam. Pengiriman OS tidak dijamin.',
-              ),
-              FilledButton(
-                onPressed: busy ? null : _save,
-                child: const Text('Konfirmasi preferensi'),
-              ),
-              if (pending == null)
-                TextButton(
-                  onPressed: busy ? null : () => setState(() => review = false),
-                  child: const Text('Koreksi preferensi'),
-                ),
-            ],
-          ],
+          ),
+          ..._preferencesControls(),
+          const SizedBox(height: 14),
+          OutlinedButton(
+            onPressed: busy ? null : _load,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF6E1D2D),
+              minimumSize: const Size.fromHeight(50),
+              side: const BorderSide(color: Color(0xFF6E1D2D)),
+            ),
+            child: const Text('Muat ulang peringatan'),
+          ),
         ],
       ),
     ),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: 0,
+      backgroundColor: const Color(0xFFFBF7F1),
+      indicatorColor: const Color(0xFFF0DFD5),
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.home_outlined),
+          label: 'Beranda',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.receipt_long_outlined),
+          label: 'Transaksi',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.event_note_outlined),
+          label: 'Jadwal',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.insights_outlined),
+          label: 'Proyeksi',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.chat_bubble_outline),
+          label: 'Asisten',
+        ),
+      ],
+      onDestinationSelected: (index) {
+        if (index == 0) widget.close();
+        if (index == 2) Navigator.of(context).pushNamed('/planning');
+        if (index == 3) {
+          Navigator.of(
+            context,
+          ).pushNamed('/planning', arguments: {'initialProjection': true});
+        }
+        if (index == 4) Navigator.of(context).pushNamed('/assistant');
+      },
+    ),
   );
+
+  Widget _warningCard(Widget child) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFBF7F1),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFDCCFC0)),
+    ),
+    child: child,
+  );
+
+  @override
+  Widget build(BuildContext context) => _warningDesign(context);
+
+  List<Widget> _preferencesControls() => [
+    if (preferences != null) ...[
+      if (!review) ...[
+        SwitchListTile(
+          title: const Text('Izinkan push untuk episode baru'),
+          value: enabled,
+          onChanged: busy ? null : (v) => setState(() => enabled = v),
+        ),
+        for (final entry in warningLabels.entries)
+          CheckboxListTile(
+            title: Text('Push: ${entry.value}'),
+            value: types.contains(entry.key),
+            onChanged: busy
+                ? null
+                : (v) => setState(() {
+                    if (v == true) {
+                      types.add(entry.key);
+                    } else {
+                      types.remove(entry.key);
+                    }
+                  }),
+          ),
+        FilledButton(
+          onPressed: busy ? null : () => setState(() => review = true),
+          child: const Text('Tinjau preferensi'),
+        ),
+      ] else ...[
+        Text(
+          enabled
+              ? 'Push diaktifkan untuk episode baru yang memenuhi syarat.'
+              : 'Push dimatikan.',
+        ),
+        for (final type in types) Text('Jenis dipilih: ${warningLabels[type]}'),
+        const Text(
+          'Jam tenang 21.00–08.00 WIB; maksimal sekali per jenis dalam 24 jam. Pengiriman OS tidak dijamin.',
+        ),
+        FilledButton(
+          onPressed: busy ? null : _save,
+          child: const Text('Konfirmasi preferensi'),
+        ),
+        if (pending == null)
+          TextButton(
+            onPressed: busy ? null : () => setState(() => review = false),
+            child: const Text('Koreksi preferensi'),
+          ),
+      ],
+    ],
+  ];
 }

@@ -12,6 +12,7 @@ from firebase_admin import auth
 
 from app.core.errors import ApiError
 from app.core.settings import Settings
+from app.integrations.firebase_credentials import admin_credential
 
 
 @dataclass(frozen=True)
@@ -61,6 +62,7 @@ class FirebaseVerifier:
             with self._lock:
                 if self._app is None:
                     self._app = firebase_admin.initialize_app(
+                        credential=admin_credential(self.settings),
                         options={"projectId": self.settings.firebase_project_id, "httpTimeout": 5},
                         name=f"hebat-{uuid4().hex}",
                     )
@@ -107,7 +109,11 @@ class FirebaseVerifier:
             for value in self.settings.firebase_allowed_uids.get_secret_value().split(",")
             if value.strip()
         }
-        if (self.settings.auth_mode == "firebase" or allowed) and uid not in allowed:
+        if (
+            "*" not in allowed
+            and (self.settings.auth_mode == "firebase" or allowed)
+            and uid not in allowed
+        ):
             raise ApiError(403, "PILOT_ACCESS_DENIED", "Akun belum memiliki akses pilot.")
         return Identity(project, uid)
 
