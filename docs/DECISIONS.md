@@ -283,3 +283,29 @@ are not merged or deleted by this UI change. If none exist, create one only afte
 explicit Send, then submit the captured message. Preserve each request's idempotency
 key on uncertain retries. No message is submitted merely by typing or opening the
 page. History deletion and financial draft confirmation remain explicit actions.
+
+2026-11-03 projection display: user requests a graph as the primary view. Use a
+daily line of backend timeline balances for baseline and simulation, without
+resampling or smoothing. Keep zero visible for deficits; do not imply that zero
+is the user's safe threshold. Exact selected values, account-local dates and
+previous/next controls complement touch/drag. Keep incomplete-data status and
+backend risk conclusions visible, with numeric summaries/table/assumptions under
+details. Native CustomPainter needs no chart dependency. BigInt cents are used
+only to normalize drawing coordinates; no forecast sums, minimum/risk predicates
+or interpolation of financial values are calculated by Flutter.
+
+2026-11-03 shadcn adoption (user-directed): use shadcn_flutter and its default
+colors; the prior white/brick-red constraint is explicitly superseded. Pin0.0.53
+because0.0.54+ requires Dart3.13 while the app/CI use Flutter3.44/Dart3.12. Keep
+existing navigation/state/auth adapters with ShadcnLayer interop; use Zinc/Geist
+tokens and real Card/PrimaryButton components in the shared UI and main flows.
+Native inputs/pickers/menus/navigation remain and receive matching Material tokens.
+This is incremental component adoption, not a replacement of financial behavior.
+Record resolved transitive dependencies in pubspec.lock. API diagnosis is deferred
+at the user's request; no live calls/deployment belong to this UI slice.
+
+2026-11-03 palette follow-up (confirmed user direction): restore previous brick-red
+primary #A34832 for components, retaining shadcn Zinc neutrals and Geist. Share
+one overridden color scheme between ShadcnLayer and Material interop; focus rings
+follow primary. This supersedes only the default Zinc primary, not the adoption
+of shadcn components. No financial or account behavior changes.

@@ -1,3 +1,4 @@
+import 'ui/theme.dart';
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
@@ -192,96 +193,42 @@ class _HebatAppState extends State<HebatApp> with WidgetsBindingObserver {
     supportedLocales: const [Locale('id', 'ID')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFA34832))
-          .copyWith(
-            primary: const Color(0xFFA34832),
-            onPrimary: const Color(0xFFFFFFFF),
-            primaryContainer: const Color(0xFFFBEAE4),
-            onPrimaryContainer: const Color(0xFF733826),
-            secondary: const Color(0xFF5F6874),
-            onSecondary: const Color(0xFFFFFFFF),
-            secondaryContainer: const Color(0xFFF1F3F6),
-            onSecondaryContainer: const Color(0xFF333A44),
-            surface: const Color(0xFFFFFFFF),
-            onSurface: const Color(0xFF24282F),
-            onSurfaceVariant: const Color(0xFF646E7B),
-            surfaceContainerLowest: const Color(0xFFFFFFFF),
-            surfaceContainerLow: const Color(0xFFF8F9FB),
-            surfaceContainer: const Color(0xFFF1F3F6),
-            surfaceContainerHigh: const Color(0xFFEBEEF2),
-            surfaceContainerHighest: const Color(0xFFE4E8ED),
-            outline: const Color(0xFF949CA8),
-            outlineVariant: const Color(0xFFE2E6EC),
-          ),
-      scaffoldBackgroundColor: const Color(0xFFFFFFFF),
-      visualDensity: VisualDensity.standard,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
-        foregroundColor: Color(0xFF24282F),
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-      ),
-      navigationBarTheme: const NavigationBarThemeData(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        indicatorColor: Color(0xFFFBEAE4),
-        elevation: 0,
-      ),
-      cardTheme: CardThemeData(
-        color: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        shadowColor: const Color(0x12242F40),
-        elevation: 2,
-        margin: const EdgeInsets.symmetric(vertical: 6),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xFFE2E6EC)),
-        ),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(48, 52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      ),
-      useMaterial3: true,
-    ),
+    theme: hebatMaterialTheme,
     onGenerateRoute: _onGenerateRoute,
-    builder: (context, child) => _deleted
-        ? Scaffold(
-            body: Center(
-              child: FilledButton(
-                onPressed: () async {
-                  try {
-                    await _deletedLogout();
-                  } catch (_) {
-                    /* Remain on the closed-account screen for retry. */
-                  }
-                },
-                child: const Text('Akun dihapus. Tutup sesi'),
-              ),
-            ),
-          )
-        : Stack(
-            fit: StackFit.expand,
-            children: [
-              Offstage(offstage: _needsConsent, child: child!),
-              if (_needsConsent && _ledger != null)
-                Positioned.fill(
-                  child: ConsentGate(
-                    repository: _ledger!,
-                    logout: _logout,
-                    child: const SizedBox(),
-                    onAccepted: () {
-                      if (mounted) setState(() => _needsConsent = false);
-                    },
-                  ),
+    builder: (context, child) => HebatShadcn(
+      child: _deleted
+          ? Scaffold(
+              body: Center(
+                child: FilledButton(
+                  onPressed: () async {
+                    try {
+                      await _deletedLogout();
+                    } catch (_) {
+                      /* Remain on the closed-account screen for retry. */
+                    }
+                  },
+                  child: const Text('Akun dihapus. Tutup sesi'),
                 ),
-            ],
-          ),
+              ),
+            )
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                Offstage(offstage: _needsConsent, child: child!),
+                if (_needsConsent && _ledger != null)
+                  Positioned.fill(
+                    child: ConsentGate(
+                      repository: _ledger!,
+                      logout: _logout,
+                      child: const SizedBox(),
+                      onAccepted: () {
+                        if (mounted) setState(() => _needsConsent = false);
+                      },
+                    ),
+                  ),
+              ],
+            ),
+    ),
     initialRoute: widget.designMode && widget.ledger != null
         ? '/home'
         : widget.auth == null

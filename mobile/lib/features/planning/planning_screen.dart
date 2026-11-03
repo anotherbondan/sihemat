@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../ledger/ledger_repository.dart';
 import '../ledger/display_time.dart';
 import '../../ui/panels.dart';
+import 'projection_chart.dart';
 
 /// Account-scoped child of LedgerScreen; no cached financial arithmetic.
 class PlanningScreen extends StatefulWidget {
@@ -383,14 +384,10 @@ class _PlanningScreenState extends State<PlanningScreen> {
       Text(
         '${formatLedgerDay(p['starts_on'] as String?)} hingga ${formatLedgerDay(p['ends_on'] as String?)}',
       ),
-      Text('Saldo tercatat: ${formatIdr(p['recorded_balance'] as String)}'),
-      Text(
-        'Saldo akhir: ${formatIdr(p['ending_balance'] as String)}',
-        style: Theme.of(
-          context,
-        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+      ProjectionChart(
+        key: ValueKey(p['as_of']),
+        timeline: (p['timeline'] as List).cast<Map<String, dynamic>>(),
       ),
-      Text('Saldo terendah: ${formatIdr(p['minimum_balance'] as String)}'),
       Text(
         'Batas aman pada proyeksi: ${p['forecast_below_safe'] == null
             ? 'Belum dapat disimpulkan'
@@ -414,6 +411,9 @@ class _PlanningScreenState extends State<PlanningScreen> {
         shape: const Border(),
         collapsedShape: const Border(),
         children: [
+          Text('Saldo tercatat: ${formatIdr(p['recorded_balance'] as String)}'),
+          Text('Saldo akhir: ${formatIdr(p['ending_balance'] as String)}'),
+          Text('Saldo terendah: ${formatIdr(p['minimum_balance'] as String)}'),
           Text(
             'Diperbarui ${formatLedgerTime(p['as_of'] as String?, p['timezone'] as String? ?? 'UTC', time: true)}',
           ),
@@ -536,7 +536,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
               const Text(
                 'Perubahan jadwal berlaku mulai besok lokal. Kewajiban lama dan transaksi tetap tersimpan.',
               ),
-              FilledButton(
+              UiButton(
                 onPressed: busy ? null : save,
                 child: const Text('Konfirmasi simpan jadwal'),
               ),
@@ -594,7 +594,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                 ),
                 textField('reason', 'Alasan wajib'),
               ],
-              FilledButton(
+              UiButton(
                 onPressed: busy ? null : reviewForm,
                 child: const Text('Tinjau jadwal'),
               ),
@@ -632,7 +632,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
             ),
             const SizedBox(height: 20),
             if (!showProjection) ...[
-              FilledButton(
+              UiButton(
                 onPressed: busy || stale ? null : scheduleForm,
                 child: const Text('Tambah jadwal'),
               ),
@@ -654,7 +654,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                   'Cakupan ${c['kind']}: ${c['confirmed_through']} · ${c['no_known_schedules'] == true ? 'tidak ada jadwal diketahui' : 'jadwal ditinjau'} · ${c['unknown_details'] ?? 'tanpa data tidak diketahui'}',
                 ),
               for (final s in schedules)
-                Card(
+                UiSurface(
                   child: Column(
                     children: [
                       for (final v in s['versions'] as List)
@@ -739,7 +739,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                       simulation = null;
                     }),
                   ),
-                  FilledButton(
+                  UiButton(
                     onPressed: busy || stale ? null : () => calculate(),
                     child: const Text('Hitung proyeksi'),
                   ),
@@ -827,7 +827,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                               'Pengurangan per occurrence bulanan IDR (200000.00)',
                         ),
                       ),
-                      FilledButton(
+                      UiButton(
                         onPressed: busy || stale
                             ? null
                             : () => calculate(simulate: true),

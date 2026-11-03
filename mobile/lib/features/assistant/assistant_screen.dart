@@ -462,7 +462,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           counterText: '',
         ),
       ),
-      FilledButton(
+      UiButton(
         onPressed: blocked ? null : send,
         child: const Text('Kirim teks untuk draft'),
       ),
@@ -539,7 +539,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               if (unknown)
-                FilledButton(
+                UiButton(
                   onPressed: busy ? null : () => act(pendingKind!, pending!),
                   child: const Text('Coba operasi yang sama'),
                 ),
@@ -627,7 +627,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                           : () => setState(() => essentiality = null),
                       child: const Text('Kosongkan penandaan'),
                     ),
-                    FilledButton(
+                    UiButton(
                       onPressed: blocked ? null : prepareReview,
                       child: const Text('Tinjau koreksi draft'),
                     ),
@@ -647,7 +647,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     const Text(
                       'Konfirmasi berikut membuat satu transaksi dan menjadikan kategori/sumber/penandaan yang terlihat sebagai data terkonfirmasi.',
                     ),
-                    FilledButton(
+                    UiButton(
                       onPressed:
                           blocked || review!.status != 'needs_confirmation'
                           ? null
@@ -682,7 +682,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     const Text(
                       'Hapus seluruh pesan dan draft percakapan ini? Transaksi yang sudah dikonfirmasi tetap tersimpan. Hasil yang masih diproses tidak akan ditampilkan lagi.',
                     ),
-                    FilledButton(
+                    UiButton(
                       onPressed: blocked
                           ? null
                           : () => act(
@@ -716,7 +716,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       ],
                     ),
                   for (final m in messages.reversed)
-                    Card(
+                    UiSurface(
                       margin: EdgeInsets.only(
                         left: m['role'] == 'user' ? 24 : 0,
                         right: m['role'] == 'user' ? 0 : 24,
@@ -761,7 +761,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       child: const Text('Pesan sebelumnya'),
                     ),
                   for (final d in drafts)
-                    Card(
+                    UiSurface(
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Column(

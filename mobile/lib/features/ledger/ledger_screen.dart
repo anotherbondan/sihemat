@@ -454,7 +454,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FilledButton(
+          UiButton(
             onPressed: busy
                 ? null
                 : review
@@ -736,7 +736,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                     padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
                     child: SizedBox(
                       width: double.infinity,
-                      child: FilledButton.icon(
+                      child: UiButton.icon(
                         onPressed: busy || needsReload ? null : () => _form(),
                         icon: const Icon(Icons.add),
                         label: const Text('Tambah transaksi'),
@@ -1116,7 +1116,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       ),
                     ],
                     if (anchorForm)
-                      FilledButton(
+                      UiButton(
                         onPressed: busy ? null : _review,
                         child: const Text('Tinjau'),
                       ),
@@ -1181,7 +1181,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         'Transaksi baru tersimpan setelah Anda menekan Konfirmasi simpan.',
                       ),
                     if (anchorForm)
-                      FilledButton(
+                      UiButton(
                         onPressed: busy ? null : _save,
                         child: Text(
                           pending?.method == 'DELETE'

@@ -1,3 +1,4 @@
+import '../../ui/panels.dart';
 import 'package:flutter/material.dart';
 import 'display_time.dart';
 import 'ledger_repository.dart';
@@ -31,7 +32,7 @@ class TransactionCard extends StatelessWidget {
     final note = item['note'] as String?;
     final category = item['category'] as String? ?? 'Tanpa kategori';
     final amount = formatIdr(item['amount'] as String);
-    return Card(
+    return UiSurface(
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -122,7 +123,7 @@ class TransactionCard extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       );
-                      if (constraints.maxWidth < 290 ||
+                      if (constraints.maxWidth < 360 ||
                           MediaQuery.textScalerOf(context).scale(16) > 21) {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

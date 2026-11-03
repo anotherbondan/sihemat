@@ -192,8 +192,8 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
                       ),
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFF2F2F2),
-                        foregroundColor: const Color(0xFF1F1F1F),
+                        backgroundColor: const Color(0xFFF4F4F5),
+                        foregroundColor: const Color(0xFF18181B),
                         side: BorderSide(color: colors.outlineVariant),
                       ),
                       onPressed: _busy || !widget.auth.canSignIn
@@ -328,7 +328,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _profileDesign(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFEFE6DA),
+    backgroundColor: const Color(0xFFFFFFFF),
     body: SafeArea(
       child: FutureBuilder<AccountProfile>(
         future: _profile,
@@ -341,7 +341,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const Text(
                 'Profil akun',
                 style: TextStyle(
-                  color: Color(0xFF241318),
+                  color: Color(0xFF09090B),
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
                 ),
@@ -358,7 +358,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   AuthFailure.changed =>
                     'Akun telah berubah. Muat ulang profil.',
                   _ => 'Profil sementara tidak tersedia. Coba lagi.',
-                }, style: const TextStyle(color: Color(0xFFB12720)))
+                }, style: const TextStyle(color: Color(0xFFEF4444)))
               else if (profile != null) ...[
                 _profileCard(
                   Column(
@@ -366,7 +366,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       const Text(
                         'Akun terhubung',
-                        style: TextStyle(color: Color(0xFF765E5B)),
+                        style: TextStyle(color: Color(0xFF71717A)),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -392,8 +392,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ? 'Lengkap'
                             : 'Belum lengkap',
                         valueColor: profile.onboardingComplete
-                            ? const Color(0xFF216B54)
-                            : const Color(0xFFB12720),
+                            ? const Color(0xFF2A9D8F)
+                            : const Color(0xFFEF4444),
                       ),
                       _profileRow(
                         'Revisi data finansial',
@@ -409,9 +409,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ? null
                     : () => setState(() => _profile = widget.profiles.load()),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF6E1D2D),
+                  foregroundColor: const Color(0xFF18181B),
                   minimumSize: const Size.fromHeight(50),
-                  side: const BorderSide(color: Color(0xFF6E1D2D)),
+                  side: const BorderSide(color: Color(0xFF18181B)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -435,9 +435,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               OutlinedButton(
                 onPressed: _signingOut ? null : _logout,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFC52B1D),
+                  foregroundColor: const Color(0xFFEF4444),
                   minimumSize: const Size.fromHeight(50),
-                  side: const BorderSide(color: Color(0xFFC52B1D)),
+                  side: const BorderSide(color: Color(0xFFEF4444)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -454,9 +454,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _profileCard(Widget child) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: const Color(0xFFFBF7F1),
+      color: const Color(0xFFFFFFFF),
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: const Color(0xFFDCCFC0)),
+      border: Border.all(color: const Color(0xFFE4E4E7)),
     ),
     child: child,
   );
@@ -469,7 +469,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(color: Color(0xFF765E5B)),
+                style: const TextStyle(color: Color(0xFF71717A)),
               ),
             ),
             Text(

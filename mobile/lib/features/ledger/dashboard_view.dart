@@ -1,3 +1,4 @@
+import '../../ui/panels.dart';
 import 'package:flutter/material.dart';
 import 'display_time.dart';
 import 'ledger_repository.dart';
@@ -40,6 +41,9 @@ class DashboardView extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final timezone = setup['timezone'] as String? ?? 'UTC';
+    String periodDate(String? value) => value != null && value.length == 10
+        ? formatLedgerDay(value)
+        : formatLedgerTime(value, timezone);
     final missing = missingSetupFields(setup);
     final safe = snapshot['safe_balance'] as String?;
     final below = snapshot['current_below_safe'];
@@ -145,8 +149,8 @@ class DashboardView extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          '${formatLedgerTime(snapshot['period_start'] as String?, timezone)} hingga '
-          '${formatLedgerTime(snapshot['period_end'] as String?, timezone)} '
+          '${periodDate(snapshot['period_start'] as String?)} hingga '
+          '${periodDate(snapshot['period_end'] as String?)} '
           '(${ledgerDisplayZone(timezone)})',
           style: theme.textTheme.bodySmall?.copyWith(
             color: colors.onSurfaceVariant,
@@ -178,7 +182,7 @@ class DashboardView extends StatelessWidget {
           },
         ),
         const SizedBox(height: 28),
-        FilledButton.icon(
+        UiButton.icon(
           onPressed: add,
           icon: const Icon(Icons.add),
           label: const Text('Tambah transaksi'),
@@ -310,11 +314,16 @@ class _FlowAmount extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            formatIdr(amount),
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              formatIdr(amount),
+              maxLines: 1,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -344,7 +353,7 @@ class _WidgetCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => UiSurface(
     margin: EdgeInsets.zero,
     child: Padding(padding: padding, child: child),
   );

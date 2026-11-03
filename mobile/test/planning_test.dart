@@ -1,3 +1,4 @@
+import 'package:hebat/ui/panels.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -13,6 +14,7 @@ import 'support/auth_fakes.dart';
 class PlanningFake implements LedgerRepository {
   final operations = <LedgerOperation>[];
   String recordedBalance = '2000000.00';
+  List<Map<String, dynamic>> timeline = [];
   bool fail = false, conflict = false;
   Completer<Map<String, dynamic>>? delayed;
   final setup = <String, dynamic>{
@@ -93,7 +95,7 @@ class PlanningFake implements LedgerRepository {
         'assumptions': ['Hanya jadwal terkonfirmasi'],
         'unresolved': [],
         'occurrences': [],
-        'timeline': [],
+        'timeline': timeline,
       };
     }
     return {'financial_revision': 2};
@@ -234,12 +236,12 @@ void main() {
       await t.pumpAndSettle();
       await tap(t, 'Hitung proyeksi');
       expect(find.textContaining('Perlu ditinjau'), findsWidgets);
-      expect(find.textContaining('Saldo akhir: -Rp400.000,00'), findsOneWidget);
       expect(
         find.text('Batas aman pada proyeksi: Belum dapat disimpulkan'),
         findsOneWidget,
       );
       await tap(t, 'Rincian dan asumsi');
+      expect(find.textContaining('Saldo akhir: -Rp400.000,00'), findsOneWidget);
       expect(
         find.text(
           'Tanggal pertama di bawah batas (bersyarat): Belum dapat disimpulkan',
@@ -247,6 +249,11 @@ void main() {
         findsOneWidget,
       );
       repo.conflict = true;
+      await t.scrollUntilVisible(
+        find.text('Hitung proyeksi'),
+        -300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tap(t, 'Hitung proyeksi');
       expect(
         find.text('Proyeksi kedaluwarsa. Muat ulang dan tinjau.'),
@@ -254,9 +261,7 @@ void main() {
       );
       expect(
         t
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Hitung proyeksi'),
-            )
+            .widget<UiButton>(find.widgetWithText(UiButton, 'Hitung proyeksi'))
             .onPressed,
         isNull,
       );

@@ -169,7 +169,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
   }
 
   Widget _warningDesign(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFEFE6DA),
+    backgroundColor: const Color(0xFFFFFFFF),
     body: SafeArea(
       child: ListView(
         controller: _scroll,
@@ -189,21 +189,21 @@ class _WarningsScreenState extends State<WarningsScreen> {
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 error!,
-                style: const TextStyle(color: Color(0xFFB12720)),
+                style: const TextStyle(color: Color(0xFFEF4444)),
               ),
             ),
           if (warnings != null) ...[
             const SizedBox(height: 12),
             Text(
               'Diperiksa: ${warnings!['as_of']}',
-              style: const TextStyle(color: Color(0xFF765E5B)),
+              style: const TextStyle(color: Color(0xFF71717A)),
             ),
             if ((warnings!['items'] as List).isNotEmpty)
               Container(
                 margin: const EdgeInsets.only(top: 14),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF0B8),
+                  color: const Color(0xFFF4F4F5),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
@@ -264,7 +264,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
                       widget.push?.permission == 'permitted'
                           ? 'Izin diberikan'
                           : 'Izin belum diberikan',
-                      style: const TextStyle(color: Color(0xFF765E5B)),
+                      style: const TextStyle(color: Color(0xFF71717A)),
                     ),
                   ],
                 ),
@@ -277,7 +277,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
                   FilledButton(
                     onPressed: busy ? null : _request,
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF6E1D2D),
+                      backgroundColor: const Color(0xFF18181B),
                       minimumSize: const Size.fromHeight(48),
                     ),
                     child: const Text('Minta izin notifikasi'),
@@ -290,9 +290,9 @@ class _WarningsScreenState extends State<WarningsScreen> {
           OutlinedButton(
             onPressed: busy ? null : _load,
             style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF6E1D2D),
+              foregroundColor: const Color(0xFF18181B),
               minimumSize: const Size.fromHeight(50),
-              side: const BorderSide(color: Color(0xFF6E1D2D)),
+              side: const BorderSide(color: Color(0xFF18181B)),
             ),
             child: const Text('Muat ulang peringatan'),
           ),
@@ -301,7 +301,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
     ),
     bottomNavigationBar: NavigationBar(
       selectedIndex: 0,
-      backgroundColor: const Color(0xFFFBF7F1),
+      backgroundColor: const Color(0xFFFFFFFF),
       indicatorColor: const Color(0xFFF0DFD5),
       destinations: const [
         NavigationDestination(
@@ -342,9 +342,9 @@ class _WarningsScreenState extends State<WarningsScreen> {
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: const Color(0xFFFBF7F1),
+      color: const Color(0xFFFFFFFF),
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: const Color(0xFFDCCFC0)),
+      border: Border.all(color: const Color(0xFFE4E4E7)),
     ),
     child: child,
   );

@@ -15,6 +15,14 @@ configuration and M5 warning preferences remain pending; onboarding is incomplet
 M3 adds Asisten: fake text -> correction -> review -> explicit confirm, backend
 insight/history and confirmed history deletion; see docs/M3_RESULTS.md.
 
+UI uses `shadcn_flutter 0.0.53` with light Zinc neutrals, brick-red primary
+`#A34832` (including focus rings) and the Geist typeface.
+This version supports the pinned SDK;0.0.54+ requires Dart3.13. Shared panels/cards
+and main financial/assistant/planning actions use shadcn components. Native text
+entry, pickers, menus and navigation share the same tokens through Material interop.
+Synthetic phone previews: `flutter test tool/capture_ui_preview.dart` from mobile,
+writing four screenshots to root `tmp/shadcn-*.png`. No account or backend is used.
+
 From mobile:
 
 ```sh

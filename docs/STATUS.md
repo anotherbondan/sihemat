@@ -3,6 +3,16 @@
 Updated: 2026-11-03
 
 ## Current
+- shadcn UI3 Nov: Zinc/Geist styling with user-requested brick-red primary
+  (#A34832) restored in both shadcn and native controls, including focus rings.
+  shadcn_flutter0.0.53, real shadcn shared cards/panels and primary
+  financial/assistant/planning buttons implemented.101 Flutter tests pass; four
+  synthetic390px phone views rendered/inspected. APK not rebuilt. Evidence:
+  [SHADCN_UI_RESULTS](SHADCN_UI_RESULTS.md).
+- Projection chart UI3 Nov: baseline/scenario now emphasize a tappable daily
+  balance line with a zero reference and exact date/value selection. Metrics/table
+  stay under details; incomplete-data warnings remain visible. No new dependency
+  or financial calculation. Evidence: [PROJECTION_CHART_RESULTS](PROJECTION_CHART_RESULTS.md).
 - Assistant direct-chat UI3 Nov: opens the latest conversation automatically;
   empty accounts can type immediately, with lazy creation on explicit Send.
   Picker/title/new-conversation controls removed; existing histories retained.
@@ -17,8 +27,8 @@ Updated: 2026-11-03
   signature/config/checksum verified,52.6MiB, existing registered release signer.
   Hosted HTTPS/dependency/auth smoke PASS; no deployment or device installation
   performed. Exact changes/checks: [ANDROID_RELEASE_2026-11-03](ANDROID_RELEASE_2026-11-03.md).
-- UI review: latest user direction is white pages, in-app widget-style cards and
-  brick-red accents; earlier cream direction is superseded. Work is phone-only.
+- Earlier UI review: white pages, widget-style cards and brick-red accents were
+  implemented; the newer shadcn direction above supersedes that palette. Work is phone-only.
   Approved Beranda proposal implemented: four bottom destinations, balance/period
   hierarchy, localized setup details, account actions and explicit display timezone.
   Shared white theme and Beranda cards approved. User then authorized Transaksi,

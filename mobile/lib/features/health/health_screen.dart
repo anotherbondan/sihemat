@@ -29,7 +29,7 @@ class _HealthScreenState extends State<HealthScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF5F4EF),
+    backgroundColor: const Color(0xFFFFFFFF),
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -39,7 +39,7 @@ class _HealthScreenState extends State<HealthScreen> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 34),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0E7D9),
+                color: const Color(0xFFF4F4F5),
                 borderRadius: BorderRadius.circular(2),
                 boxShadow: const [
                   BoxShadow(
@@ -69,7 +69,7 @@ class _HealthScreenState extends State<HealthScreen> {
                         'HEBAT',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Color(0xFF6E1D2D),
+                          color: Color(0xFF18181B),
                           fontSize: 30,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.5,
@@ -84,7 +84,7 @@ class _HealthScreenState extends State<HealthScreen> {
                             : 'Backend belum siap',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          color: Color(0xFF765E5B),
+                          color: Color(0xFF71717A),
                           fontSize: 15,
                         ),
                       ),
@@ -92,9 +92,9 @@ class _HealthScreenState extends State<HealthScreen> {
                       Container(
                         padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFBF7F1),
+                          color: const Color(0xFFFFFFFF),
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: const Color(0xFFDCCFC0)),
+                          border: Border.all(color: const Color(0xFFE4E4E7)),
                         ),
                         child: Column(
                           children: [
@@ -103,7 +103,7 @@ class _HealthScreenState extends State<HealthScreen> {
                               postgres,
                               loading: loading,
                             ),
-                            const Divider(color: Color(0xFFDCCFC0)),
+                            const Divider(color: Color(0xFFE4E4E7)),
                             _statusRow(
                               'Redis / cache',
                               redis,
@@ -120,7 +120,7 @@ class _HealthScreenState extends State<HealthScreen> {
                             vertical: 12,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFDEDC),
+                            color: const Color(0xFFFEE2E2),
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Text(
@@ -129,7 +129,7 @@ class _HealthScreenState extends State<HealthScreen> {
                                 : 'Backend belum siap. Periksa layanan yang gagal lalu coba lagi.',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              color: Color(0xFFB12720),
+                              color: Color(0xFFEF4444),
                               fontSize: 15,
                               height: 1.35,
                             ),
@@ -149,14 +149,14 @@ class _HealthScreenState extends State<HealthScreen> {
                             _ => 'Layanan sementara tidak tersedia. Coba lagi.',
                           },
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: Color(0xFFB12720)),
+                          style: const TextStyle(color: Color(0xFFEF4444)),
                         ),
                       ],
                       const SizedBox(height: 14),
                       FilledButton(
                         onPressed: loading ? null : _retry,
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF6E1D2D),
+                          backgroundColor: const Color(0xFF18181B),
                           minimumSize: const Size.fromHeight(50),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
@@ -186,10 +186,10 @@ class _HealthScreenState extends State<HealthScreen> {
       '${label == 'PostgreSQL' ? 'Database' : label}: ${loading ? 'Memeriksa?' : _status(status!)}',
       style: TextStyle(
         color: loading
-            ? const Color(0xFF765E5B)
+            ? const Color(0xFF71717A)
             : status == DependencyStatus.up
-            ? const Color(0xFF216B54)
-            : const Color(0xFFB12720),
+            ? const Color(0xFF2A9D8F)
+            : const Color(0xFFEF4444),
         fontSize: 17,
       ),
     ),
