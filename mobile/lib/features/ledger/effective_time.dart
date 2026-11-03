@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'display_time.dart';
 
 const _wibOffset = Duration(hours: 7);
 
@@ -51,11 +52,15 @@ class EffectiveTimeField extends StatefulWidget {
     required this.controller,
     this.enabled = true,
     this.errorText,
+    this.dateOnly = false,
+    this.timezone = 'Asia/Jakarta',
   });
 
   final TextEditingController controller;
   final bool enabled;
   final String? errorText;
+  final bool dateOnly;
+  final String timezone;
 
   @override
   State<EffectiveTimeField> createState() => _EffectiveTimeFieldState();
@@ -80,10 +85,17 @@ class _EffectiveTimeFieldState extends State<EffectiveTimeField> {
       widget.controller.addListener(_refresh);
       _refresh();
     }
+    if (oldWidget.dateOnly != widget.dateOnly ||
+        oldWidget.timezone != widget.timezone) {
+      _refresh();
+    }
   }
 
-  void _refresh() =>
-      _display.text = formatEffectiveTime(widget.controller.text);
+  void _refresh() => _display.text = widget.dateOnly
+      ? parseEffectiveTime(widget.controller.text) == null
+            ? ''
+            : formatLedgerTime(widget.controller.text, widget.timezone)
+      : formatEffectiveTime(widget.controller.text);
 
   @override
   void dispose() {
@@ -96,22 +108,53 @@ class _EffectiveTimeFieldState extends State<EffectiveTimeField> {
     if (!widget.enabled || _picking) return;
     FocusScope.of(context).unfocus();
     final source = widget.controller;
-    final seed = _wibWallTime(
-      parseEffectiveTime(source.text) ?? DateTime.now().toUtc(),
-    );
+    final instant = parseEffectiveTime(source.text) ?? DateTime.now().toUtc();
+    final seed = widget.dateOnly
+        ? ledgerLocalTime(instant.toUtc().toIso8601String(), widget.timezone)!
+        : _wibWallTime(instant);
+    final today = widget.dateOnly
+        ? ledgerLocalTime(
+            DateTime.now().toUtc().toIso8601String(),
+            widget.timezone,
+          )!
+        : _wibWallTime(DateTime.now());
+    final lastDate = widget.dateOnly
+        ? DateTime.utc(today.year, today.month, today.day)
+        : DateTime.utc(9999, 12, 31);
+    final seedDate = DateTime.utc(seed.year, seed.month, seed.day);
     setState(() => _picking = true);
     try {
       final date = await showDatePicker(
         context: context,
-        initialDate: DateTime.utc(seed.year, seed.month, seed.day),
-        currentDate: _wibWallTime(DateTime.now()),
+        initialDate: seedDate.isAfter(lastDate) ? lastDate : seedDate,
+        currentDate: today,
         firstDate: DateTime.utc(1),
-        lastDate: DateTime.utc(9999, 12, 31),
-        helpText: 'Pilih tanggal efektif (WIB)',
+        lastDate: lastDate,
+        helpText: widget.dateOnly
+            ? 'Tanggal saldo awal'
+            : 'Pilih tanggal efektif (WIB)',
         cancelText: 'Batal',
         confirmText: 'Pilih tanggal',
       );
       if (!mounted || date == null || source != widget.controller) return;
+      if (widget.dateOnly) {
+        if (!widget.enabled) return;
+        // A date edit must not silently change the existing intraday cutoff.
+        source.text = ledgerCalendarTimestamp(
+          DateTime.utc(
+            date.year,
+            date.month,
+            date.day,
+            seed.hour,
+            seed.minute,
+            seed.second,
+            seed.millisecond,
+            seed.microsecond,
+          ),
+          widget.timezone,
+        );
+        return;
+      }
       final time = await showTimePicker(
         context: context,
         initialTime: TimeOfDay(hour: seed.hour, minute: seed.minute),
@@ -158,16 +201,23 @@ class _EffectiveTimeFieldState extends State<EffectiveTimeField> {
     enabled: widget.enabled && !_picking,
     onTap: _pick,
     decoration: InputDecoration(
-      labelText: 'Waktu efektif',
-      hintText: 'Pilih tanggal dan jam',
-      helperText: 'WIB (UTC+07:00)',
+      labelText: widget.dateOnly ? 'Tanggal saldo awal' : 'Waktu efektif',
+      hintText: widget.dateOnly ? 'Pilih tanggal' : 'Pilih tanggal dan jam',
+      helperText: widget.dateOnly
+          ? ledgerZoneSupported(widget.timezone)
+                ? 'Tanggal mengikuti zona waktu akun (${ledgerDisplayZone(widget.timezone)}).'
+                : 'Zona ${widget.timezone} belum didukung. Tanggal ditampilkan dalam UTC.'
+          : 'WIB (UTC+07:00)',
+      helperMaxLines: 3,
       errorText: widget.errorText,
       errorMaxLines: 3,
       filled: true,
-      fillColor: const Color(0xFFFBF7F1),
+      fillColor: Theme.of(context).colorScheme.surface,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
       suffixIcon: IconButton(
-        tooltip: 'Pilih tanggal dan jam efektif',
+        tooltip: widget.dateOnly
+            ? 'Pilih tanggal saldo awal'
+            : 'Pilih tanggal dan jam efektif',
         onPressed: widget.enabled && !_picking ? _pick : null,
         icon: const Icon(Icons.calendar_month),
       ),

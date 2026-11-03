@@ -265,3 +265,21 @@ lockfile. Keep --enforce-lockfile and the committed dependency versions; do not
 resolve packages afresh in CI or upgrade unrelated packages to fix SDK drift.
 Historical milestone toolchain evidence remains historical. Hosted CI execution
 is separate from local verification.
+
+2026-11-03 opening-balance UI: user requests clearer nominal entry and a date-only
+input. Use existing white/brick-red styling, Rp prefix, signed decimal keyboard
+and separate optional threshold. Engineering default: date-only changes preserve
+the timestamp's existing account-local clock and sub-second precision. This avoids
+silently moving the backend opening cutoff to midnight or excluding transactions
+when reviewing an existing anchor. Date-only display applies to opening input and
+review; API timestamps and backend validation remain authoritative. No new money
+rounding, grouping parser, automatic confirmation or financial arithmetic is added.
+
+2026-11-03 assistant navigation: user requests a direct chat without selecting or
+creating conversations. Remove the picker/title/new-conversation controls. Resume
+the most recently created surviving conversation across all owner-scoped API pages;
+keep the selected conversation on refresh. Legacy conversations remain stored and
+are not merged or deleted by this UI change. If none exist, create one only after
+explicit Send, then submit the captured message. Preserve each request's idempotency
+key on uncertain retries. No message is submitted merely by typing or opening the
+page. History deletion and financial draft confirmation remain explicit actions.

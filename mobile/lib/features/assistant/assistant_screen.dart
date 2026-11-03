@@ -3,7 +3,6 @@ import '../ledger/ledger_repository.dart';
 import 'draft.dart';
 import 'voice_input.dart';
 import '../../ui/panels.dart';
-import '../ledger/display_time.dart';
 
 class AssistantScreen extends StatefulWidget {
   const AssistantScreen({
@@ -24,11 +23,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
   final scroll = ScrollController();
   int revision = 0;
   String timezone = '';
-  String? cid, error, conversationCursor, messageCursor, draftCursor;
-  final conversations = <Map<String, dynamic>>[];
+  String? cid, error, messageCursor, draftCursor;
   final messages = <Map<String, dynamic>>[];
   final drafts = <DraftView>[];
-  final text = TextEditingController(), title = TextEditingController();
+  final text = TextEditingController();
+  Map<String, dynamic>? queuedMessage;
   final periodStart = TextEditingController(),
       periodEnd = TextEditingController();
   final fields = <String, TextEditingController>{};
@@ -68,7 +67,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   @override
   void dispose() {
-    for (final c in [text, title, periodStart, periodEnd, ...fields.values]) {
+    for (final c in [text, periodStart, periodEnd, ...fields.values]) {
       c.dispose();
     }
     voice.dispose();
@@ -85,15 +84,45 @@ class _AssistantScreenState extends State<AssistantScreen> {
     try {
       final profile = await widget.repository.read('onboarding');
       final list = await widget.repository.read('conversations');
+      final rev = profile['financial_revision'];
+      final conversations = <Map<String, dynamic>>[
+        ...(list['conversations'] as List).cast<Map<String, dynamic>>(),
+      ];
+      if (list['financial_revision'] != rev) throw LedgerFailure.stale;
+      var cursor = list['next_cursor'] as String?;
+      while (cursor != null) {
+        final page = await widget.repository.read(
+          'conversations?cursor=$cursor',
+        );
+        if (!mounted) return;
+        if (page['financial_revision'] != rev) throw LedgerFailure.stale;
+        conversations.addAll(
+          (page['conversations'] as List).cast<Map<String, dynamic>>(),
+        );
+        cursor = page['next_cursor'] as String?;
+      }
+      // The API paginates by UUID, so choose by creation time across all pages.
+      conversations.sort((a, b) {
+        final order = DateTime.parse(
+          b['created_at'] as String,
+        ).compareTo(DateTime.parse(a['created_at'] as String));
+        return order != 0
+            ? order
+            : (a['id'] as String).compareTo(b['id'] as String);
+      });
+      final selected = conversations.any((c) => c['id'] == cid)
+          ? cid
+          : conversations.firstOrNull?['id'] as String?;
       Map<String, dynamic>? history, proposals;
-      if (cid != null) {
-        history = await widget.repository.read('conversations/$cid/messages');
+      if (selected != null) {
+        history = await widget.repository.read(
+          'conversations/$selected/messages',
+        );
         proposals = await widget.repository.read(
-          'transaction-drafts?conversation_id=$cid',
+          'transaction-drafts?conversation_id=$selected',
         );
       }
       if (!mounted) return;
-      final rev = profile['financial_revision'];
       if ([
         list,
         if (history != null) history,
@@ -105,10 +134,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         revision = rev as int;
         timezone = profile['timezone'] as String;
         stale = false;
-        conversations
-          ..clear()
-          ..addAll((list['conversations'] as List).cast());
-        conversationCursor = list['next_cursor'] as String?;
+        cid = selected;
         messages
           ..clear()
           ..addAll((history?['messages'] as List? ?? []).cast());
@@ -143,9 +169,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     if (busy || unknown) return;
     setState(() => busy = true);
     try {
-      final path = type == 'conversations'
-          ? 'conversations?cursor=$conversationCursor'
-          : type == 'messages'
+      final path = type == 'messages'
           ? 'conversations/$cid/messages?cursor=$messageCursor'
           : 'transaction-drafts?conversation_id=$cid&cursor=$draftCursor';
       final out = await widget.repository.read(path);
@@ -154,10 +178,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         throw LedgerFailure.stale;
       }
       setState(() {
-        if (type == 'conversations') {
-          conversations.addAll((out['conversations'] as List).cast());
-          conversationCursor = out['next_cursor'] as String?;
-        } else if (type == 'messages') {
+        if (type == 'messages') {
           messages.addAll((out['messages'] as List).cast());
           messageCursor = out['next_cursor'] as String?;
         } else {
@@ -185,6 +206,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   Future<void> act(String type, LedgerOperation op) async {
     if (busy) return;
+    var created = false;
     pending = op;
     pendingKind = type;
     setState(() {
@@ -194,6 +216,12 @@ class _AssistantScreenState extends State<AssistantScreen> {
     try {
       final out = await widget.repository.save(op);
       if (!mounted) return;
+      final createdId = type == 'create'
+          ? (out['conversation'] as Map<String, dynamic>)['id'] as String
+          : null;
+      if (createdId != null && createdId.isEmpty) {
+        throw LedgerFailure.unavailable;
+      }
       setState(() {
         unknown = false;
         pending = null;
@@ -210,7 +238,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
         });
       } else {
         if (type == 'create') {
-          cid = (out['conversation'] as Map<String, dynamic>)['id'] as String;
+          cid = createdId;
+          created = true;
         }
         if (type == 'delete') {
           cid = null;
@@ -221,7 +250,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           text.clear();
           voiceTranscript = false;
         }
-        await _load();
+        if (!created) await _load();
       }
     } catch (e) {
       if (!mounted) return;
@@ -252,34 +281,44 @@ class _AssistantScreenState extends State<AssistantScreen> {
         });
       }
     }
-  }
-
-  void create() {
-    act(
-      'create',
-      LedgerOperation('POST', 'conversations', {
-        'expected_revision': revision,
-        'title': title.text.trim().isEmpty ? 'Percakapan' : title.text.trim(),
-      }),
-    );
+    if (created && mounted && queuedMessage != null) {
+      final body = queuedMessage!;
+      queuedMessage = null;
+      await act(
+        'send',
+        LedgerOperation('POST', 'conversations/$cid/messages', {
+          ...body,
+          'expected_revision': revision,
+        }),
+      );
+    }
   }
 
   void send({bool insight = false}) {
-    if (cid == null || (!insight && text.text.trim().isEmpty)) return;
-    act(
-      'send',
-      LedgerOperation('POST', 'conversations/$cid/messages', {
-        'expected_revision': revision,
-        'text': text.text.trim().isEmpty
-            ? 'Ringkasan periode dari backend.'
-            : text.text,
-        'input_kind': voiceTranscript ? 'voice_transcript' : 'text',
-        'intent': insight ? 'insight' : 'transaction',
-        if (insight && periodStart.text.isNotEmpty)
-          'period_start': periodStart.text,
-        if (insight && periodEnd.text.isNotEmpty) 'period_end': periodEnd.text,
-      }),
-    );
+    if (blocked || (!insight && text.text.trim().isEmpty)) return;
+    final body = <String, dynamic>{
+      'expected_revision': revision,
+      'text': text.text.trim().isEmpty
+          ? 'Ringkasan periode dari backend.'
+          : text.text,
+      'input_kind': voiceTranscript ? 'voice_transcript' : 'text',
+      'intent': insight ? 'insight' : 'transaction',
+      if (insight && periodStart.text.isNotEmpty)
+        'period_start': periodStart.text,
+      if (insight && periodEnd.text.isNotEmpty) 'period_end': periodEnd.text,
+    };
+    if (cid == null) {
+      queuedMessage = body;
+      act(
+        'create',
+        LedgerOperation('POST', 'conversations', {
+          'expected_revision': revision,
+          'title': 'Asisten',
+        }),
+      );
+    } else {
+      act('send', LedgerOperation('POST', 'conversations/$cid/messages', body));
+    }
   }
 
   void form(DraftView draft) {
@@ -665,59 +704,6 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   ],
                 ),
               ] else ...[
-                UiPanel(
-                  children: [
-                    ExpansionTile(
-                      key: ValueKey('conversation-manager-$cid'),
-                      tilePadding: EdgeInsets.zero,
-                      initiallyExpanded: cid == null,
-                      shape: const Border(),
-                      collapsedShape: const Border(),
-                      title: const Text('Percakapan'),
-                      subtitle: cid == null
-                          ? const Text('Pilih riwayat atau mulai baru')
-                          : null,
-                      children: [
-                        TextField(
-                          controller: title,
-                          enabled: !blocked,
-                          decoration: const InputDecoration(
-                            labelText: 'Judul percakapan baru (opsional)',
-                          ),
-                        ),
-                        FilledButton(
-                          onPressed: blocked ? null : create,
-                          child: const Text('Percakapan baru'),
-                        ),
-                        for (final c in conversations)
-                          ListTile(
-                            title: Text(c['title'] as String),
-                            subtitle: Text(
-                              formatLedgerTime(
-                                c['created_at'] as String?,
-                                timezone,
-                                time: true,
-                              ),
-                            ),
-                            selected: c['id'] == cid,
-                            onTap: blocked
-                                ? null
-                                : () {
-                                    cid = c['id'] as String;
-                                    _load();
-                                  },
-                          ),
-                        if (conversationCursor != null)
-                          TextButton(
-                            onPressed: blocked
-                                ? null
-                                : () => more('conversations'),
-                            child: const Text('Percakapan berikutnya'),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
                 if (cid != null) ...[
                   if (messages.isEmpty)
                     const UiPanel(
@@ -842,7 +828,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ],
           ),
         ),
-        if (cid != null && editing == null && review == null && !deleting)
+        if (editing == null && review == null && !deleting)
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
             child: composer(),

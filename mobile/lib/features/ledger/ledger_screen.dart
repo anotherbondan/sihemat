@@ -388,7 +388,11 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 ? 'Isi nominal rupiah, maksimal 2 angka desimal. Tanpa pemisah ribuan.'
                 : 'Isi nominal lebih dari nol, maksimal 2 angka desimal. Tanpa pemisah ribuan.'
           : null;
-      timeError = instant == null ? 'Pilih tanggal dan jam efektif.' : null;
+      timeError = instant == null
+          ? anchorForm
+                ? 'Pilih tanggal saldo awal.'
+                : 'Pilih tanggal dan jam efektif.'
+          : null;
       safeError = anchorForm && safe.text.trim().isNotEmpty && threshold == null
           ? 'Batas aman harus nol atau positif.'
           : null;
@@ -825,31 +829,70 @@ class _LedgerScreenState extends State<LedgerScreen> {
               if (busy) const LinearProgressIndicator(),
               if (error != null) Text(error!),
               if (setup != null) ...[
-                if ((editing || !anchored) && anchorForm)
-                  Text('Zona waktu: ${setup!['timezone']}'),
                 if (editing || !anchored) ...[
                   if (!review) ...[
                     if (anchorForm) ...[
-                      TextField(
-                        controller: amount,
-                        decoration: InputDecoration(
-                          labelText: 'Nominal IDR (contoh 25000.00)',
-                          errorText: amountError,
-                          errorMaxLines: 3,
-                        ),
+                      UiPanel(
+                        title: 'Saldo yang Anda miliki',
+                        icon: Icons.account_balance_wallet_outlined,
+                        children: [
+                          TextField(
+                            key: const Key('opening-amount'),
+                            controller: amount,
+                            enabled: !busy && !needsReload,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                              signed: true,
+                            ),
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: (_) =>
+                                FocusManager.instance.primaryFocus?.unfocus(),
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                            decoration: InputDecoration(
+                              labelText: 'Saldo awal',
+                              prefixText: 'Rp ',
+                              hintText: '250000',
+                              helperText:
+                                  'Tanpa pemisah ribuan. Contoh: 250000 atau 250000,50. Saldo boleh nol atau negatif.',
+                              helperMaxLines: 4,
+                              errorText: amountError,
+                              errorMaxLines: 3,
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
+                          EffectiveTimeField(
+                            controller: when,
+                            dateOnly: true,
+                            timezone: setup!['timezone'] as String,
+                            enabled: !busy && !needsReload,
+                            errorText: timeError,
+                          ),
+                        ],
                       ),
-                      EffectiveTimeField(
-                        controller: when,
-                        enabled: !busy && !needsReload,
-                        errorText: timeError,
-                      ),
-                      TextField(
-                        controller: safe,
-                        decoration: InputDecoration(
-                          labelText: 'Batas aman opsional',
-                          errorText: safeError,
-                          errorMaxLines: 3,
-                        ),
+                      UiPanel(
+                        title: 'Batas aman (opsional)',
+                        children: [
+                          const Text(
+                            'Saldo minimum yang ingin Anda jaga. Bisa diatur nanti.',
+                          ),
+                          TextField(
+                            controller: safe,
+                            enabled: !busy && !needsReload,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            textInputAction: TextInputAction.done,
+                            decoration: InputDecoration(
+                              labelText: 'Batas aman opsional',
+                              prefixText: 'Rp ',
+                              hintText: '100000',
+                              errorText: safeError,
+                              errorMaxLines: 3,
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
+                        ],
                       ),
                     ] else ...[
                       UiPanel(
@@ -1092,7 +1135,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         if (!anchorForm)
                           Text(kind == 'income' ? 'Pemasukan' : 'Pengeluaran'),
                         Text(
-                          'Waktu: ${formatLedgerTime(when.text, setup!['timezone'] as String, time: true)}',
+                          anchorForm
+                              ? 'Tanggal saldo awal: ${formatLedgerTime(when.text, setup!['timezone'] as String)}'
+                              : 'Waktu: ${formatLedgerTime(when.text, setup!['timezone'] as String, time: true)}',
                         ),
                         if (anchorForm)
                           Text(
@@ -1124,10 +1169,11 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           const Text(
                             'Konfirmasi ini mengoreksi saldo/waktu acuan.',
                           ),
-                        ExpansionTile(
-                          title: const Text('Waktu lengkap'),
-                          children: [SelectableText(when.text)],
-                        ),
+                        if (!anchorForm)
+                          ExpansionTile(
+                            title: const Text('Waktu lengkap'),
+                            children: [SelectableText(when.text)],
+                          ),
                       ],
                     ),
                     if (!anchorForm && pending?.method != 'DELETE')

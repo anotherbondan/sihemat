@@ -117,7 +117,7 @@ void main() {
       await waitText(t, 'Masuk dengan Google');
       await tapText(t, 'Masuk dengan Google');
       await waitText(t, 'Saldo awal');
-      await fill(t, 'Nominal IDR (contoh 25000.00)', '2000000.00');
+      await fill(t, 'Saldo awal', '2000000.00');
       await seedEffectiveTime(t, '2026-01-01T00:00:00Z');
       await fill(t, 'Batas aman opsional', '1000000.00');
       await tapText(t, 'Tinjau');

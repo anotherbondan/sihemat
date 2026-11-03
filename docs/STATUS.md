@@ -3,6 +3,15 @@
 Updated: 2026-11-03
 
 ## Current
+- Assistant direct-chat UI3 Nov: opens the latest conversation automatically;
+  empty accounts can type immediately, with lazy creation on explicit Send.
+  Picker/title/new-conversation controls removed; existing histories retained.
+  Verification and limits: [ASSISTANT_CHAT_UI_RESULTS](ASSISTANT_CHAT_UI_RESULTS.md).
+- Opening-balance UI3 Nov: clearer Rp amount/number keyboard and optional safe
+  balance section; account-zone calendar and review show dates without a clock.
+  Existing timestamp precision/cutoff and explicit confirmation are preserved.
+  Format/analysis and88 Flutter tests pass; no device/release rebuild yet.
+  Evidence: [OPENING_BALANCE_UI_RESULTS](OPENING_BALANCE_UI_RESULTS.md).
 - Release rebuild3 Nov: latest UI compilation repaired, analysis clean and85 Flutter
   tests PASS. Production APK `build/releases/hebat-0.1.1-20261103.apk` built and
   signature/config/checksum verified,52.6MiB, existing registered release signer.
