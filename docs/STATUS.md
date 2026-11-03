@@ -3,6 +3,11 @@
 Updated: 2026-11-03
 
 ## Current
+- Dependency CI fix (3 Nov): Android CI now pins Flutter3.44.0/Dart3.12.0,
+  matching the local SDK and unchanged lockfile. Local `flutter pub get
+  --enforce-lockfile` passes. Current formatting, analysis and widget checks expose
+  existing source compilation errors; earlier passing UI evidence does not verify
+  this checkout. Details: [FLUTTER_CI_RESULTS](FLUTTER_CI_RESULTS.md).
 - UI review: latest user direction is white pages, in-app widget-style cards and
   brick-red accents; earlier cream direction is superseded. Work is phone-only.
   Approved Beranda proposal implemented: four bottom destinations, balance/period

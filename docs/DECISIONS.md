@@ -257,3 +257,11 @@ affects R05/M6 and removes the planned US$1 Cloud STT allowance for this local
 Android path. The app keeps the 55-second visible limit, editable transcript,
 explicit Send and manual fallback. Service availability, remote/on-device
 processing, provider retention and iOS support remain separate gates.
+
+2026-11-03 Flutter CI engineering default (updates D17): pin CI to Flutter3.44.0 /
+Dart3.12.0, matching the installed SDK and existing mobile/pubspec.lock. The old
+CI SDK3.35.7 pins five transitive packages to different versions and rejects this
+lockfile. Keep --enforce-lockfile and the committed dependency versions; do not
+resolve packages afresh in CI or upgrade unrelated packages to fix SDK drift.
+Historical milestone toolchain evidence remains historical. Hosted CI execution
+is separate from local verification.
