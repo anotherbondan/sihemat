@@ -51,7 +51,9 @@ Future<void> fill(WidgetTester t, String label, String value) async {
           find.byKey(const Key('transaction-amount')).evaluate().isNotEmpty
       ? 'Nominal'
       : label;
-  final f = find.widgetWithText(TextField, actualLabel);
+  final f = label == 'Teks transaksi'
+      ? find.byKey(const Key('assistant-message-input'))
+      : find.widgetWithText(TextField, actualLabel);
   if (f.evaluate().isEmpty) {
     await t.scrollUntilVisible(
       f,
@@ -117,7 +119,7 @@ void main() {
       await waitText(t, 'Masuk dengan Google');
       await tapText(t, 'Masuk dengan Google');
       await waitText(t, 'Saldo awal');
-      await fill(t, 'Nominal IDR (contoh 25000.00)', '2000000.00');
+      await fill(t, 'Saldo awal', '2000000.00');
       await seedEffectiveTime(t, '2026-01-01T00:00:00Z');
       await fill(t, 'Batas aman opsional', '1000000.00');
       await tapText(t, 'Tinjau');

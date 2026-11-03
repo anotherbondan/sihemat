@@ -6,6 +6,17 @@ import 'package:hebat/features/ledger/money_input.dart';
 import 'package:hebat/features/ledger/transaction_time_field.dart';
 
 void main() {
+  test('readable money prefills preserve exact confirmed values', () {
+    for (final value in [
+      '0.00',
+      '-1000.00',
+      '12345.50',
+      '-0.01',
+      '999999999999999999.99',
+    ]) {
+      expect(canonicalMoneyInput(moneyForEditing(value), signed: true), value);
+    }
+  });
   test(
     'money entry is exact, accepts decimal comma, rejects grouping and rounding',
     () {

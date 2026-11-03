@@ -1,3 +1,4 @@
+import 'package:hebat/ui/panels.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -159,7 +160,7 @@ void main() {
     });
     await t.pumpAndSettle();
     expect(repo.operations, isEmpty);
-    final input = find.widgetWithText(TextField, 'Teks transaksi');
+    final input = find.byKey(const Key('assistant-message-input'));
     await t.scrollUntilVisible(
       input,
       120,
@@ -263,8 +264,8 @@ void main() {
       expect(repo.operations, isEmpty);
       expect(
         t
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Konfirmasi persetujuan'),
+            .widget<UiButton>(
+              find.widgetWithText(UiButton, 'Konfirmasi persetujuan'),
             )
             .onPressed,
         isNull,

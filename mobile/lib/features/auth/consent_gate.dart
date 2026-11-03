@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../ui/panels.dart';
 import '../ledger/ledger_repository.dart';
 
 String? _accessFailureMessage(Object failure) => switch (failure) {
@@ -125,49 +126,76 @@ class _ConsentGateState extends State<ConsentGate> {
       return widget.child;
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Persetujuan peserta')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (busy) const LinearProgressIndicator(),
-            if (error != null) Text(error!),
-            if (notice != null) ...[
-              Text(notice!['notice'] as String),
-              const SizedBox(height: 16),
-              Text('Kontak peneliti: ${notice!['contact']}'),
-              Text(
-                'Retensi materi penelitian: ${notice!['research_material_retention']}',
-              ),
-              Text(notice!['operational_retention'] as String),
-              const SizedBox(height: 16),
-              const Text(
-                'AI hanya mengusulkan draft. Periksa hasil sebelum konfirmasi. Izin mikrofon dan push bersifat opsional. Layanan suara perangkat dapat mengirim audio ke layanan remote; aplikasi tidak menyimpan audio permanen.',
-              ),
-              CheckboxListTile(
-                value: checked,
-                onChanged: busy || pending != null
-                    ? null
-                    : (v) => setState(() => checked = v!),
-                title: const Text(
-                  'Saya sudah membaca dan setuju berpartisipasi.',
+      appBar: AppBar(
+        flexibleSpace: const UiHeaderBackdrop(),
+        title: const Text('Persetujuan peserta'),
+        actions: [
+          Semantics(
+            label: Overlay.maybeOf(context) == null
+                ? 'Muat ulang pemberitahuan'
+                : null,
+            child: IconButton(
+              tooltip: Overlay.maybeOf(context) == null
+                  ? null
+                  : 'Muat ulang pemberitahuan',
+              onPressed: busy || pending != null ? null : _load,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ),
+        ],
+      ),
+      body: UiPageBody(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (busy) const LinearProgressIndicator(),
+              if (error != null) Text(error!),
+              if (notice != null) ...[
+                UiPanel(
+                  title: 'Pemberitahuan penelitian',
+                  icon: Icons.info_outline,
+                  children: [Text(notice!['notice'] as String)],
                 ),
-              ),
-              FilledButton(
-                onPressed: busy || !checked ? null : _accept,
-                child: const Text('Konfirmasi persetujuan'),
+                UiPanel(
+                  title: 'Data dan privasi',
+                  icon: Icons.privacy_tip_outlined,
+                  children: [
+                    Text('Kontak peneliti: ${notice!['contact']}'),
+                    Text(
+                      'Retensi materi penelitian: ${notice!['research_material_retention']}',
+                    ),
+                    Text(notice!['operational_retention'] as String),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'AI hanya mengusulkan draft. Periksa hasil sebelum konfirmasi. Izin mikrofon dan push bersifat opsional. Layanan suara perangkat dapat mengirim audio ke layanan remote; aplikasi tidak menyimpan audio permanen.',
+                    ),
+                  ],
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: checked,
+                  onChanged: busy || pending != null
+                      ? null
+                      : (v) => setState(() => checked = v!),
+                  title: const Text(
+                    'Saya sudah membaca dan setuju berpartisipasi.',
+                  ),
+                ),
+                UiButton(
+                  onPressed: busy || !checked ? null : _accept,
+                  child: const Text('Konfirmasi persetujuan'),
+                ),
+              ],
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: busy ? null : _exit,
+                child: const Text('Keluar tanpa melanjutkan'),
               ),
             ],
-            TextButton(
-              onPressed: busy ? null : _load,
-              child: const Text('Muat ulang pemberitahuan'),
-            ),
-            OutlinedButton(
-              onPressed: busy ? null : _exit,
-              child: const Text('Keluar tanpa melanjutkan'),
-            ),
-          ],
+          ),
         ),
       ),
     );

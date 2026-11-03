@@ -115,7 +115,7 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Saldo tercatat di bawah batas aman'), findsOneWidget);
-      await tap(t, 'Izinkan push untuk episode baru');
+      await tap(t, 'Aktifkan notifikasi');
       expect(
         repo.operations.where((o) => o.path == 'warning-preferences'),
         isEmpty,

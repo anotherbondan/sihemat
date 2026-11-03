@@ -156,7 +156,8 @@ void main() {
       expect(repo.operations, isEmpty);
       expect(find.text('Tinjau: Rp1.000.000,00'), findsOneWidget);
       expect(find.text('Batas aman: Rp50.000,00'), findsOneWidget);
-      expect(find.text('Waktu: 2 Nov 2026, 03.45 WIB'), findsOneWidget);
+      expect(find.text('Tanggal saldo awal: 2 Nov 2026'), findsOneWidget);
+      expect(find.text('Waktu lengkap'), findsNothing);
       await tap(t, 'Konfirmasi simpan');
       expect(repo.operations.single.body['opening_balance'], '1000000.00');
       expect(repo.operations.single.body['safe_balance'], '50000.00');
@@ -166,6 +167,71 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'opening date uses account calendar without a clock or cutoff drift',
+    (t) async {
+      final value = TextEditingController(text: '2026-01-01T16:45:12.123456Z');
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: EffectiveTimeField(
+              controller: value,
+              dateOnly: true,
+              timezone: 'Asia/Jayapura',
+            ),
+          ),
+        ),
+      );
+      expect(find.text('2 Jan 2026'), findsOneWidget);
+      expect(find.textContaining('(WIT)'), findsOneWidget);
+      await t.tap(find.byTooltip('Pilih tanggal saldo awal'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('3'));
+      await t.tap(find.widgetWithText(TextButton, 'Pilih tanggal'));
+      await t.pumpAndSettle();
+      expect(find.byType(TimePickerDialog), findsNothing);
+      expect(find.text('3 Jan 2026'), findsOneWidget);
+      // 01:45:12 in WIT is preserved, including precision and the account zone.
+      expect(value.text, '2026-01-02T16:45:12.123456Z');
+      await t.tap(find.byTooltip('Pilih tanggal saldo awal'));
+      await t.pumpAndSettle();
+      await tap(t, 'Batal');
+      expect(value.text, '2026-01-02T16:45:12.123456Z');
+      await t.pumpWidget(const SizedBox());
+      value.dispose();
+    },
+  );
+
+  for (final entry in {'0': '0.00', '-12345,50': '-12345.50'}.entries) {
+    testWidgets(
+      'opening amount ${entry.key} stays exact and requires confirmation',
+      (t) async {
+        t.view.physicalSize = const Size(360, 800);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        final repo = TestLedger()..fail = true;
+        await t.pumpWidget(
+          MaterialApp(
+            home: LedgerScreen(repository: repo, logout: () async {}),
+          ),
+        );
+        await t.pumpAndSettle();
+        final amount = find.byKey(const Key('opening-amount'));
+        expect(
+          t.widget<TextField>(amount).keyboardType,
+          const TextInputType.numberWithOptions(decimal: true, signed: true),
+        );
+        await t.enterText(amount, entry.key);
+        await tap(t, 'Tinjau');
+        expect(repo.operations, isEmpty);
+        expect(find.text('Waktu lengkap'), findsNothing);
+        await tap(t, 'Konfirmasi simpan');
+        expect(repo.operations.single.body['opening_balance'], entry.value);
+      },
+    );
+  }
 
   testWidgets(
     'bad amount has an inline error instead of blaming a valid time',

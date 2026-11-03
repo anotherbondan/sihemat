@@ -23,6 +23,7 @@ class AssistantFake implements LedgerRepository {
       submitted = true,
       fail = false,
       conflict = false,
+      malformedCreate = false,
       unavailable = false;
   int revision = 1;
   Completer<Map<String, dynamic>>? delayed;
@@ -97,6 +98,7 @@ class AssistantFake implements LedgerRepository {
     if (delayed != null) return delayed!.future;
     if (op.path == 'conversations') {
       created = true;
+      if (malformedCreate) return {'financial_revision': revision};
       return {'financial_revision': revision, 'conversation': convo};
     }
     if (op.method == 'PATCH') {
@@ -128,7 +130,9 @@ class AssistantFake implements LedgerRepository {
 }
 
 Future<void> tap(WidgetTester t, String label) async {
-  final target = find.text(label);
+  final target = find.text(label).evaluate().isNotEmpty
+      ? find.text(label)
+      : find.byTooltip(label);
   if (target.evaluate().isEmpty) {
     await t.scrollUntilVisible(
       target,
@@ -140,6 +144,26 @@ Future<void> tap(WidgetTester t, String label) async {
   await t.pumpAndSettle();
   await t.tap(target.last);
   await t.pumpAndSettle();
+}
+
+class PagedAssistantFake extends AssistantFake {
+  static const latestId = '00000000-0000-4000-8000-000000000002';
+  @override
+  Future<Map<String, dynamic>> read(String path) async {
+    if (path == 'conversations' || path == 'conversations?cursor=next') {
+      final next = path.contains('?');
+      return {
+        'financial_revision': revision,
+        'conversations': [
+          next
+              ? {...convo, 'id': latestId, 'created_at': '2026-11-01T05:00:00Z'}
+              : convo,
+        ],
+        'next_cursor': next ? null : 'next',
+      };
+    }
+    return super.read(path);
+  }
 }
 
 Future<void> open(
@@ -159,10 +183,128 @@ Future<void> open(
     ),
   );
   await t.pumpAndSettle();
-  await tap(t, 'Percakapan uji');
 }
 
 void main() {
+  testWidgets(
+    'empty assistant sends first message without choosing a conversation',
+    (t) async {
+      final repo = AssistantFake()
+        ..created = false
+        ..submitted = false;
+      await open(t, repo);
+      expect(find.text('Percakapan baru'), findsNothing);
+      expect(find.text('Pilih riwayat atau mulai baru'), findsNothing);
+      final input = find.byKey(const Key('assistant-message-input'));
+      await t.enterText(input, 'Makan siang 25 ribu');
+      expect(repo.operations, isEmpty);
+      await tap(t, 'Kirim teks untuk draft');
+      expect(repo.operations.length, 2);
+      expect(repo.operations.first.path, 'conversations');
+      expect(
+        repo.operations.last.path,
+        'conversations/${repo.convo['id']}/messages',
+      );
+      expect(repo.operations.last.body['text'], 'Makan siang 25 ribu');
+      expect(repo.revision, 1);
+      await t.pumpWidget(const SizedBox());
+      await open(t, repo);
+      expect(repo.operations.length, 2);
+      expect(find.byTooltip('Kirim teks untuk draft'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'uncertain first conversation retries same operation then sends once',
+    (t) async {
+      final repo = AssistantFake()
+        ..created = false
+        ..submitted = false
+        ..fail = true;
+      await open(t, repo);
+      await t.enterText(
+        find.byKey(const Key('assistant-message-input')),
+        'Uang makan 50 ribu',
+      );
+      await tap(t, 'Kirim teks untuk draft');
+      final create = repo.operations.single;
+      expect(create.path, 'conversations');
+      expect(find.text('Coba operasi yang sama'), findsOneWidget);
+      repo.fail = false;
+      await tap(t, 'Coba operasi yang sama');
+      expect(repo.operations.length, 3);
+      expect(repo.operations[1], same(create));
+      expect(repo.operations.last.path, endsWith('/messages'));
+      expect(repo.operations.last.body['text'], 'Uang makan 50 ribu');
+      expect(repo.revision, 1);
+    },
+  );
+
+  testWidgets('malformed creation retains retry key and the unsent message', (
+    t,
+  ) async {
+    final repo = AssistantFake()
+      ..created = false
+      ..submitted = false
+      ..malformedCreate = true;
+    await open(t, repo);
+    await t.enterText(
+      find.byKey(const Key('assistant-message-input')),
+      'Makan 25 ribu',
+    );
+    await tap(t, 'Kirim teks untuk draft');
+    final create = repo.operations.single;
+    expect(find.text('Coba operasi yang sama'), findsOneWidget);
+    repo.malformedCreate = false;
+    await tap(t, 'Coba operasi yang sama');
+    expect(repo.operations[1], same(create));
+    expect(repo.operations.last.body['text'], 'Makan 25 ribu');
+  });
+
+  testWidgets('opens latest conversation across API pages without a picker', (
+    t,
+  ) async {
+    final repo = PagedAssistantFake()..submitted = false;
+    await open(t, repo);
+    expect(repo.operations, isEmpty);
+    expect(find.text('Percakapan uji'), findsNothing);
+    await t.enterText(
+      find.byKey(const Key('assistant-message-input')),
+      'Makan 25 ribu',
+    );
+    await tap(t, 'Kirim teks untuk draft');
+    expect(
+      repo.operations.single.path,
+      'conversations/${PagedAssistantFake.latestId}/messages',
+    );
+  });
+
+  testWidgets('late automatic creation cannot send after route is disposed', (
+    t,
+  ) async {
+    final repo = AssistantFake()
+      ..created = false
+      ..submitted = false
+      ..delayed = Completer();
+    await open(t, repo);
+    await t.enterText(
+      find.byKey(const Key('assistant-message-input')),
+      'Makan 25 ribu',
+    );
+    await t.pump();
+    await t.tap(find.byTooltip('Kirim teks untuk draft'));
+    await t.pump();
+    expect(repo.operations.single.path, 'conversations');
+    await t.pumpWidget(const SizedBox());
+    repo.delayed!.complete({
+      'financial_revision': 1,
+      'conversation': repo.convo,
+    });
+    await t.pumpAndSettle();
+    expect(repo.operations.length, 1);
+    expect(t.takeException(), isNull);
+  });
+
   test('shared advisory DTO rejects numeric money and preserves unknowns', () {
     final d = fixture()['draft'] as Map<String, dynamic>;
     expect(DraftView.fromJson(d).item['amount'], '500000.00');
@@ -339,7 +481,6 @@ void main() {
       );
       await t.pumpAndSettle();
       await tap(t, 'Asisten');
-      await tap(t, 'Percakapan uji');
       await tap(t, 'Koreksi dan review draft');
       repo.delayed = Completer();
       final button = find.text('Tinjau koreksi draft');
@@ -379,12 +520,29 @@ void main() {
       addTearDown(t.view.resetViewInsets);
       final repo = AssistantFake()..submitted = false;
       await open(t, repo);
-      final input = find.widgetWithText(TextField, 'Teks transaksi');
-      await t.enterText(input, 'Makan siang 25 ribu');
+      final input = find.byKey(const Key('assistant-message-input'));
+      expect(
+        t.widget<IconButton>(find.byKey(const Key('assistant-send'))).onPressed,
+        isNull,
+      );
+      await t.enterText(
+        input,
+        'Makan siang 25 ribu\nOngkos 10 ribu\nKopi 15 ribu\nBelum dikirim',
+      );
       t.view.viewInsets = const FakeViewPadding(bottom: 260);
       await t.pumpAndSettle();
-      expect(find.text('Kirim teks untuk draft').hitTestable(), findsOneWidget);
+      expect(
+        find.byTooltip('Kirim teks untuk draft').hitTestable(),
+        findsOneWidget,
+      );
       expect(repo.operations, isEmpty);
+      await t.testTextInput.receiveAction(TextInputAction.newline);
+      await t.pump();
+      expect(repo.operations, isEmpty);
+      expect(
+        t.getSize(find.byKey(const Key('assistant-send'))),
+        const Size(48, 48),
+      );
       expect(t.takeException(), isNull);
       await tap(t, 'Kirim teks untuk draft');
       expect(repo.operations.single.path, contains('/messages'));

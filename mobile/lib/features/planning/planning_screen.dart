@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../ledger/ledger_repository.dart';
 import '../ledger/display_time.dart';
 import '../../ui/panels.dart';
+import 'projection_chart.dart';
 
 /// Account-scoped child of LedgerScreen; no cached financial arithmetic.
 class PlanningScreen extends StatefulWidget {
@@ -11,11 +12,13 @@ class PlanningScreen extends StatefulWidget {
     required this.close,
     this.navigationLock,
     this.initialProjection = false,
+    this.onProjectionChanged,
   });
   final LedgerRepository repository;
   final ValueNotifier<bool>? navigationLock;
   final VoidCallback close;
   final bool initialProjection;
+  final ValueChanged<bool>? onProjectionChanged;
   @override
   State<PlanningScreen> createState() => _PlanningScreenState();
 }
@@ -373,24 +376,54 @@ class _PlanningScreenState extends State<PlanningScreen> {
         .toList(),
     onChanged: busy ? null : change,
   );
+  Widget scheduleSummary(Map<String, dynamic> version) {
+    final rule = version['rule'] as Map<String, dynamic>;
+    const repeats = {
+      'once': 'Sekali',
+      'daily': 'Setiap hari',
+      'weekly': 'Setiap minggu',
+      'monthly': 'Setiap bulan',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          formatIdr(rule['amount'] as String),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        Text(
+          '${rule['kind'] == 'income' ? 'Pemasukan' : 'Pengeluaran'} · ${repeats[rule['repeat']] ?? 'Pengulangan belum diketahui'}',
+        ),
+        const SizedBox(height: 6),
+        Text('Mulai ${formatLedgerDay(rule['first_on'] as String?)}'),
+        if (rule['end_on'] != null)
+          Text('Sampai ${formatLedgerDay(rule['end_on'] as String?)}'),
+        if (version['effective_from'] != null)
+          Text(
+            'Berlaku ${formatLedgerDay(version['effective_from'] as String?)}${version['effective_until'] == null ? '' : ' sampai ${formatLedgerDay(version['effective_until'] as String?)}'}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        if (rule['category'] != null) Text('Kategori: ${rule['category']}'),
+        if (rule['uncertainty'] != null)
+          Text('Ketidakpastian: ${rule['uncertainty']}'),
+        if (rule['stopped'] == true) const Text('Jadwal dihentikan'),
+      ],
+    );
+  }
+
   Widget projectionView(Map<String, dynamic> p, String title) => UiPanel(
+    key: ValueKey('projection-result-$title'),
     title: title,
-    icon: Icons.insights_outlined,
+    icon: Icons.show_chart_rounded,
     children: [
       Text(
-        'Status: ${p['status'] == 'complete' ? 'Cakupan terkonfirmasi' : 'Perlu ditinjau, angka bersyarat'}',
+        'Status: ${p['status'] == 'complete' ? 'Jadwal telah dikonfirmasi' : 'Perlu ditinjau, angka bersyarat'}',
       ),
       Text(
         '${formatLedgerDay(p['starts_on'] as String?)} hingga ${formatLedgerDay(p['ends_on'] as String?)}',
       ),
-      Text('Saldo tercatat: ${formatIdr(p['recorded_balance'] as String)}'),
-      Text(
-        'Saldo akhir: ${formatIdr(p['ending_balance'] as String)}',
-        style: Theme.of(
-          context,
-        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-      ),
-      Text('Saldo terendah: ${formatIdr(p['minimum_balance'] as String)}'),
       Text(
         'Batas aman pada proyeksi: ${p['forecast_below_safe'] == null
             ? 'Belum dapat disimpulkan'
@@ -408,12 +441,19 @@ class _PlanningScreenState extends State<PlanningScreen> {
               ? 'Ada jadwal jatuh tempo yang belum diselesaikan.'
               : issue.toString().replaceFirst('income_unknown:', 'Pemasukan belum diketahui:').replaceFirst('expense_unknown:', 'Pengeluaran belum diketahui:')}',
         ),
+      ProjectionChart(
+        key: ValueKey(p['as_of']),
+        timeline: (p['timeline'] as List).cast<Map<String, dynamic>>(),
+      ),
       ExpansionTile(
         title: const Text('Rincian dan asumsi'),
         tilePadding: EdgeInsets.zero,
         shape: const Border(),
         collapsedShape: const Border(),
         children: [
+          Text('Saldo tercatat: ${formatIdr(p['recorded_balance'] as String)}'),
+          Text('Saldo akhir: ${formatIdr(p['ending_balance'] as String)}'),
+          Text('Saldo terendah: ${formatIdr(p['minimum_balance'] as String)}'),
           Text(
             'Diperbarui ${formatLedgerTime(p['as_of'] as String?, p['timezone'] as String? ?? 'UTC', time: true)}',
           ),
@@ -482,7 +522,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
             children: [
               for (final o in p['occurrences'] as List)
                 ListTile(
-                  title: Text('${o['due_on']} · ${o['source']}'),
+                  title: Text(o['source'] as String? ?? 'Jadwal'),
                   subtitle: Text(
                     'Identitas: ${o['schedule_id']}/${o['occurrence_on']}\nSisa ${formatIdr(o['remaining'] as String)} · ketidakpastian: ${o['uncertainty'] ?? 'Tidak dicatat'}',
                   ),
@@ -536,7 +576,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
               const Text(
                 'Perubahan jadwal berlaku mulai besok lokal. Kewajiban lama dan transaksi tetap tersimpan.',
               ),
-              FilledButton(
+              UiButton(
                 onPressed: busy ? null : save,
                 child: const Text('Konfirmasi simpan jadwal'),
               ),
@@ -594,7 +634,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                 ),
                 textField('reason', 'Alasan wajib'),
               ],
-              FilledButton(
+              UiButton(
                 onPressed: busy ? null : reviewForm,
                 child: const Text('Tinjau jadwal'),
               ),
@@ -626,13 +666,15 @@ class _PlanningScreenState extends State<PlanningScreen> {
                 selected: {showProjection},
                 onSelectionChanged: busy || unknownResult
                     ? null
-                    : (selection) =>
-                          setState(() => showProjection = selection.single),
+                    : (selection) {
+                        setState(() => showProjection = selection.single);
+                        widget.onProjectionChanged?.call(showProjection);
+                      },
               ),
             ),
             const SizedBox(height: 20),
             if (!showProjection) ...[
-              FilledButton(
+              UiButton(
                 onPressed: busy || stale ? null : scheduleForm,
                 child: const Text('Tambah jadwal'),
               ),
@@ -649,58 +691,81 @@ class _PlanningScreenState extends State<PlanningScreen> {
                       },
                 child: const Text('Konfirmasi kelengkapan'),
               ),
-              for (final c in coverage)
-                Text(
-                  'Cakupan ${c['kind']}: ${c['confirmed_through']} · ${c['no_known_schedules'] == true ? 'tidak ada jadwal diketahui' : 'jadwal ditinjau'} · ${c['unknown_details'] ?? 'tanpa data tidak diketahui'}',
-                ),
+              UiPanel(
+                title: 'Kelengkapan jadwal',
+                children: [
+                  for (final c in coverage) ...[
+                    Text(
+                      c['kind'] == 'income' ? 'Pemasukan' : 'Pengeluaran',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    Text(
+                      c['no_known_schedules'] == true
+                          ? 'Tidak ada jadwal yang diketahui.'
+                          : 'Ditinjau sampai ${formatLedgerDay(c['confirmed_through'] as String?)}',
+                    ),
+                    if (c['unknown_details'] != null &&
+                        (c['unknown_details'] as String).isNotEmpty)
+                      Text('Perlu dilengkapi: ${c['unknown_details']}'),
+                  ],
+                ],
+              ),
               for (final s in schedules)
-                Card(
-                  child: Column(
-                    children: [
-                      for (final v in s['versions'] as List)
-                        Text(
-                          'Berlaku ${v['effective_from']} – ${v['effective_until'] ?? 'seterusnya'}: ${v['rule']}',
-                        ),
-                      if (((s['versions'] as List).last['rule']
-                              as Map)['stopped'] !=
-                          true)
-                        Wrap(
-                          children: [
-                            TextButton(
-                              onPressed: busy || stale
-                                  ? null
-                                  : () => scheduleForm(s),
-                              child: const Text('Edit jadwal'),
-                            ),
-                            TextButton(
-                              onPressed: busy || stale
-                                  ? null
-                                  : () {
-                                      form = 'stop';
-                                      prepare(
-                                        'DELETE',
-                                        'schedules/${s['id']}?expected_revision=$revision',
-                                        {},
-                                      );
-                                    },
-                              child: const Text('Hentikan jadwal'),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
+                UiPanel(
+                  title:
+                      ((s['versions'] as List).last['rule'] as Map)['source']
+                          as String? ??
+                      'Jadwal',
+                  icon: Icons.event_note_outlined,
+                  children: [
+                    for (final v in s['versions'] as List)
+                      scheduleSummary(v as Map<String, dynamic>),
+                    if (((s['versions'] as List).last['rule']
+                            as Map)['stopped'] !=
+                        true)
+                      Wrap(
+                        children: [
+                          TextButton(
+                            onPressed: busy || stale
+                                ? null
+                                : () => scheduleForm(s),
+                            child: const Text('Edit jadwal'),
+                          ),
+                          TextButton(
+                            onPressed: busy || stale
+                                ? null
+                                : () {
+                                    form = 'stop';
+                                    prepare(
+                                      'DELETE',
+                                      'schedules/${s['id']}?expected_revision=$revision',
+                                      {},
+                                    );
+                                  },
+                            child: const Text('Hentikan jadwal'),
+                          ),
+                        ],
+                      ),
+                  ],
                 ),
               if (scheduleCursor != null)
                 TextButton(
                   onPressed: busy ? null : () => more(true),
                   child: const Text('Jadwal berikutnya'),
                 ),
-              Text('Occurrence pada $occurrenceStart – $occurrenceEnd'),
+              Text(
+                'Jadwal jatuh tempo',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Text(
+                '${formatLedgerDay(occurrenceStart)} hingga ${formatLedgerDay(occurrenceEnd)}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
               for (final o in occurrences)
                 ListTile(
-                  title: Text('${o['due_on']} · ${o['source']}'),
+                  title: Text(o['source'] as String? ?? 'Jadwal'),
                   subtitle: Text(
-                    'Sisa: ${formatIdr(o['remaining'] as String)} · realisasi ${formatIdr(o['allocated'] as String)}\nIdentitas ${o['occurrence_on']} · ${o['uncertainty'] ?? 'Tanpa catatan ketidakpastian'}',
+                    'Jatuh tempo ${formatLedgerDay(o['due_on'] as String?)}\nSisa ${formatIdr(o['remaining'] as String)} · tercatat ${formatIdr(o['allocated'] as String)}',
                   ),
                   trailing: TextButton(
                     onPressed: busy || stale
@@ -720,12 +785,12 @@ class _PlanningScreenState extends State<PlanningScreen> {
               if (occurrenceCursor != null)
                 TextButton(
                   onPressed: busy ? null : () => more(false),
-                  child: const Text('Occurrence berikutnya'),
+                  child: const Text('Jatuh tempo berikutnya'),
                 ),
             ] else ...[
               UiPanel(
                 title: 'Perkiraan saldo ke depan',
-                icon: Icons.timeline_rounded,
+                icon: Icons.show_chart_rounded,
                 children: [
                   const Text(
                     'Dari jadwal yang Anda konfirmasi. Hasil bersyarat jika data belum lengkap.',
@@ -739,7 +804,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                       simulation = null;
                     }),
                   ),
-                  FilledButton(
+                  UiButton(
                     onPressed: busy || stale ? null : () => calculate(),
                     child: const Text('Hitung proyeksi'),
                   ),
@@ -755,7 +820,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                   ],
                 ),
               if (projection != null)
-                projectionView(projection!, 'Proyeksi baseline'),
+                projectionView(projection!, 'Perkiraan saldo'),
               UiPanel(
                 children: [
                   ExpansionTile(
@@ -827,7 +892,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                               'Pengurangan per occurrence bulanan IDR (200000.00)',
                         ),
                       ),
-                      FilledButton(
+                      UiButton(
                         onPressed: busy || stale
                             ? null
                             : () => calculate(simulate: true),

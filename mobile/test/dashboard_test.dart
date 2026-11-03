@@ -1,3 +1,4 @@
+import 'package:hebat/ui/panels.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hebat/features/ledger/display_time.dart';
@@ -10,6 +11,7 @@ class DashboardRepo implements LedgerRepository {
   List<Map<String, dynamic>> transactions = [];
   int detailsRevision = 3;
   String balance = '1475000.00';
+  bool dateOnlyPeriod = false;
   @override
   Future<Map<String, dynamic>> read(String path) async {
     reads.add(path);
@@ -50,8 +52,8 @@ class DashboardRepo implements LedgerRepository {
         'period_opening_balance': '1000000.00',
         'period_closing_balance': '1475000.00',
         'as_of': '2026-01-04T00:00:00Z',
-        'period_start': '2026-01-01T00:00:00Z',
-        'period_end': '2026-01-04T00:00:00Z',
+        'period_start': dateOnlyPeriod ? '2026-01-01' : '2026-01-01T00:00:00Z',
+        'period_end': dateOnlyPeriod ? '2026-01-04' : '2026-01-04T00:00:00Z',
         'safe_balance': null,
         'current_below_safe': null,
         'partial_coverage': true,
@@ -95,6 +97,21 @@ Future<void> tap(WidgetTester t, Finder target) async {
 }
 
 void main() {
+  testWidgets(
+    'backend calendar period dates remain readable after UI migration',
+    (t) async {
+      final repo = DashboardRepo()..dateOnlyPeriod = true;
+      await t.pumpWidget(
+        MaterialApp(
+          home: LedgerScreen(repository: repo, logout: () async {}),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('1 Jan 2026 hingga 4 Jan 2026 (WIB)'), findsOneWidget);
+      expect(find.textContaining('Belum tersedia hingga'), findsNothing);
+      expect(repo.operations, isEmpty);
+    },
+  );
   test(
     'account timezone conversion handles date rollover and explicit UTC fallback',
     () {
@@ -270,10 +287,10 @@ void main() {
       );
       expect(
         t
-            .widget<FilledButton>(
+            .widget<UiButton>(
               find.ancestor(
                 of: find.text('Tambah transaksi'),
-                matching: find.byWidgetPredicate((w) => w is FilledButton),
+                matching: find.byWidgetPredicate((w) => w is UiButton),
               ),
             )
             .onPressed,

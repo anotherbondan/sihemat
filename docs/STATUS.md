@@ -3,6 +3,50 @@
 Updated: 2026-11-03
 
 ## Current
+- Merge reconciliation3 Nov: retained incoming UI/palette evidence and local
+  OpenRouter/fallback evidence; resolved the single STATUS conflict without
+  changing application code. Git conflict/whitespace and preparation checks PASS.
+  Flutter strict dependency check blocked: installed SDK3.35.7 versus CI/lockfile
+  SDK3.44.0; analysis/tests not run for this merge. Lockfile preserved. The recorded
+  APK0.1.2+3 predates the merged UI; no new build/deployment in this merge slice.
+- Palette follow-up3 Nov: sampled the user's solid red reference as #641F2D.
+  Applied to shared primary/focus/chart/navigation and coordinated header/card
+  shades; white pages and existing behavior preserved. See the palette follow-up
+  in [UI_MODERN_RESULTS_2026-11-03](UI_MODERN_RESULTS_2026-11-03.md).
+- Reference UI redesign3 Nov: white/brick-red visual language, gradient headers,
+  rounded white sheets, prominent balances, compact transaction tiles and softer
+  form controls. Existing features and explicit confirmations preserved.106 Flutter
+  tests pass; analysis/format clean.14 synthetic phone screenshots include both
+  review states. APK/device review remains next. Evidence:
+  [UI_MODERN_RESULTS_2026-11-03](UI_MODERN_RESULTS_2026-11-03.md).
+- UI audit3 Nov: all12 screenshots inspected and re-rendered. Fixed technical
+  schedule dumps, warning navigation/header duplication, profile debug clutter,
+  date formatting, money prefills, form density and consent/connection hierarchy.
+ 106 tests pass; small-phone/large-text and explicit-confirmation guards retained.
+  APK/device review remains next. Evidence: [UI_AUDIT_FIXES_2026-11-03](UI_AUDIT_FIXES_2026-11-03.md).
+- Assistant composer3 Nov: reference-inspired pill input and circular brick-red
+  send action. Supports multiline text and keyboard insets; empty input is disabled
+  and Enter never auto-sends.101 tests and synthetic preview capture pass. See
+  [ASSISTANT_CHAT_UI_RESULTS](ASSISTANT_CHAT_UI_RESULTS.md).
+- shadcn UI3 Nov: Zinc/Geist styling with user-requested brick-red primary
+  (#A34832) restored in both shadcn and native controls, including focus rings.
+  shadcn_flutter0.0.53, real shadcn shared cards/panels and primary
+  financial/assistant/planning buttons implemented.101 Flutter tests pass; four
+  synthetic390px phone views rendered/inspected. APK not rebuilt. Evidence:
+  [SHADCN_UI_RESULTS](SHADCN_UI_RESULTS.md).
+- Projection chart UI3 Nov: baseline/scenario now emphasize a tappable daily
+  balance line with a zero reference and exact date/value selection. Metrics/table
+  stay under details; incomplete-data warnings remain visible. No new dependency
+  or financial calculation. Evidence: [PROJECTION_CHART_RESULTS](PROJECTION_CHART_RESULTS.md).
+- Assistant direct-chat UI3 Nov: opens the latest conversation automatically;
+  empty accounts can type immediately, with lazy creation on explicit Send.
+  Picker/title/new-conversation controls removed; existing histories retained.
+  Verification and limits: [ASSISTANT_CHAT_UI_RESULTS](ASSISTANT_CHAT_UI_RESULTS.md).
+- Opening-balance UI3 Nov: clearer Rp amount/number keyboard and optional safe
+  balance section; account-zone calendar and review show dates without a clock.
+  Existing timestamp precision/cutoff and explicit confirmation are preserved.
+  Format/analysis and88 Flutter tests pass; no device/release rebuild yet.
+  Evidence: [OPENING_BALANCE_UI_RESULTS](OPENING_BALANCE_UI_RESULTS.md).
 - OpenRouter diagnosis/fix + user-selected fallback (3 Nov): account Google ZDR,
   Gemini schema compilation/types and live Proposal wrapper validation issues
   isolated and corrected. APK0.1.2+3 signed/installed preserving data; fresh
@@ -31,8 +75,8 @@ Updated: 2026-11-03
   signature/config/checksum verified,52.6MiB, existing registered release signer.
   Hosted HTTPS/dependency/auth smoke PASS; no deployment or device installation
   performed. Exact changes/checks: [ANDROID_RELEASE_2026-11-03](ANDROID_RELEASE_2026-11-03.md).
-- UI review: latest user direction is white pages, in-app widget-style cards and
-  brick-red accents; earlier cream direction is superseded. Work is phone-only.
+- Earlier UI review: white pages, widget-style cards and brick-red accents were
+  implemented; the newer shadcn direction above supersedes that palette. Work is phone-only.
   Approved Beranda proposal implemented: four bottom destinations, balance/period
   hierarchy, localized setup details, account actions and explicit display timezone.
   Shared white theme and Beranda cards approved. User then authorized Transaksi,
@@ -98,6 +142,8 @@ No paid calls; external balances/privacy settings not inspected. Debug/emulator
 results do not establish participant readiness, iOS validation or research success.
 
 ## Next slice
+Verify the merged UI with Flutter3.44.0 and rebuild the signed Android artifact
+before device review; the existing APK does not include these incoming UI changes.
 Complete fresh release Google login and physical-device/two-owner UAT beyond the
 verified session restoration/consent/live draft, then complete reviewed live-provider
 synthetic evaluation and managed backup restore/expiry rehearsal. Cloud schema is

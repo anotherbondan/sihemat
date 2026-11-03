@@ -82,16 +82,13 @@ void main() {
       await waitText(t, 'Masuk dengan Google');
       await tapText(t, 'Masuk dengan Google');
       await waitText(t, 'Saldo awal');
-      await fill(t, 'Nominal IDR (contoh 25000.00)', '1000000.00');
+      await fill(t, 'Saldo awal', '1000000.00');
       await seedEffectiveTime(t, '2026-01-01T00:00:00Z');
       await tapText(t, 'Tinjau');
       await tapText(t, 'Konfirmasi simpan');
       await waitText(t, 'Rp1.000.000,00');
       await tapText(t, 'Asisten');
-      await waitText(t, 'Percakapan baru');
-      await fill(t, 'Judul percakapan baru (opsional)', 'Asisten sintetis M3');
-      await tapText(t, 'Percakapan baru');
-      await visibleText(t, 'Kirim teks untuk draft');
+      await waitText(t, 'Tulis transaksi…');
       await fill(
         t,
         'Teks transaksi',

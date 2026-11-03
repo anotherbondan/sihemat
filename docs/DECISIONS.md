@@ -287,3 +287,74 @@ lockfile. Keep --enforce-lockfile and the committed dependency versions; do not
 resolve packages afresh in CI or upgrade unrelated packages to fix SDK drift.
 Historical milestone toolchain evidence remains historical. Hosted CI execution
 is separate from local verification.
+
+2026-11-03 opening-balance UI: user requests clearer nominal entry and a date-only
+input. Use existing white/brick-red styling, Rp prefix, signed decimal keyboard
+and separate optional threshold. Engineering default: date-only changes preserve
+the timestamp's existing account-local clock and sub-second precision. This avoids
+silently moving the backend opening cutoff to midnight or excluding transactions
+when reviewing an existing anchor. Date-only display applies to opening input and
+review; API timestamps and backend validation remain authoritative. No new money
+rounding, grouping parser, automatic confirmation or financial arithmetic is added.
+
+2026-11-03 assistant navigation: user requests a direct chat without selecting or
+creating conversations. Remove the picker/title/new-conversation controls. Resume
+the most recently created surviving conversation across all owner-scoped API pages;
+keep the selected conversation on refresh. Legacy conversations remain stored and
+are not merged or deleted by this UI change. If none exist, create one only after
+explicit Send, then submit the captured message. Preserve each request's idempotency
+key on uncertain retries. No message is submitted merely by typing or opening the
+page. History deletion and financial draft confirmation remain explicit actions.
+
+2026-11-03 projection display: user requests a graph as the primary view. Use a
+daily line of backend timeline balances for baseline and simulation, without
+resampling or smoothing. Keep zero visible for deficits; do not imply that zero
+is the user's safe threshold. Exact selected values, account-local dates and
+previous/next controls complement touch/drag. Keep incomplete-data status and
+backend risk conclusions visible, with numeric summaries/table/assumptions under
+details. Native CustomPainter needs no chart dependency. BigInt cents are used
+only to normalize drawing coordinates; no forecast sums, minimum/risk predicates
+or interpolation of financial values are calculated by Flutter.
+
+2026-11-03 shadcn adoption (user-directed): use shadcn_flutter and its default
+colors; the prior white/brick-red constraint is explicitly superseded. Pin0.0.53
+because0.0.54+ requires Dart3.13 while the app/CI use Flutter3.44/Dart3.12. Keep
+existing navigation/state/auth adapters with ShadcnLayer interop; use Zinc/Geist
+tokens and real Card/PrimaryButton components in the shared UI and main flows.
+Native inputs/pickers/menus/navigation remain and receive matching Material tokens.
+This is incremental component adoption, not a replacement of financial behavior.
+Record resolved transitive dependencies in pubspec.lock. API diagnosis is deferred
+at the user's request; no live calls/deployment belong to this UI slice.
+
+2026-11-03 palette follow-up (confirmed user direction): restore previous brick-red
+primary #A34832 for components, retaining shadcn Zinc neutrals and Geist. Share
+one overridden color scheme between ShadcnLayer and Material interop; focus rings
+follow primary. This supersedes only the default Zinc primary, not the adoption
+of shadcn components. No financial or account behavior changes.
+
+2026-11-03 user-authorized audit/fix pass across all12 screenshots: preserve
+shadcn/Zinc/Geist and brick-red primary. Use human labels instead of serialized
+schedule objects, one functional warning-page header/back action, structured
+profile settings and readable dates. Keep schedule/projection tabs available and
+synchronize the parent's title without recreating the child or discarding state.
+Assistant suggestion chips only fill text; they never submit it. Money prefill
+formatting is reversible string presentation, canonicalized again on review.
+Consent content, confirmation requirements, ownership and all backend financial
+calculations remain unchanged. No new provider, dependency or deployment scope.
+
+2026-11-03 reference-led visual redesign (confirmed user direction): use the
+supplied finance-app images for composition, with white and brick-red #A34832
+instead of their purple palette. Keep Geist and existing shadcn components;
+introduce deep-brick headers, rounded white content sheets, warm neutral fields,
+clear amount hierarchy and existing four-destination navigation. Do not import
+banking/contact/top-up/transfer/scanner features from the visual references.
+Flatten form sections instead of nesting outlined cards. Chart area tint is
+presentation of the existing unsmoothed backend points, with the zero line and
+exact selected values retained. This decision changes design only, not financial,
+consent, account or provider policy.
+
+2026-11-03 palette follow-up (confirmed user direction): the attached solid-color
+reference contains RGB100,31,45 throughout, so use #641F2D as the exact primary,
+superseding #A34832. Coordinate the existing gradient with deep #4C1722 and soft
+rose-neutral accents. Apply shared tokens to shadcn, Material, chart and balance
+cards. Preserve the approved layout, white content surfaces and all behavior.
