@@ -7,7 +7,7 @@ implemented. [Current evidence](../docs/MVP_RELEASE_RESULTS.md) and
 [release instructions](../deploy/README.md) supersede historical absence statements
 below. Physical-device Google/voice/FCM acceptance and signed release remain pending.
 
-Flutter 3.35.7 / Dart 3.9.2. Android/iOS scaffolds, Indonesian backend health,
+Flutter 3.44.0 / Dart 3.12.0 (same SDK as CI). Android/iOS scaffolds, Indonesian backend health,
 Google login/profile/logout, opening review, manual confirm/edit/delete and dashboard
 are implemented through M2. M4 adds confirmed schedules, explicit realization,
 calendar projections and read-only scenarios; see docs/M4_RESULTS.md. Live Google
