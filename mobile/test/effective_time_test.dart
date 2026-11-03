@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hebat/features/ledger/effective_time.dart';
+import 'package:hebat/features/ledger/transaction_time_field.dart';
 import 'package:hebat/features/ledger/ledger_repository.dart';
 import 'package:hebat/features/ledger/ledger_screen.dart';
 
@@ -155,7 +156,7 @@ void main() {
       expect(repo.operations, isEmpty);
       expect(find.text('Tinjau: Rp1.000.000,00'), findsOneWidget);
       expect(find.text('Batas aman: Rp50.000,00'), findsOneWidget);
-      expect(find.text('Waktu: 02/11/2026 03:45:00 WIB'), findsOneWidget);
+      expect(find.text('Waktu: 2 Nov 2026, 03.45 WIB'), findsOneWidget);
       await tap(t, 'Konfirmasi simpan');
       expect(repo.operations.single.body['opening_balance'], '1000000.00');
       expect(repo.operations.single.body['safe_balance'], '50000.00');
@@ -201,13 +202,12 @@ void main() {
     );
     await t.pumpAndSettle();
     await tap(t, 'Tambah transaksi');
-    expect(find.byType(EffectiveTimeField), findsOneWidget);
+    expect(find.byType(TransactionTimeField), findsOneWidget);
+    expect(find.byKey(const Key('transaction-date')), findsOneWidget);
+    expect(find.byKey(const Key('transaction-time')), findsOneWidget);
     await t.enterText(find.byType(TextField).first, '0');
     await tap(t, 'Tinjau');
-    expect(
-      find.text('Nominal transaksi harus lebih dari nol.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Isi nominal lebih dari nol'), findsOneWidget);
     expect(repo.operations, isEmpty);
   });
 
@@ -224,14 +224,14 @@ void main() {
       await tap(t, 'Tambah transaksi');
       await t.enterText(find.byType(TextField).first, '25000');
       t
-              .widget<EffectiveTimeField>(find.byType(EffectiveTimeField))
+              .widget<TransactionTimeField>(find.byType(TransactionTimeField))
               .controller
               .text =
           '2026-11-01T20:45:00Z';
       await tap(t, 'Tinjau');
-      expect(find.byType(EffectiveTimeField), findsNothing);
+      expect(find.byType(TransactionTimeField), findsNothing);
       expect(find.byType(TextField), findsNothing);
-      expect(find.text('Waktu: 02/11/2026 03:45:00 WIB'), findsOneWidget);
+      expect(find.text('Waktu: 2 Nov 2026, 03.45 WIB'), findsOneWidget);
       expect(repo.operations, isEmpty);
       await tap(t, 'Konfirmasi simpan');
       expect(repo.operations.single.body['amount'], '25000.00');
