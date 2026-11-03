@@ -26,3 +26,25 @@ Root checks: `git diff --exit-code -- mobile/pubspec.lock` and `git diff --check
 PASS (exit0). Hosted GitHub Actions, Android build and device checks were not run
 for this configuration change. Next slice: repair the existing source compilation
 errors, rerun format/analysis/widget checks, then verify the hosted Android job.
+
+## Follow-up: auth parser repair (3 November)
+
+Scope: correct the closing syntax of the Scaffold return and StreamBuilder builder
+callback in mobile/lib/features/auth/auth_gate.dart. Restore the HealthScreen
+import used by the existing connection-check button. No layout or login policy
+changes. Acceptance: the reported formatter command parses all sources and exits0.
+
+New checks from mobile:
+
+- `dart format lib/features/auth/auth_gate.dart`: PASS, exit0,0 changed.
+- `dart format --output=none --set-exit-if-changed lib test integration_test`:
+  PASS, exit0,46 files,0 changed; supersedes the formatting failure above.
+- `dart analyze lib/features/auth/auth_gate.dart`: unable to verify, exit1 on
+  both attempts; Dart Analysis Server crashes during shutdown deleting its local
+  perf file (Windows errno1920).
+- `flutter test --no-pub test/auth_test.dart`: FAIL, exit1 at test-file loading;
+  existing compilation errors remain in app.dart and ledger/assistant/planning
+  sources. No auth_gate.dart parser or missing HealthScreen error was reported.
+
+Next slice remains repair of the other compilation errors, followed by full
+analysis/tests and hosted CI. No Android build/device validation was performed.

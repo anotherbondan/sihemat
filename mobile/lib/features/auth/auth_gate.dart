@@ -4,6 +4,7 @@ import '../ledger/ledger_repository.dart';
 import '../ledger/ledger_screen.dart';
 
 import '../health/health_repository.dart';
+import '../health/health_screen.dart';
 import 'auth_repository.dart';
 import 'profile_repository.dart';
 import 'consent_gate.dart';
@@ -244,8 +245,8 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
             ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
