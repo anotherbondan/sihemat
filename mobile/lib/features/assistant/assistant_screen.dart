@@ -1,3 +1,5 @@
+import '../../ui/calendar_field.dart';
+import '../ledger/transaction_time_field.dart';
 import 'package:flutter/material.dart';
 import '../ledger/ledger_repository.dart';
 import 'draft.dart';
@@ -623,7 +625,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
-                if (busy) const LinearProgressIndicator(),
+                if (busy) const UiSkeleton(),
                 if (error != null)
                   Text(
                     error!,
@@ -684,10 +686,18 @@ class _AssistantScreenState extends State<AssistantScreen> {
                             : (v) => setState(() => kind = v),
                       ),
                       field('amount', 'Nominal draft IDR (500000.00)'),
-                      field('occurred_on', 'Tanggal draft YYYY-MM-DD'),
-                      field(
-                        'occurred_at',
-                        'Waktu efektif draft ISO dengan offset',
+                      CalendarField(
+                        controller: fields['occurred_on']!,
+                        label: 'Tanggal draft',
+                        timezone: timezone,
+                        enabled: !busy && !unknown,
+                        optional: true,
+                      ),
+                      TransactionTimeField(
+                        controller: fields['occurred_at']!,
+                        optional: true,
+                        timezone: timezone,
+                        enabled: !busy && !unknown,
                       ),
                       field('description', 'Uraian draft'),
                       field('category', 'Kategori draft opsional'),
@@ -886,19 +896,19 @@ class _AssistantScreenState extends State<AssistantScreen> {
                           shape: const Border(),
                           collapsedShape: const Border(),
                           children: [
-                            TextField(
+                            CalendarField(
                               controller: periodStart,
                               enabled: !blocked,
-                              decoration: const InputDecoration(
-                                labelText: 'Awal periode opsional YYYY-MM-DD',
-                              ),
+                              label: 'Awal periode opsional',
+                              timezone: timezone,
+                              optional: true,
                             ),
-                            TextField(
+                            CalendarField(
                               controller: periodEnd,
                               enabled: !blocked,
-                              decoration: const InputDecoration(
-                                labelText: 'Akhir periode opsional YYYY-MM-DD',
-                              ),
+                              label: 'Akhir periode opsional',
+                              timezone: timezone,
+                              optional: true,
                             ),
                             TextButton(
                               onPressed: blocked

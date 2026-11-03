@@ -49,7 +49,7 @@ class _HealthScreenState extends State<HealthScreen> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (loading) const LinearProgressIndicator(),
+                    if (loading) const UiSkeleton(),
                     UiPanel(
                       title: loading
                           ? 'Memeriksa koneksi backend…'

@@ -3,6 +3,13 @@
 Updated: 2026-11-03
 
 ## Current
+- Calendar/clock/skeleton UI3 Nov: all editable date fields use calendars;
+  timestamps use calendar plus24-hour dial, with text-entry paths removed.
+  Unknown draft times remain empty when clock selection is cancelled. Jadwal has
+  a To Be Soon marker; existing functionality retained. Loading indicators are
+  static skeleton placeholders.110 tests pass, final20 focused tests and17-screen
+  synthetic capture pass; analyzer clean. Evidence:
+  [CALENDAR_SKELETON_RESULTS](CALENDAR_SKELETON_RESULTS.md). Device UAT remains next.
 - Merge reconciliation3 Nov: retained incoming UI/palette evidence and local
   OpenRouter/fallback evidence; resolved the single STATUS conflict without
   changing application code. Git conflict/whitespace and preparation checks PASS.

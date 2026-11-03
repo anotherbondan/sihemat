@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'support/picker_actions.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hebat/features/ledger/display_time.dart';
@@ -103,10 +104,13 @@ void main() {
       expect(controller.text, '2026-01-02T05:34:12.123Z');
       await t.tap(find.byKey(const Key('transaction-time')));
       await t.pumpAndSettle();
-      await t.tap(find.byIcon(Icons.keyboard_outlined));
-      await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField).first, '13');
-      await t.enterText(find.byType(TextField).last, '45');
+      expect(
+        t
+            .widget<TimePickerDialog>(find.byType(TimePickerDialog))
+            .initialEntryMode,
+        TimePickerEntryMode.dialOnly,
+      );
+      await selectClock(t, 13, 45);
       await t.tap(find.text('Pilih'));
       await t.pumpAndSettle();
       expect(controller.text, '2026-01-02T06:45:00.000Z');

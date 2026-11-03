@@ -1,3 +1,4 @@
+import '../../ui/panels.dart';
 import 'package:flutter/material.dart';
 import '../../ui/theme.dart';
 import '../warnings/push_permission.dart';
@@ -85,9 +86,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
       if (state.connectionState == ConnectionState.waiting) {
         return const Scaffold(
           body: Center(
-            child: CircularProgressIndicator(
-              semanticsLabel: 'Memeriksa sesi login',
-            ),
+            child: UiSkeleton(compact: true, label: 'Memeriksa sesi login'),
           ),
         );
       }
@@ -247,9 +246,9 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
                                   icon: _busy
                                       ? const SizedBox.square(
                                           dimension: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            semanticsLabel: 'Sedang masuk',
+                                          child: UiSkeleton(
+                                            compact: true,
+                                            label: 'Sedang masuk',
                                           ),
                                         )
                                       : Image.asset(
@@ -402,7 +401,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 18),
               if (loading)
-                const Center(child: CircularProgressIndicator())
+                const Center(child: UiSkeleton())
               else if (state.hasError)
                 Text(switch (state.error) {
                   AuthFailure.forbidden =>
@@ -567,8 +566,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       if (loading)
                         const Center(
-                          child: CircularProgressIndicator(
-                            semanticsLabel: 'Memuat profil akun',
+                          child: UiSkeleton(
+                            compact: true,
+                            label: 'Memuat profil akun',
                           ),
                         )
                       else if (state.hasError)

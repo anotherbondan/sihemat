@@ -358,3 +358,14 @@ reference contains RGB100,31,45 throughout, so use #641F2D as the exact primary,
 superseding #A34832. Coordinate the existing gradient with deep #4C1722 and soft
 rose-neutral accents. Apply shared tokens to shadcn, Material, chart and balance
 cards. Preserve the approved layout, white content surfaces and all behavior.
+
+2026-11-03 user-directed date/loading controls: date-only inputs use the account
+calendar and preserve YYYY-MM-DD wire values. Timestamp controls use calendar plus
+24-hour clock dial; remove manual ISO fields and keyboard toggles. Keep existing
+timestamps/precision on date-only edits; an unknown draft timestamp requires both
+date and clock confirmation before filling. Cancellation leaves it unknown.
+Optional dates/timestamps can still be cleared. Jadwal receives an upcoming icon
+and To Be Soon marker without deleting confirmed data or disabling existing flows.
+Replace all progress bars/spinners with a reusable static UiSkeleton, including
+compact button placeholders and accessible loading labels. No animation is needed
+to communicate loading; controls retain existing busy/retry/confirmation locks.

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -28,6 +29,14 @@ class PreviewConsentRepository extends DesignLedgerRepository {
               'Data pada screenshot ini seluruhnya sintetis.',
         }
       : super.read(path);
+}
+
+class PendingHealthRepository implements HealthRepository {
+  final pending = Completer<HealthSnapshot>();
+  @override
+  Future<HealthSnapshot> check() => pending.future;
+  @override
+  void close() {}
 }
 
 void main() {
@@ -178,6 +187,24 @@ void main() {
       ),
     );
     await capture('koneksi');
+    await mount(home());
+    await press(find.byTooltip('Profil akun'));
+    await press(find.text('Jadwal'));
+    await press(find.text('Tambah jadwal'));
+    await press(find.text('Pilih tanggal').first);
+    await capture('calendar');
+    await mount(home());
+    await press(find.text('Tambah transaksi'));
+    await press(find.byKey(const Key('transaction-time')));
+    await capture('clock');
+    await mount(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: hebatMaterialTheme,
+        home: HealthScreen(repository: PendingHealthRepository()),
+      ),
+    );
+    await capture('loading');
     await t.pumpWidget(const SizedBox());
     await auth.dispose();
   });

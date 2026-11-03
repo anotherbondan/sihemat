@@ -1,3 +1,4 @@
+import 'package:hebat/ui/calendar_field.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,9 +43,25 @@ Future<void> tapText(WidgetTester t, String text) async {
 }
 
 Future<void> fill(WidgetTester t, String label, String value) async {
-  if (label == 'Waktu efektif ISO 8601 dengan offset' &&
-      find.byKey(const Key('transaction-amount')).evaluate().isNotEmpty) {
-    await tapText(t, 'Masukkan waktu secara manual');
+  if (label == 'Waktu efektif ISO 8601 dengan offset') {
+    await seedTransactionTime(t, value);
+    return;
+  }
+  final calendar = find.byWidgetPredicate(
+    (w) => w is CalendarField && w.label == label.replaceAll(' YYYY-MM-DD', ''),
+  );
+  if (calendar.evaluate().isNotEmpty) {
+    await t.ensureVisible(calendar);
+    await t.tap(
+      find.descendant(of: calendar, matching: find.byType(TextButton)).first,
+    );
+    await t.pumpAndSettle();
+    t
+        .widget<CalendarDatePicker>(find.byType(CalendarDatePicker))
+        .onDateChanged(DateTime.parse(value));
+    await t.tap(find.text('Pilih'));
+    await t.pumpAndSettle();
+    return;
   }
   final actualLabel =
       label == 'Nominal IDR (contoh 25000.00)' &&

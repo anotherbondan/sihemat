@@ -150,7 +150,7 @@ class _ConsentGateState extends State<ConsentGate> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (busy) const LinearProgressIndicator(),
+              if (busy) const UiSkeleton(),
               if (error != null) Text(error!),
               if (notice != null) ...[
                 UiPanel(

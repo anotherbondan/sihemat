@@ -1,3 +1,4 @@
+import 'package:hebat/ui/calendar_field.dart';
 import 'package:hebat/ui/panels.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -122,6 +123,22 @@ Future<void> tap(WidgetTester t, String text) async {
 }
 
 Future<void> fill(WidgetTester t, String label, String text) async {
+  final calendar = find.byWidgetPredicate(
+    (w) => w is CalendarField && w.label == label.replaceAll(' YYYY-MM-DD', ''),
+  );
+  if (calendar.evaluate().isNotEmpty) {
+    await t.ensureVisible(calendar);
+    await t.tap(
+      find.descendant(of: calendar, matching: find.byType(TextButton)).first,
+    );
+    await t.pumpAndSettle();
+    t
+        .widget<CalendarDatePicker>(find.byType(CalendarDatePicker))
+        .onDateChanged(DateTime.parse(text));
+    await t.tap(find.text('Pilih'));
+    await t.pumpAndSettle();
+    return;
+  }
   final f = find.widgetWithText(TextField, label);
   await t.ensureVisible(f);
   await t.enterText(f, text);

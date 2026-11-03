@@ -126,6 +126,7 @@ class _EffectiveTimeFieldState extends State<EffectiveTimeField> {
     try {
       final date = await showDatePicker(
         context: context,
+        initialEntryMode: DatePickerEntryMode.calendarOnly,
         initialDate: seedDate.isAfter(lastDate) ? lastDate : seedDate,
         currentDate: today,
         firstDate: DateTime.utc(1),
@@ -159,6 +160,7 @@ class _EffectiveTimeFieldState extends State<EffectiveTimeField> {
         context: context,
         initialTime: TimeOfDay(hour: seed.hour, minute: seed.minute),
         helpText: 'Pilih jam (WIB)',
+        initialEntryMode: TimePickerEntryMode.dialOnly,
         orientation: Orientation.portrait,
         cancelText: 'Batal',
         confirmText: 'Pilih jam',

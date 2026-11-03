@@ -1,3 +1,4 @@
+import 'support/picker_actions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hebat/features/ledger/effective_time.dart';
@@ -97,14 +98,8 @@ void main() {
     await tap(t, 'Pilih tanggal');
     final dialog = t.widget<TimePickerDialog>(find.byType(TimePickerDialog));
     expect(dialog.initialTime, const TimeOfDay(hour: 3, minute: 45));
-    await t.tap(find.byIcon(Icons.keyboard_outlined));
-    await t.pumpAndSettle();
-    final inputs = find.descendant(
-      of: find.byType(TimePickerDialog),
-      matching: find.byType(EditableText),
-    );
-    await t.enterText(inputs.first, '14');
-    await t.enterText(inputs.last, '30');
+    expect(dialog.initialEntryMode, TimePickerEntryMode.dialOnly);
+    await selectClock(t, 14, 30);
     await tap(t, 'Pilih jam');
     expect(value.text, '2026-11-03T14:30:12.123456+07:00');
     expect(find.text('03/11/2026 14:30:12 WIB'), findsOneWidget);

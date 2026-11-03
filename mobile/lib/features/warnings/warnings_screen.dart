@@ -192,7 +192,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
         controller: _scroll,
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
         children: [
-          if (busy) const LinearProgressIndicator(),
+          if (busy) const UiSkeleton(),
           if (error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 16),

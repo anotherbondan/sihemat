@@ -866,7 +866,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                   ? EdgeInsets.zero
                   : const EdgeInsets.fromLTRB(24, 28, 24, 24),
               children: [
-                if (busy) const LinearProgressIndicator(),
+                if (busy) const UiSkeleton(),
                 if (error != null) Text(error!),
                 if (setup != null) ...[
                   if (editing || !anchored) ...[
@@ -1307,10 +1307,14 @@ class _LedgerScreenState extends State<LedgerScreen> {
                             contentPadding: EdgeInsets.zero,
                             leading: const Icon(Icons.event_note_outlined),
                             title: const Text('Jadwal'),
+                            trailing: const Tooltip(
+                              message: 'To Be Soon',
+                              child: Icon(Icons.upcoming_outlined),
+                            ),
                             subtitle: const Text(
                               'Pemasukan dan pengeluaran terencana',
                             ),
-                            trailing: const Icon(Icons.chevron_right),
+
                             onTap: busy ? null : _showSchedules,
                           ),
                           const Divider(height: 1),

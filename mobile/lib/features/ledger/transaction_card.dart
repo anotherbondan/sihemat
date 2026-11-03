@@ -211,8 +211,9 @@ class TransactionCard extends StatelessWidget {
                   const Divider(height: 1),
                   const SizedBox(height: 16),
                   if (loading)
-                    const LinearProgressIndicator(
-                      semanticsLabel: 'Memuat detail transaksi',
+                    const UiSkeleton(
+                      label: 'Memuat detail transaksi',
+                      compact: true,
                     )
                   else if (details == null)
                     const Text(

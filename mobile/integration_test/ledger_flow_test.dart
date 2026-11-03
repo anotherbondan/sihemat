@@ -91,11 +91,7 @@ void main() {
       Future<void> create(String value, String stamp, bool income) async {
         await tapText(tester, 'Tambah transaksi');
         await amount(value);
-        await tapText(tester, 'Masukkan waktu secara manual');
-        await tester.enterText(
-          find.byKey(const Key('transaction-timestamp')),
-          stamp,
-        );
+        await seedTransactionTime(tester, stamp);
         if (income) {
           await tester.ensureVisible(find.byType(DropdownButton<String>));
           await tester.tap(find.byType(DropdownButton<String>));

@@ -2,6 +2,70 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shad;
 import 'theme.dart';
 
+/// Static placeholders avoid continuous motion and expose one loading label.
+class UiSkeleton extends StatelessWidget {
+  const UiSkeleton({
+    super.key,
+    this.compact = false,
+    this.label = 'Memuat data…',
+  });
+  final bool compact;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: label,
+    liveRegion: true,
+    child: ExcludeSemantics(
+      child: compact
+          ? SizedBox(
+              width: 48,
+              height: 12,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: hebatBorder,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+            )
+          : Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final width
+                      in compact ? [0.75, 1.0] : [0.45, 1.0, 0.8, 1.0])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: FractionallySizedBox(
+                        widthFactor: width,
+                        child: Container(
+                          height: compact ? 12 : 24,
+                          decoration: BoxDecoration(
+                            color: hebatBorder,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+    ),
+  );
+}
+
+class UiComingSoon extends StatelessWidget {
+  const UiComingSoon({super.key});
+  @override
+  Widget build(BuildContext context) => const Tooltip(
+    message: 'To Be Soon',
+    child: Chip(
+      avatar: Icon(Icons.upcoming_outlined, size: 18),
+      label: Text('To Be Soon'),
+    ),
+  );
+}
+
 class UiHeaderBackdrop extends StatelessWidget {
   const UiHeaderBackdrop({super.key});
   @override

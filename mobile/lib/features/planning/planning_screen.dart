@@ -1,3 +1,4 @@
+import '../../ui/calendar_field.dart';
 import 'package:flutter/material.dart';
 import '../ledger/ledger_repository.dart';
 import '../ledger/display_time.dart';
@@ -343,10 +344,19 @@ class _PlanningScreenState extends State<PlanningScreen> {
     }
   }
 
-  Widget textField(String key, String label) => TextField(
-    controller: fields[key],
-    decoration: InputDecoration(labelText: label),
-  );
+  Widget textField(String key, String label) =>
+      {'first_on', 'end_on', 'confirmed_through', 'due_on'}.contains(key)
+      ? CalendarField(
+          controller: fields[key]!,
+          label: label.replaceAll(' YYYY-MM-DD', ''),
+          timezone: setup?['timezone'] as String? ?? 'UTC',
+          enabled: !busy && !unknownResult,
+          optional: key == 'end_on',
+        )
+      : TextField(
+          controller: fields[key],
+          decoration: InputDecoration(labelText: label),
+        );
   Widget choice(
     String value,
     List<String> values,
@@ -545,7 +555,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
       controller: scroll,
       padding: const EdgeInsets.all(24),
       children: [
-        if (busy) const LinearProgressIndicator(),
+        if (busy) const UiSkeleton(),
         if (error != null) Text(error!),
         if (widget.navigationLock == null)
           TextButton(
@@ -553,6 +563,8 @@ class _PlanningScreenState extends State<PlanningScreen> {
             child: const Text('Kembali ke beranda'),
           ),
         if (setup != null) ...[
+          if (!showProjection)
+            const Align(alignment: Alignment.centerLeft, child: UiComingSoon()),
           Text(
             'Zona waktu: ${setup!['timezone']}',
             style: Theme.of(context).textTheme.bodySmall,
@@ -843,15 +855,16 @@ class _PlanningScreenState extends State<PlanningScreen> {
                           labelText: 'Pembelian sekali IDR (500000.00)',
                         ),
                       ),
-                      TextField(
+                      CalendarField(
                         controller: fields.putIfAbsent(
                           'purchase_on',
                           () => TextEditingController(),
                         ),
+                        label: 'Tanggal pembelian',
+                        timezone: setup?['timezone'] as String? ?? 'UTC',
+                        enabled: !busy && !stale,
+                        optional: true,
                         onChanged: (_) => setState(() => simulation = null),
-                        decoration: const InputDecoration(
-                          labelText: 'Tanggal pembelian YYYY-MM-DD',
-                        ),
                       ),
                       DropdownButton<String>(
                         isExpanded: true,
