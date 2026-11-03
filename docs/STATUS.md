@@ -3,6 +3,11 @@
 Updated: 2026-11-03
 
 ## Current
+- Release rebuild3 Nov: latest UI compilation repaired, analysis clean and85 Flutter
+  tests PASS. Production APK `build/releases/hebat-0.1.1-20261103.apk` built and
+  signature/config/checksum verified,52.6MiB, existing registered release signer.
+  Hosted HTTPS/dependency/auth smoke PASS; no deployment or device installation
+  performed. Exact changes/checks: [ANDROID_RELEASE_2026-11-03](ANDROID_RELEASE_2026-11-03.md).
 - UI review: latest user direction is white pages, in-app widget-style cards and
   brick-red accents; earlier cream direction is superseded. Work is phone-only.
   Approved Beranda proposal implemented: four bottom destinations, balance/period
@@ -22,9 +27,11 @@ Updated: 2026-11-03
   credential storage. No financial facts are created by profile bootstrap.
 - Local Android emulator -> Firebase Auth Emulator -> FastAPI -> real PostgreSQL
   flow passes, including session restoration and two-account logout/switch.
-- M1 live acceptance incomplete: Firebase/OAuth/Admin/pilot configuration missing;
-  real Google chooser, physical Android, release signing, hosted CI and iOS unverified.
-  Default auth disabled; participant/production startup still unsupported.
+- Firebase/OAuth/Admin and release signing are configured. Earlier physical debug
+  Google login and second-account UAT access passed; all verified Google accounts
+  were explicitly enabled by the owner on2 Nov. Current release-device login,
+  hosted CI and iOS remain unverified. Auth disabled is the local default only;
+  participant releases require live Firebase and consent. See UAT_ACCESS_RESULTS.
 - M2 ledger-first slice locally verified: confirmed opening/optional safe balance,
   exact manual ledger, durable idempotency, edit/soft delete and reconciled dashboard.
   Flutter review/confirm/retry and two-account Android flow pass. R02 partial;
@@ -39,10 +46,12 @@ Updated: 2026-11-03
 - M5a/b local fake lifecycle implemented: persisted episodes, opt-in preferences,
   device permission state, durable outbox/cooldown/quiet hours, shared Celery jobs
   with one Beat entry, and Flutter warning review/permission sync. Evidence:
-  [M5_RESULTS](M5_RESULTS.md). Native gateway supplies no FCM token. Live push,
-  persistent device rebind, physical-device/iOS and participant gates remain open.
-- M6-M7 unimplemented: no live AI/voice or deployment.
-  Full MVP deadline 31 Oct 2026 23:59 WIB; seven-day study follows accepted delivery.
+  [M5_RESULTS](M5_RESULTS.md). Native FCM/token binding and a synthetic physical-debug
+  push/tap passed on2 Nov; latest release-device and full warning-policy UAT remain.
+- M6/M7 provider, voice, consent and lifecycle feature code exists; Railway
+  API/worker/one Beat/PostgreSQL/Redis are deployed. Paid Gemini evaluation awaits
+  the separately deferred funding; managed backup/restore/expiry and full release
+  acceptance remain. Hosting/device baseline: RAILWAY_RESULTS and UAT_ACCESS_RESULTS.
 
 ## Evidence
 Merge verification (27 Oct 2026): [MERGE_VERIFICATION](MERGE_VERIFICATION.md)

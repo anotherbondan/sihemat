@@ -271,7 +271,10 @@ void main() {
       expect(
         t
             .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Tambah transaksi'),
+              find.ancestor(
+                of: find.text('Tambah transaksi'),
+                matching: find.byWidgetPredicate((w) => w is FilledButton),
+              ),
             )
             .onPressed,
         isNull,
@@ -332,8 +335,8 @@ void main() {
       await tap(t, find.text('Konfirmasi simpan'));
       expect(repo.operations.single.body['amount'], '25000.50');
       expect(
-        repo.operations.single.body['occurred_at'],
-        '2026-01-03T00:00:00Z',
+        DateTime.parse(repo.operations.single.body['occurred_at'] as String),
+        DateTime.parse('2026-01-03T00:00:00Z'),
       );
       expect(repo.operations.single.body.containsKey('essentiality'), isFalse);
       await tap(t, find.text('Konfirmasi simpan'));

@@ -4,6 +4,7 @@ import '../ledger/ledger_repository.dart';
 import '../ledger/ledger_screen.dart';
 
 import '../health/health_repository.dart';
+import '../health/health_screen.dart';
 import 'auth_repository.dart';
 import 'profile_repository.dart';
 import 'consent_gate.dart';
@@ -34,7 +35,6 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   late final Stream<SessionUser?> _changes = widget.auth.changes;
-  late Future<HealthSnapshot> _healthCheck;
   bool _busy = false;
   String? _error;
   int _resume = 0;
@@ -42,12 +42,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    _healthCheck = widget.health.check();
     WidgetsBinding.instance.addObserver(this);
-  }
-
-  void _retryHealth() {
-    setState(() => _healthCheck = widget.health.check());
   }
 
   @override
@@ -244,8 +239,8 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
             ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 

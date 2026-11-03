@@ -1,5 +1,9 @@
 # Urutan implementasi - satu slice per tugas
 
+Release rebuild (3 Nov): compilation of the latest UI repaired;85 Flutter tests
+PASS, signed production APK rebuilt and verified. No backend deployment/device
+installation in this slice. See [ANDROID_RELEASE_2026-11-03](ANDROID_RELEASE_2026-11-03.md).
+
 UAT access fix (2 Nov): owner-approved all-Google membership deployed; the user
 confirmed the formerly rejected account now loads consent and proceeds. Release
 APK0.1.1+2 built;56 relevant backend tests and69 Flutter tests PASS. See

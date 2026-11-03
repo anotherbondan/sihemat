@@ -239,7 +239,7 @@ void main() {
       expect(repo.pushOperations.last.body['permission'], 'revoked');
       expect(auth.currentUid, isNull);
       expect(find.text('Profil akun'), findsNothing);
-      expect(find.text('Selamat datang'), findsOneWidget);
+      expect(find.text('Masuk dengan Google'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
       await auth.dispose();
     },
@@ -294,6 +294,7 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
+      await planning.tap(t, 'Simulasi pengeluaran');
       await planning.fill(t, 'Pembelian sekali IDR (500000.00)', '500000.00');
       await planning.fill(t, 'Tanggal pembelian YYYY-MM-DD', '2026-11-03');
       expect(repo.operations, isEmpty);
@@ -366,7 +367,11 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      final select = find.byType(DropdownButton<String>);
+      await planning.tap(t, 'Simulasi pengeluaran');
+      final select = find.widgetWithText(
+        DropdownButton<String>,
+        'Pilih jadwal pengeluaran bulanan',
+      );
       await t.scrollUntilVisible(
         select,
         120,
@@ -440,7 +445,7 @@ void main() {
     await assistant.tap(t, 'Keluar tanpa melanjutkan');
     expect(auth.currentUid, isNull);
     expect(repo.operations.single.path, 'session/logout');
-    expect(find.text('Selamat datang'), findsOneWidget);
+    expect(find.text('Masuk dengan Google'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     await auth.dispose();
   });
