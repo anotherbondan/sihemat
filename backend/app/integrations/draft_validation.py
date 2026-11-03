@@ -25,6 +25,44 @@ def draft_schema():
     )
 
 
+def provider_draft_schema():
+    """Constrain shape at the provider; validate every value/limit locally.
+
+    Gemini rejects the full contract as an overly complex decoding constraint.
+    Keep its object shape, required fields and enums, without compiling bounded
+    strings/arrays, uniqueness, regexes or date formats into the provider grammar.
+    Never modify the cached authoritative contract used by validate_draft.
+    """
+    local_only = {
+        "pattern",
+        "format",
+        "minLength",
+        "maxLength",
+        "minItems",
+        "maxItems",
+        "uniqueItems",
+    }
+
+    def structural(value):
+        if isinstance(value, dict):
+            # The selected endpoint did not preserve const-only schema_version.
+            # Both constants in this contract are strings; use typed enums on wire.
+            if "const" in value:
+                return {"type": "string", "enum": [value["const"]]}
+            if "enum" in value:
+                choices = value["enum"]
+                strings = {"type": "string", "enum": [item for item in choices if item is not None]}
+                if None in choices:
+                    return {"anyOf": [strings, {"type": "null"}]}
+                return strings
+            return {key: structural(item) for key, item in value.items() if key not in local_only}
+        if isinstance(value, list):
+            return [structural(item) for item in value]
+        return value
+
+    return structural(draft_schema())
+
+
 def validate_schema(value, schema):
     """Enforce every validation keyword used by transaction-draft.schema.json."""
     supported = {

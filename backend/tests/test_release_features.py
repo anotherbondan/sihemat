@@ -50,15 +50,18 @@ def configured(**overrides):
         ("llm_privacy_reviewed", False),
         ("llm_rates_reviewed", False),
         ("llm_provider", ""),
-        ("llm_budget_usd", None),
-        ("llm_budget_usd", "6"),
-        ("llm_request_cap_usd", "0.0001"),
         ("llm_primary_model", "alternate-model"),
     ],
 )
 def test_live_configuration_is_explicit_and_fail_closed(field, value):
     with pytest.raises(ValidationError):
         configured(**{field: value})
+
+
+def test_live_configuration_does_not_require_or_enforce_legacy_budget_caps():
+    settings = configured(llm_budget_usd=None, llm_owner_daily_usd=None, llm_request_cap_usd=None)
+    assert settings.llm_adapter == "openrouter"
+    assert configured(llm_budget_usd="6", llm_request_cap_usd="0.0001")
 
 
 def test_participant_mode_requires_real_auth_notice_contact_and_retention():
@@ -115,6 +118,7 @@ def test_live_adapter_pins_route_minimizes_context_and_preserves_exact_cost():
     assert len(calls) == 1
     assert calls[0]["provider"]["allow_fallbacks"] is False
     assert calls[0]["provider"]["only"] == ["synthetic-provider"]
+    assert "max_price" not in calls[0]["provider"]
     assert calls[0]["provider"]["data_collection"] == "deny"
     assert calls[0]["provider"]["zdr"] is True
     assert "opaque-owner" not in encode_json(calls[0])
@@ -195,7 +199,7 @@ def test_live_failure_never_retries_or_releases_uncertain_cost(outcome):
 
 
 @pytest.mark.integration
-def test_durable_budget_concurrent_restart_uncertainty_and_overage(account_database):
+def test_usage_accounting_never_blocks_on_caps_disabled_state_or_overage(account_database):
     settings = account_database.model_copy(
         update={
             "llm_budget_usd": Decimal("0.05"),
@@ -204,17 +208,18 @@ def test_durable_budget_concurrent_restart_uncertainty_and_overage(account_datab
         }
     )
 
+    with database_connection(settings) as c:
+        c.execute("UPDATE provider_budget SET disabled=TRUE,retired_spend=100")
+
     def reserve(_):
-        try:
-            return DurableBudget(settings).reserve("owner", Decimal("0.01"))
-        except BudgetError:
-            return None
+        return DurableBudget(settings).reserve("owner", Decimal("0.02"))
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         attempts = [value for value in pool.map(reserve, range(12)) if value]
-    assert len(attempts) == 5
+    assert len(attempts) == 12
     guard = DurableBudget(settings)
-    assert Decimal(guard.snapshot()["reserved_usd"]) == Decimal("0.05")
+    assert Decimal(guard.snapshot()["reserved_usd"]) == Decimal("0.24")
+    assert guard.snapshot()["budget_blocking"] is False
     guard.settle(attempts[0], Decimal("0.001"))
     guard.settle(attempts[0], Decimal("0.001"))
     with pytest.raises(BudgetError):
@@ -225,13 +230,42 @@ def test_durable_budget_concurrent_restart_uncertainty_and_overage(account_datab
             "expires_at=CURRENT_TIMESTAMP-INTERVAL '1 minute' "
             "WHERE actual IS NULL"
         )
-    with pytest.raises(BudgetError):
-        DurableBudget(settings).reserve("owner", Decimal("0.01"))
-    assert Decimal(guard.snapshot()["reserved_usd"]) == Decimal("0.04")
-    with pytest.raises(BudgetError, match="Unexpected cost"):
-        guard.settle(attempts[1], Decimal("0.02"))
-    with pytest.raises(BudgetError, match="disabled"):
-        DurableBudget(settings).reserve("another-owner", Decimal("0.001"))
+    DurableBudget(settings).reserve("owner", Decimal("0.01"))
+    assert Decimal(guard.snapshot()["reserved_usd"]) == Decimal("0.23")
+    guard.settle(attempts[1], Decimal("0.03"))
+    assert Decimal(guard.snapshot()["spent_usd"]) == Decimal("100.031")
+    DurableBudget(settings).reserve("another-owner", Decimal("0.001"))
+
+    # Exercise the real adapter and DB recorder after accumulated uncertain bills.
+    settings = settings.model_copy(
+        update={
+            "llm_context_tokens": 10000,
+            "llm_input_usd_per_token": Decimal("0.0000001"),
+            "llm_output_usd_per_token": Decimal("0.0000004"),
+            "llm_provider_response_name": "Synthetic Provider",
+        }
+    )
+    draft = FakeLlm().propose("unknown")
+    calls = []
+
+    def transport(*args):
+        calls.append(True)
+        return {
+            "model": settings.llm_primary_model,
+            "provider": "Synthetic Provider",
+            "usage": {"cost": Decimal("0.1")},
+            "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(draft)}}],
+        }
+
+    assert (
+        OpenRouterLlm(settings, transport=transport).propose("unknown", {"budget_owner": "owner"})
+        == draft
+    )
+    assert len(calls) == 1
+    with database_connection(settings) as c:
+        c.execute("INSERT INTO account_deletions(owner_hash) VALUES ('deleted-owner')")
+    with pytest.raises(BudgetError, match="Account deleted"):
+        guard.reserve("deleted-owner", Decimal("0.001"))
 
 
 class Tokens:
@@ -395,7 +429,7 @@ def test_purge_covers_financial_chat_schedules_devices_jobs_and_restore(account_
 
 
 @pytest.mark.integration
-def test_study_purge_keeps_lifetime_budget_and_is_project_scoped(account_database):
+def test_study_purge_keeps_usage_accounting_and_is_project_scoped(account_database):
     from app.services.accounts import purge_due_study
 
     settings = account_database.model_copy(
@@ -424,8 +458,7 @@ def test_study_purge_keeps_lifetime_budget_and_is_project_scoped(account_databas
     assert purge_due_study(settings) == 1
     assert Decimal(guard.snapshot()["spent_usd"]) == Decimal("0.01")
     assert Decimal(guard.snapshot()["reserved_usd"]) == 0
-    with pytest.raises(BudgetError):
-        guard.reserve("another-owner", Decimal("0.001"))
+    guard.reserve("another-owner", Decimal("0.001"))
     assert ProfileService(settings).get(b).timezone == "Asia/Jakarta"
 
 

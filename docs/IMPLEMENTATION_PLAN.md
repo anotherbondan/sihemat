@@ -1,5 +1,19 @@
 # Urutan implementasi - satu slice per tugas
 
+3 Nov provider diagnosis/fix complete: signed APK0.1.2+3 installed, user accepted
+updated fallback notice, physical live draft reached review without agent ledger
+confirmation. Gemini primary retained; bounded DeepSeek/DeepInfra ZDR fallback
+verified. API/worker/one Beat SUCCESS, hosted smoke PASS.195 backend unit tests,
+87 real-PostgreSQL targeted tests and86 Flutter tests PASS. Full NLP evaluation/
+fresh-login/two-owner UAT and managed backups remain separate. See
+[OPENROUTER_DIAGNOSIS_2026-11-03](OPENROUTER_DIAGNOSIS_2026-11-03.md).
+
+3 Nov user-directed budget-block removal deployed: API/worker/one Beat SUCCESS,
+hosted smoke PASS, unchanged schema. Physical APK synthetic draft retest still
+returned unavailable; superseded by the diagnosis above. Managed backup
+attempt refused by Railway's Pro-only restriction. See
+[BUDGET_BLOCKING_REMOVAL_2026-11-03](BUDGET_BLOCKING_REMOVAL_2026-11-03.md).
+
 Release rebuild (3 Nov): compilation of the latest UI repaired;85 Flutter tests
 PASS, signed production APK rebuilt and verified. No backend deployment/device
 installation in this slice. See [ANDROID_RELEASE_2026-11-03](ANDROID_RELEASE_2026-11-03.md).

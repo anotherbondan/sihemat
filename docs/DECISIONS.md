@@ -1,5 +1,27 @@
 # Keputusan dan asumsi
 
+2026-11-03 CONFIRMED user override to D03: enable a fallback when primary is
+unavailable; user selected DeepSeek V4 Flash after comparing cheap alternatives.
+Primary remains google/gemini-2.5-flash-lite / Google AI Studio. Engineering
+implementation: at most one additional attempt with deepseek/deepseek-v4-flash,
+pinned deepinfra/fp8, response provider DeepInfra, data_collection=deny, ZDR=true,
+reasoning disabled. Trigger only timeout, explicitly unavailable endpoints or
+HTTP408/429/500/502/503/504/529. Never bypass privacy/policy/auth/billing/schema/
+validation failures; never retry either model. Both attempts have separate usage
+records. Reviewed public endpoint rates: USD0.09 input / USD0.18 output per million
+tokens, observed 3 Nov2026, not a permanent price guarantee. New processor/model
+changes the effective notice and requires fresh visible participant acceptance.
+No fallback is enabled in default local fake configuration.
+
+2026-11-03 CONFIRMED user override to D03/D23: "hapus mekanisme budget blocking".
+Remove runtime lifetime/daily/request budget gates, legacy DB disabled gating,
+and OpenRouter max-price filters. Preserve exact durable usage accounting and
+historical reservations without resetting spend. Legacy cap configuration remains
+accepted but ignored for rollout compatibility. Routing, privacy, explicit live
+activation, no fallback and financial confirmation requirements remain. This is
+a user-directed cost-policy change, not a research-report requirement or proof
+of a successful live response. Deployment evidence must be recorded separately.
+
 CONFIRMED = eksplisit di sumber; DEFAULT = usulan teknik yang boleh dipakai untuk
 local implementation dan dicatat bila diganti; OPEN = belum disepakati, jangan
 klaim final. OPEN tidak menghalangi pekerjaan lain yang memakai interface/fake.

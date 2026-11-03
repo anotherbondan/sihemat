@@ -37,9 +37,8 @@ class Settings(BaseSettings):
     llm_primary_model: Literal["google/gemini-2.5-flash-lite"] = "google/gemini-2.5-flash-lite"
     llm_provider: str = ""
     llm_provider_response_name: str = ""
-    llm_budget_usd: Decimal | None = Field(
-        default=None, gt=0, le=5, max_digits=20, decimal_places=12
-    )
+    # Legacy configuration accepted for rollout compatibility; never enforced.
+    llm_budget_usd: Decimal | None = Field(default=None, gt=0, max_digits=20, decimal_places=12)
     llm_owner_daily_usd: Decimal | None = Field(
         default=None, gt=0, max_digits=20, decimal_places=12
     )
@@ -60,6 +59,15 @@ class Settings(BaseSettings):
     # Google AI Studio's 55-day retention for this pilot on 2 November 2026.
     llm_provider_retention_days: Literal[0, 55] = 0
     llm_rates_reviewed: bool = False
+    llm_fallback_model: Literal["deepseek/deepseek-v4-flash"] | None = None
+    llm_fallback_reviewed: bool = False
+    llm_fallback_context_tokens: int | None = Field(default=None, ge=1, le=10000000)
+    llm_fallback_input_usd_per_token: Decimal | None = Field(
+        default=None, gt=0, max_digits=20, decimal_places=12
+    )
+    llm_fallback_output_usd_per_token: Decimal | None = Field(
+        default=None, gt=0, max_digits=20, decimal_places=12
+    )
     study_notice_version: str = Field(default="local-preview-v1", min_length=1, max_length=80)
     study_notice: str = ""
     study_contact: str = ""
@@ -83,6 +91,8 @@ class Settings(BaseSettings):
             self.llm_primary_model,
             self.push_adapter,
         )
+        if self.llm_fallback_model:
+            notice += (self.llm_fallback_model, "deepinfra/fp8", "DeepInfra", "ZDR")
         digest = sha256(json.dumps(notice, ensure_ascii=False).encode()).hexdigest()[:24]
         return self.study_notice_version + ":" + digest
 
@@ -118,9 +128,6 @@ class Settings(BaseSettings):
                 self.openrouter_api_key.get_secret_value(),
                 self.llm_provider,
                 self.llm_provider_response_name,
-                self.llm_budget_usd,
-                self.llm_owner_daily_usd,
-                self.llm_request_cap_usd,
                 self.llm_context_tokens,
                 self.llm_input_usd_per_token,
                 self.llm_output_usd_per_token,
@@ -128,22 +135,23 @@ class Settings(BaseSettings):
                 self.llm_rates_reviewed,
             )
             if not all(required):
-                raise ValueError(
-                    "Live LLM requires explicit routing, reviewed privacy/rates and durable"
-                    " cost caps"
-                )
+                raise ValueError("Live LLM requires explicit routing and reviewed privacy/rates")
             if self.auth_mode != "firebase":
                 raise ValueError("Live providers require live Firebase authentication")
             if self.llm_max_output_tokens >= self.llm_context_tokens:
                 raise ValueError("Output limit must be below the reviewed model context limit")
-            # Reserve a full model context at the maximum reviewed token rate.
-            maximum = self.llm_context_tokens * max(
-                self.llm_input_usd_per_token, self.llm_output_usd_per_token
-            )
-            if maximum > min(
-                self.llm_request_cap_usd, self.llm_owner_daily_usd, self.llm_budget_usd
-            ):
-                raise ValueError("Cost caps must cover the worst-case full-context reservation")
+            if self.llm_fallback_model:
+                if not all(
+                    (
+                        self.llm_fallback_reviewed,
+                        self.llm_fallback_context_tokens,
+                        self.llm_fallback_input_usd_per_token,
+                        self.llm_fallback_output_usd_per_token,
+                    )
+                ):
+                    raise ValueError("Fallback requires reviewed routing/privacy/rates and context")
+                if self.llm_max_output_tokens >= self.llm_fallback_context_tokens:
+                    raise ValueError("Fallback output limit must be below its context limit")
         if self.push_adapter == "fcm" and self.auth_mode != "firebase":
             raise ValueError("FCM requires live Firebase configuration")
         if self.database_schema.startswith("pg_"):

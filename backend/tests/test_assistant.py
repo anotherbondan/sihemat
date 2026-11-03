@@ -28,6 +28,84 @@ from app.services.ledger import LedgerService, OpeningInput, TransactionInput
 ROOT = Path(__file__).resolve().parents[2]
 
 
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    "category,status,expected",
+    [
+        ("account_privacy_conflict", 404, "pengaturan privasi"),
+        ("http_error", 401, "Autentikasi layanan AI ditolak"),
+        ("http_error", 402, "Kredit atau batas tagihan AI"),
+        ("usage_accounting_error", None, "Pencatatan pemakaian layanan AI bermasalah"),
+        ("invalid_draft", 200, "Respons AI belum memenuhi format draft"),
+        ("timeout", None, "Penyedia AI tidak merespons tepat waktu"),
+    ],
+)
+def test_provider_failure_is_actionable_safe_and_idempotent(
+    account_database, category, status, expected
+):
+    from app.integrations.live_providers import DraftProviderError
+
+    class BlockedProvider:
+        calls = 0
+
+        def propose(self, *args):
+            self.calls += 1
+            raise DraftProviderError(category, status)
+
+    owner = Identity("demo-hebat", "privacy-test")
+    anchor(account_database, owner)
+    adapter = BlockedProvider()
+    service = AssistantService(account_database, adapter)
+    result = extract(service, owner)
+    assert extract(service, owner) == result
+    assert adapter.calls == 1
+    message = next(message for message in result.messages if message.role == "assistant")
+    assert message.state == "unavailable"
+    assert expected in message.content
+    assert message.provider_metadata["failure_category"] == category
+    assert message.provider_metadata["http_status"] == status
+    assert result.drafts == []
+    assert LedgerService(account_database).list(owner).items == []
+
+
+@pytest.mark.integration
+def test_live_adapter_wrapper_survives_service_validation_without_ledger_write(account_database):
+    from decimal import Decimal
+
+    from test_release_features import BudgetStub, configured
+
+    from app.integrations.live_providers import OpenRouterLlm
+
+    calls = []
+    raw = FakeLlm().propose(
+        "Hari ini terima 500 ribu dari freelance.", {"reference_on": "2026-11-03"}
+    )
+
+    def transport(key, payload, timeout):
+        calls.append(True)
+        return {
+            "model": "google/gemini-2.5-flash-lite",
+            "provider": "Synthetic Provider",
+            "usage": {"cost": Decimal("0.0001")},
+            "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(raw)}}],
+        }
+
+    owner = Identity("demo-hebat", "live-wrapper-test")
+    anchor(account_database, owner)
+    service = AssistantService(
+        account_database, OpenRouterLlm(configured(), BudgetStub(), transport)
+    )
+    result = extract(service, owner)
+    assert len(result.drafts) == 1
+    assert result.drafts[0].item.amount == "500000.00"
+    assistant = next(message for message in result.messages if message.role == "assistant")
+    assert assistant.state == "ready"
+    assert assistant.provider_metadata["model"] == "google/gemini-2.5-flash-lite"
+    assert extract(service, owner) == result
+    assert len(calls) == 1
+    assert LedgerService(account_database).list(owner).items == []
+
+
 def test_fixed_fake_examples_and_contract_domain_consistency():
     fixtures = json.loads((ROOT / "tests/fixtures/nlp_cases.json").read_text())
     fake = FakeLlm()

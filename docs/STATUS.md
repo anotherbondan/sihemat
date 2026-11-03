@@ -3,7 +3,30 @@
 Updated: 2026-11-03
 
 ## Current
-- Release rebuild3 Nov: latest UI compilation repaired, analysis clean and85 Flutter
+- OpenRouter diagnosis/fix + user-selected fallback (3 Nov): account Google ZDR,
+  Gemini schema compilation/types and live Proposal wrapper validation issues
+  isolated and corrected. APK0.1.2+3 signed/installed preserving data; fresh
+  notice accepted by user; physical live expense draft displayed for review.
+  Gemini primary retained; one bounded DeepSeek V4 Flash / DeepInfra ZDR fallback
+  enabled and verified with an injected503/real-provider test. Final API/worker/
+  one Beat SUCCESS; hosted smoke PASS.195 unit tests,87 targeted real-PostgreSQL
+  tests,86 Flutter tests, Ruff/analysis/Railway checks PASS. No agent ledger
+  confirmation. Evidence: [OPENROUTER_DIAGNOSIS_2026-11-03](OPENROUTER_DIAGNOSIS_2026-11-03.md).
+- User-directed LLM budget-block removal (3 Nov) deployed to Railway: runtime
+  total/daily/request caps, legacy disabled flag and provider max-price filter no
+  longer block calls; exact usage accounting retained. Ruff,148 non-integration
+  tests,22 real-PostgreSQL release-feature tests and Railway checks PASS. New
+  API/worker/one Beat SUCCESS; hosted smoke PASS, unchanged schema. One physical
+  earlier APK synthetic retest returned unavailable; later diagnosis is above. Manual backup
+  attempt refused by Railway's Pro-only restriction. Evidence:
+  [BUDGET_BLOCKING_REMOVAL_2026-11-03](BUDGET_BLOCKING_REMOVAL_2026-11-03.md).
+- Physical Android live-LLM connectivity check (3 Nov): installed APK0.1.1+2
+  reaches authenticated Railway backend; one synthetic assistant message returns
+  unavailable, so complete live draft flow FAIL. Actual runtime selects OpenRouter;
+  provider contact/billing and failure cause remain unverified (SSH budget
+  inspection timed out). No transaction confirmation or deployment. Evidence:
+  [LLM_CONNECTIVITY_2026-11-03](LLM_CONNECTIVITY_2026-11-03.md).
+- Earlier release rebuild3 Nov: UI compilation repaired, analysis clean and85 Flutter
   tests PASS. Production APK `build/releases/hebat-0.1.1-20261103.apk` built and
   signature/config/checksum verified,52.6MiB, existing registered release signer.
   Hosted HTTPS/dependency/auth smoke PASS; no deployment or device installation
@@ -49,9 +72,10 @@ Updated: 2026-11-03
   [M5_RESULTS](M5_RESULTS.md). Native FCM/token binding and a synthetic physical-debug
   push/tap passed on2 Nov; latest release-device and full warning-policy UAT remain.
 - M6/M7 provider, voice, consent and lifecycle feature code exists; Railway
-  API/worker/one Beat/PostgreSQL/Redis are deployed. Paid Gemini evaluation awaits
-  the separately deferred funding; managed backup/restore/expiry and full release
-  acceptance remain. Hosting/device baseline: RAILWAY_RESULTS and UAT_ACCESS_RESULTS.
+  API/worker/one Beat/PostgreSQL/Redis are deployed. Funded synthetic live
+  connectivity now passes; full reviewed NLP fixture evaluation, managed backup/
+  restore/expiry and full release acceptance remain. Hosting/device baseline:
+  RAILWAY_RESULTS and UAT_ACCESS_RESULTS; latest provider evidence is above.
 
 ## Evidence
 Merge verification (27 Oct 2026): [MERGE_VERIFICATION](MERGE_VERIFICATION.md)
@@ -74,15 +98,16 @@ No paid calls; external balances/privacy settings not inspected. Debug/emulator
 results do not establish participant readiness, iOS validation or research success.
 
 ## Next slice
-Install/test the signed Android client against the hosted API, verify release
-Google login and physical-device/two-owner UAT, then complete reviewed live-provider
+Complete fresh release Google login and physical-device/two-owner UAT beyond the
+verified session restoration/consent/live draft, then complete reviewed live-provider
 synthetic evaluation and managed backup restore/expiry rehearsal. Cloud schema is
 current; apply007 explicitly only before using current code against an older local
 application schema. M6 live/M7 participant acceptance are not complete from hosting
 and unit tests alone. No research-completion date or research-success claim is made.
 
 ## Decisions and defaults
-D02 Firebase, D03 selected model/US$5/no fallback, D04 Android SpeechRecognizer,
+D02 Firebase, D03 Gemini primary plus user-selected bounded DeepSeek/DeepInfra
+ZDR fallback (3 Nov; application budget blocking removed), D04 Android SpeechRecognizer,
 D05 Railway targetUS$5/ceilingUS$10, D07 warning policy, D09 research ownership and
 D15 Android delivery/study sequence remain confirmed. D23 records engineering
 implementation defaults, including conservative budget reservation and DB purge at

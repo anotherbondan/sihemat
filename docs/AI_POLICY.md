@@ -1,5 +1,22 @@
 # Kontrak AI dan biaya
 
+3 November later user override: primary model stays Gemini Flash Lite; an
+explicitly enabled DeepSeek V4 Flash fallback through pinned DeepInfra is now
+allowed for availability failures only, bounded to one extra attempt. This
+supersedes historical blanket no-model-fallback statements below. Provider
+auto-fallback remains off. The fallback requires reviewed configuration, ZDR,
+no training routing and fresh notice acceptance. Full backend validation still
+applies to both models; the provider receives a structural schema with typed
+enums instead of the authoritative contract's complex value/length constraints.
+
+3 November user override: application budget blocking is removed from current
+code, superseding the lifetime/daily/request enforcement requirements below.
+Legacy caps, old disabled flags and uncertain spending no longer stop LLM calls;
+OpenRouter max-price routing filters are removed. Durable exact usage accounting,
+reviewed routing/privacy, no same-model retry or uncontrolled provider fallback, and explicit transaction
+confirmation remain. Provider-side credit/key limits still apply. Source changes
+alone do not establish that Railway has been redeployed.
+
 Current update (2 November): [release features](MVP_RELEASE_RESULTS.md) implement
 explicit OpenRouter routing and durable PostgreSQL USD reservation/reconciliation,
 plus optional FCM HTTP v1. Fake adapters remain default. No live evaluation, price

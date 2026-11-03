@@ -160,3 +160,26 @@ No live FCM SDK, provider retention or pricing is inferred from these references
   service-account/ADC setup. Installed Admin7.7.0 locally accepts dictionary
   Certificate credentials, tested offline with generated synthetic keys. No live
   Firebase IAM permissions or provider delivery were verified.
+
+## OpenRouter integration diagnostic evidence — 3 November 2026
+
+- [OpenRouter Chat Completions reference](https://openrouter.ai/docs/api_reference/overview):
+  POST `/api/v1/chat/completions`, Bearer auth, JSON messages and non-streaming
+  response shape checked against the current adapter.
+- [OpenRouter ZDR rules](https://openrouter.ai/docs/guides/features/zdr):
+  account/guardrail rules cannot be weakened by request `zdr:false`; Google ZDR
+  enforcement excludes AI Studio. Runtime HTTP404 explicitly named this conflict.
+- [Gemini structured output limitations](https://ai.google.dev/gemini-api/docs/structured-output):
+  schema complexity may cause HTTP400. A synthetic request reproduced this exact
+  compiler rejection. Structural provider schema and typed enums were subsequently
+  verified with HTTP200 plus unchanged full backend contract/domain validation.
+- [DeepInfra inference privacy](https://deepinfra.com/privacy): reviewed the
+  inference-data section before the user-selected fallback pilot. The request
+  independently requires ZDR/no-training routing; no absolute retention guarantee
+  is inferred for all provider features or legal/safety exceptions.
+- Public OpenRouter models/endpoints API checked for current model IDs, supported
+  parameters, provider tags and rates. [DeepSeek V4 Flash](https://openrouter.ai/deepseek/deepseek-v4-flash)
+  was selected by the user; the pinned DeepInfra endpoint quoted USD0.09/0.18 per
+  million input/output tokens. Synthetic pinned ZDR calls and an injected-primary-
+  503/real-fallback test succeeded. These are integration observations, not an
+  accuracy benchmark or permanent pricing claim.

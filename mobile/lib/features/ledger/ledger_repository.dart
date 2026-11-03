@@ -99,11 +99,13 @@ class HttpLedgerRepository implements LedgerRepository {
     required this.auth,
     required this.client,
     this.timeout = const Duration(seconds: 12),
+    this.assistantTimeout = const Duration(seconds: 25),
   });
   final Uri baseUrl;
   final AuthRepository auth;
   final http.Client client;
   final Duration timeout;
+  final Duration assistantTimeout;
   @override
   Future<Map<String, dynamic>> read(String path) => _request('GET', path, null);
   @override
@@ -133,9 +135,16 @@ class HttpLedgerRepository implements LedgerRepository {
             request.body = jsonEncode(op.body);
           }
         }
-        final response = await (() async => http.Response.fromStream(
-          await client.send(request),
-        ))().timeout(timeout);
+        final response =
+            await (() async => http.Response.fromStream(
+              await client.send(request),
+            ))().timeout(
+              method == 'POST' &&
+                      path.startsWith('conversations/') &&
+                      path.endsWith('/messages')
+                  ? assistantTimeout
+                  : timeout,
+            );
         if (auth.currentUid != uid) throw LedgerFailure.changed;
         if (response.statusCode == 401 && attempt == 0) continue;
         if (response.statusCode == 409) throw LedgerFailure.stale;

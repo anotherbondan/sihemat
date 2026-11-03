@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from app.core.errors import ApiError
 from app.integrations.draft_validation import validate_draft
 from app.integrations.durable_budget import owner_hash
+from app.integrations.live_providers import DraftProviderError
 from app.services.assistant_models import (
     AssistantResponse,
     Conversation,
@@ -291,9 +292,23 @@ class AssistantService(LedgerService):
             try:
                 proposal = self.adapter.propose(body.text, work["context"])
                 provider_metadata = getattr(proposal, "metadata", {})
-                extraction = validate_draft(proposal)
+                # Live adapters attach metadata using a dict subclass. Validate
+                # the JSON body, not the trusted Python response wrapper type.
+                extraction = validate_draft(
+                    dict(proposal) if isinstance(proposal, dict) else proposal
+                )
+            except DraftProviderError as error:
+                provider_metadata = {
+                    "failure_category": error.category,
+                    "http_status": error.http_status,
+                    "fallback_attempted": getattr(error, "fallback_attempted", False),
+                }
+                if getattr(error, "attempted_model", None):
+                    provider_metadata["model"] = error.attempted_model
+                extraction = None
             except Exception:
                 # Provider output/errors are untrusted. Never log or persist exception payloads.
+                provider_metadata = {"failure_category": "unexpected_adapter_error"}
                 extraction = None
 
             latency_ms = (perf_counter_ns() - started) // 1_000_000
@@ -315,6 +330,39 @@ class AssistantService(LedgerService):
                         "Draft sementara tidak tersedia. Gunakan formulir transaksi manual "
                         "atau kirim ulang sebagai permintaan baru."
                     )
+                    if provider_metadata.get("failure_category") == "account_privacy_conflict":
+                        content = (
+                            "Layanan AI diblokir oleh pengaturan privasi penyedia. "
+                            "Hubungi pengelola aplikasi. Gunakan formulir transaksi manual."
+                        )
+                    else:
+                        category = provider_metadata.get("failure_category")
+                        status = provider_metadata.get("http_status")
+                        detail = {
+                            "usage_accounting_error": "Pencatatan pemakaian layanan AI bermasalah.",
+                            "timeout": "Penyedia AI tidak merespons tepat waktu.",
+                            "network_error": "Koneksi ke penyedia AI gagal.",
+                            "transport_error": "Koneksi ke penyedia AI gagal.",
+                            "invalid_draft": "Respons AI belum memenuhi format draft yang valid.",
+                            "invalid_content": "Isi respons AI tidak dapat dibaca.",
+                            "incomplete_content": "Respons AI belum lengkap.",
+                            "missing_usage": "Informasi pemakaian dari penyedia AI tidak lengkap.",
+                            "invalid_usage": "Informasi biaya dari penyedia AI tidak valid.",
+                            "unexpected_route": "Jalur respons AI tidak sesuai konfigurasi.",
+                            "schema_constraint_rejected": "Format draft ditolak penyedia AI.",
+                            "routing_policy_conflict": "Aturan privasi/routing menolak permintaan.",
+                        }.get(category)
+                        if category == "http_error":
+                            detail = {
+                                401: "Autentikasi layanan AI ditolak oleh penyedia.",
+                                403: "Akses layanan AI ditolak oleh penyedia.",
+                                402: "Kredit atau batas tagihan AI menghalangi permintaan.",
+                                429: "Batas permintaan penyedia AI sedang tercapai.",
+                                400: "Penyedia AI menolak konfigurasi permintaan draft.",
+                                422: "Penyedia AI menolak konfigurasi permintaan draft.",
+                            }.get(status, "Penyedia AI sementara tidak dapat melayani permintaan.")
+                        if detail:
+                            content += " " + detail
                 message = self.insert_message(
                     c,
                     o,

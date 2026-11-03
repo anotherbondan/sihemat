@@ -23,7 +23,11 @@ test("participant topology keeps backing services private and startup fail-close
     assert.equal(item.variables.LLM_ADAPTER.value, "openrouter");
     assert.equal(item.variables.LLM_PROVIDER.value, "google-ai-studio");
     assert.equal(item.variables.LLM_PROVIDER_RETENTION_DAYS.value, "55");
-    assert.equal(item.variables.LLM_BUDGET_USD.value, "5");
+    assert.equal(item.variables.LLM_BUDGET_USD, undefined);
+    assert.equal(item.variables.LLM_OWNER_DAILY_USD, undefined);
+    assert.equal(item.variables.LLM_REQUEST_CAP_USD, undefined);
+    assert.equal(item.variables.LLM_FALLBACK_MODEL.value, "deepseek/deepseek-v4-flash");
+    assert.equal(item.variables.LLM_FALLBACK_REVIEWED.value, "true");
     assert.deepEqual(item.variables.OPENROUTER_API_KEY,
       { type: "sharedReference", name: "OPENROUTER_API_KEY" });
     assert.equal(item.variables.PUSH_ADAPTER.value, "fcm");

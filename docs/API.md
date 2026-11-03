@@ -1,5 +1,13 @@
 # Kontrak API draft v0.2
 
+3 November provider diagnostics/fallback: assistant message `provider_metadata`
+now carries safe `failure_category`/`http_status` on failure, actual attempted
+model and `fallback_attempted` where applicable. Success records actual provider,
+model and `fallback_used`; a fallback success also records the primary failure
+category/status. No raw provider body, exception text or credential is returned.
+Privacy-blocked replies use an actionable Indonesian message; other failures
+retain manual entry. Ledger confirmation and idempotency interfaces are unchanged.
+
 ## 2 November release-feature additions
 
 Runtime v0.2 now additionally exposes authenticated `GET /consent`,

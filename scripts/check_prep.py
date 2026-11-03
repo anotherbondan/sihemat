@@ -94,7 +94,8 @@ def check_files(workspace=False):
         require(f'{key}=\n' in env, f'{key} must be empty placeholder')
     require('LLM_PRIMARY_MODEL=google/gemini-2.5-flash-lite\n' in env,
             'Only the confirmed model may be preselected')
-    require('LLM_FALLBACK_MODEL=' not in env, 'No automatic fallback configuration')
+    require('LLM_FALLBACK_MODEL=\n' in env, 'Fallback must be disabled by default')
+    require('LLM_FALLBACK_REVIEWED=false\n' in env, 'Fallback requires explicit review')
     for key in ('LLM_ADAPTER', 'STT_ADAPTER', 'PUSH_ADAPTER'):
         require(f'{key}=fake' in env, f'{key} must default to fake')
     check_private_env(ROOT, workspace)

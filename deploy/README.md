@@ -183,17 +183,31 @@ Declining a notice still permits authenticated delivery revocation through
 for domain routes. A changed notice hides current routes and stops microphone
 capture while preserving their pending retry state until accepted or logout.
 - `LLM_ADAPTER=openrouter` requires the selected model, one exact provider slug,
-  its response name, reviewed context length/token rates, USD lifetime/request/
-  owner-daily caps and explicit privacy/rate review flags. Lifetime cap cannot exceed
-  US$5. No alternate model or provider is used. Routing enforces `only`, disabled
-  fallbacks, supported parameters, `data_collection=deny`, ZDR and maximum rates.
+  its response name, reviewed context length/token rates and explicit privacy/rate
+  review flags. Routing enforces `only`,
+  disabled fallbacks and supported parameters. Data collection/ZDR follow the
+  explicitly configured and approved provider retention.
   These controls do not establish provider policy compliance by themselves.
-- Budget reserves the entire reviewed model context at its higher token rate.
-  This is deliberately conservative. Request/daily caps must accommodate that
-  maximum. Reservations are PostgreSQL-backed across processes/restarts; uncertain
-  bills retain the maximum, actual overages disable new calls. Daily accounting
-  uses UTC and is separate from financial calendar calculations. No assumed price
-  or currency conversion is supplied. Deleting an account cannot replenish budget.
+- User instruction 3 November removes application budget blocking and provider
+  `max_price` filters. Lifetime, owner-daily and request caps and the legacy DB
+  disabled flag no longer gate calls, including after old uncertain reservations.
+  Legacy cap environment variables are accepted but ignored. PostgreSQL usage
+  accounting still records full-context estimates and exact settled costs;
+  costs above estimates do not disable subsequent calls. Historical records and
+  deletion accounting remain intact. OpenRouter's own credit/key restrictions
+  still apply. No same-model retry is introduced.
+- User-selected fallback is opt-in: `LLM_FALLBACK_MODEL=deepseek/deepseek-v4-flash`,
+  `LLM_FALLBACK_REVIEWED=true`, `LLM_FALLBACK_CONTEXT_TOKENS=1048576`, and reviewed
+  `LLM_FALLBACK_INPUT_USD_PER_TOKEN=0.00000009` /
+  `LLM_FALLBACK_OUTPUT_USD_PER_TOKEN=0.00000018` at integration time. These are
+  observed rates, not a price guarantee. Route is fixed to DeepInfra (`deepinfra/fp8`),
+  ZDR and no-training filtering; provider auto-fallback remains off. One additional
+  model attempt is permitted for timeout/unavailable endpoints or HTTP408/429/
+  500/502/503/504/529, never configuration, privacy, billing or validation errors.
+  Enabling the fallback updates the participant notice fingerprint and adds a
+  processor disclosure: users must visibly accept it again before domain routes.
+  New Android0.1.2+3 gives assistant-message requests25s for two bounded10s attempts;
+  other repository requests keep their12s timeout.
 - `PUSH_ADAPTER=fcm` uses ADC and FCM HTTP v1. Credential refresh occurs outside
   the financial owner lock. Dispatch performs one HTTP attempt after fresh episode,
   permission, quiet-hours and preference checks; uncertain acknowledgement consumes
@@ -203,7 +217,7 @@ capture while preserving their pending retry state until accepted or logout.
 From backend, fake evaluation: `uv run python -m app.evaluation.llm_eval`.
 After actual routing/privacy/rate review, the explicit paid command is
 `uv run python -m app.evaluation.llm_eval --live`. It uses synthetic fixtures only,
-the same durable budget and strict schema/domain validation. No live evaluation
+the same durable usage accounting and strict schema/domain validation. No live evaluation
 was executed during this implementation.
 
 ## Signed Android release

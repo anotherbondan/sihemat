@@ -160,12 +160,22 @@ class AccountService(LedgerService):
                 ).fetchone()
                 is not None
             )
+            notice = self.settings.study_notice or (
+                "Pratinjau lokal dengan data sintetis. AI mengusulkan draft; Anda "
+                "mengonfirmasi transaksi. Layanan suara perangkat dapat memproses audio"
+                " secara remote. Aplikasi tidak menyimpan audio permanen."
+            )
+            if self.settings.llm_fallback_model:
+                notice += (
+                    " Jika model utama tidak tersedia, teks dapat diproses oleh model cadangan "
+                    "DeepSeek V4 Flash melalui OpenRouter dan DeepInfra. Jalur cadangan "
+                    "diwajibkan Zero Data Retention (tanpa penyimpanan rutin prompt/respons); "
+                    "ketentuan keselamatan dan hukum penyedia tetap berlaku. "
+                    "Transaksi tetap memerlukan konfirmasi Anda."
+                )
             return {
                 "version": self.settings.notice_version,
-                "notice": self.settings.study_notice
-                or "Pratinjau lokal dengan data sintetis. AI mengusulkan draft; Anda "
-                "mengonfirmasi transaksi. Layanan suara perangkat dapat memproses audio"
-                " secara remote. Aplikasi tidak menyimpan audio permanen.",
+                "notice": notice,
                 "contact": self.settings.study_contact,
                 "research_material_retention": self.settings.study_material_retention,
                 "operational_retention": "Data operasional dan backup tim dihapus maksimal 30 "

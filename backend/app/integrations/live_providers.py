@@ -3,12 +3,13 @@
 import json
 from decimal import Decimal
 from threading import Lock
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from google.auth.transport.requests import Request as AuthRequest
 
-from app.integrations.draft_validation import draft_schema, validate_draft
+from app.integrations.draft_validation import provider_draft_schema, validate_draft
 from app.integrations.durable_budget import DurableBudget
 from app.integrations.firebase_credentials import admin_credential
 from app.integrations.providers import PushReceipt
@@ -16,6 +17,37 @@ from app.integrations.providers import PushReceipt
 
 class ProviderUnavailable(ValueError):
     pass
+
+
+class DraftProviderError(ProviderUnavailable):
+    """Only static categories and an HTTP status may cross the provider boundary."""
+
+    def __init__(self, category, http_status=None):
+        super().__init__("Draft provider unavailable")
+        self.category = category
+        self.http_status = http_status
+
+
+def http_failure(error):
+    category = "http_error"
+    try:
+        body = json.loads(error.read(8192))
+        message = body.get("error", {}).get("message", "")
+        if isinstance(message, str) and "zdr violation (account settings)" in message.lower():
+            category = "account_privacy_conflict"
+        elif isinstance(message, str):
+            if any(term in message.lower() for term in ("data policy", "guardrail restrictions")):
+                category = "routing_policy_conflict"
+            elif "no endpoints" in message.lower():
+                category = "model_unavailable"
+        upstream = body.get("error", {}).get("metadata", {}).get("raw", "")
+        if isinstance(upstream, str) and "constraint that has too many states for serving" in (
+            upstream.lower()
+        ):
+            category = "schema_constraint_rejected"
+    except Exception:
+        pass  # Never retain/log provider bodies or parser exceptions.
+    return DraftProviderError(category, error.code)
 
 
 class Proposal(dict):
@@ -51,11 +83,22 @@ def post_json(key, payload, timeout):
         headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
         method="POST",
     )
-    with build_opener(NoRedirect()).open(request, timeout=timeout) as response:
-        raw = response.read(1000001)
-        if len(raw) > 1000000:
-            raise ProviderUnavailable("Response too large")
-        return json.loads(raw, parse_float=Decimal)
+    try:
+        with build_opener(NoRedirect()).open(request, timeout=timeout) as response:
+            raw = response.read(1000001)
+            if len(raw) > 1000000:
+                raise DraftProviderError("response_too_large", response.status)
+            try:
+                return json.loads(raw, parse_float=Decimal)
+            except (ValueError, UnicodeError):
+                raise DraftProviderError("invalid_response_json", response.status) from None
+    except HTTPError as error:
+        raise http_failure(error) from None
+    except TimeoutError:
+        raise DraftProviderError("timeout") from None
+    except URLError as error:
+        category = "timeout" if isinstance(error.reason, TimeoutError) else "network_error"
+        raise DraftProviderError(category) from None
 
 
 class OpenRouterLlm:
@@ -65,7 +108,41 @@ class OpenRouterLlm:
         self.transport = transport or post_json
 
     def propose(self, text, context=None):
+        try:
+            result = self._propose(text, context)
+            result.metadata["fallback_used"] = False
+            return result
+        except DraftProviderError as error:
+            error.attempted_model = self.settings.llm_primary_model
+            available_failure = (
+                error.category in {"timeout", "model_unavailable"}
+                or error.category == "http_error"
+                and error.http_status in {408, 429, 500, 502, 503, 504, 529}
+            )
+            if not self.settings.llm_fallback_model or not available_failure:
+                raise
+            # One separate model attempt; never retry a model or let routing drift.
+            try:
+                result = self._propose(text, context, fallback=True)
+            except DraftProviderError as fallback_error:
+                fallback_error.attempted_model = self.settings.llm_fallback_model
+                fallback_error.fallback_attempted = True
+                raise
+            result.metadata.update(
+                {
+                    "fallback_used": True,
+                    "primary_failure_category": error.category,
+                    "primary_http_status": error.http_status,
+                }
+            )
+            return result
+
+    def _propose(self, text, context=None, *, fallback=False):
         settings = self.settings
+        model = settings.llm_fallback_model if fallback else settings.llm_primary_model
+        provider = "deepinfra/fp8" if fallback else settings.llm_provider
+        response_name = "DeepInfra" if fallback else settings.llm_provider_response_name
+        retention_days = 0 if fallback else settings.llm_provider_retention_days
         context = context or {}
         owner = context.get("budget_owner")
         if not owner or not isinstance(text, str) or not 1 <= len(text) <= 4000:
@@ -75,11 +152,18 @@ class OpenRouterLlm:
             for k in ("reference_at", "timezone", "reference_on", "yesterday_on")
             if k in context
         }
-        maximum = settings.llm_context_tokens * max(
-            settings.llm_input_usd_per_token, settings.llm_output_usd_per_token
+        maximum = (
+            settings.llm_fallback_context_tokens
+            * max(
+                settings.llm_fallback_input_usd_per_token,
+                settings.llm_fallback_output_usd_per_token,
+            )
+            if fallback
+            else settings.llm_context_tokens
+            * max(settings.llm_input_usd_per_token, settings.llm_output_usd_per_token)
         )
         payload = {
-            "model": settings.llm_primary_model,
+            "model": model,
             "messages": [
                 {
                     "role": "system",
@@ -98,17 +182,12 @@ class OpenRouterLlm:
                 {"role": "user", "content": text},
             ],
             "provider": {
-                "only": [settings.llm_provider],
-                "order": [settings.llm_provider],
+                "only": [provider],
+                "order": [provider],
                 "allow_fallbacks": False,
                 "require_parameters": True,
-                "data_collection": "allow" if settings.llm_provider_retention_days else "deny",
-                "zdr": settings.llm_provider_retention_days == 0,
-                "max_price": {
-                    "prompt": settings.llm_input_usd_per_token * 1000000,
-                    "completion": settings.llm_output_usd_per_token * 1000000,
-                    "request": 0,
-                },
+                "data_collection": "allow" if retention_days else "deny",
+                "zdr": retention_days == 0,
             },
             "max_tokens": settings.llm_max_output_tokens,
             "response_format": {
@@ -116,40 +195,51 @@ class OpenRouterLlm:
                 "json_schema": {
                     "name": "transaction_draft",
                     "strict": True,
-                    "schema": draft_schema(),
+                    "schema": provider_draft_schema(),
                 },
             },
             "usage": {"include": True},
             "stream": False,
         }
-        attempt = self.budget.reserve(owner, maximum)
+        if fallback:
+            payload["reasoning"] = {"enabled": False}
+        try:
+            attempt = self.budget.reserve(owner, maximum)
+        except Exception:
+            raise DraftProviderError("usage_accounting_error") from None
+        stage = "transport_error"
         try:
             result = self.transport(
                 settings.openrouter_api_key.get_secret_value(),
                 payload,
                 settings.llm_timeout_seconds,
             )
+            if not isinstance(result, dict):
+                raise DraftProviderError("invalid_response_shape", 200)
+            if "error" in result:
+                raise DraftProviderError("provider_error_response", 200)
+            stage = "invalid_usage"
             # Account even a malformed/wrong-provider completion when a bill is known.
             usage = result.get("usage", {})
             cost = usage.get("cost")
             if isinstance(cost, bool) or not isinstance(cost, (str, int, Decimal)):
-                raise ProviderUnavailable("Missing exact usage")
+                raise DraftProviderError("missing_usage", 200)
+            stage = "usage_accounting_error"
             self.budget.settle(attempt, Decimal(cost))
-            if (
-                result.get("provider") != settings.llm_provider_response_name
-                or result.get("model") != settings.llm_primary_model
-            ):
-                raise ProviderUnavailable("Unexpected route")
+            if result.get("provider") != response_name or result.get("model") != model:
+                raise DraftProviderError("unexpected_route", 200)
+            stage = "invalid_content"
             choice = result["choices"][0]
             if choice.get("finish_reason") != "stop":
-                raise ProviderUnavailable("Incomplete proposal")
+                raise DraftProviderError("incomplete_content", 200)
+            stage = "invalid_draft"
             draft = json.loads(choice["message"]["content"])
             validate_draft(draft)
             return Proposal(
                 draft,
                 {
-                    "provider": settings.llm_provider_response_name,
-                    "model": settings.llm_primary_model,
+                    "provider": response_name,
+                    "model": model,
                     "prompt_version": "m6-extraction-v1",
                     "schema_version": "0.1",
                     "cost_usd": str(cost),
@@ -159,9 +249,13 @@ class OpenRouterLlm:
                     else None,
                 },
             )
+        except DraftProviderError:
+            raise
+        except TimeoutError:
+            raise DraftProviderError("timeout") from None
         except Exception:
             # Timeouts, provider errors and missing bills retain the entire reservation.
-            raise ProviderUnavailable("Draft provider unavailable") from None
+            raise DraftProviderError(stage) from None
 
 
 class FcmPush:

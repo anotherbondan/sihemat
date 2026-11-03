@@ -204,4 +204,28 @@ void main() {
     repository.close();
     await auth.dispose();
   });
+
+  test('assistant gets a bounded timeout for two model attempts', () async {
+    final auth = TestAuth(uid: 'a');
+    final repo = HttpLedgerRepository(
+      baseUrl: Uri.parse('https://example.test'),
+      auth: auth,
+      timeout: const Duration(milliseconds: 1),
+      assistantTimeout: const Duration(seconds: 1),
+      client: MockClient((request) async {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        return http.Response('{"financial_revision":1,"messages":[]}', 200);
+      }),
+    );
+    final op = LedgerOperation('POST', 'conversations/synthetic/messages', {
+      'text': 'synthetic',
+    });
+    expect((await repo.save(op))['messages'], isEmpty);
+    await expectLater(
+      repo.read('conversations'),
+      throwsA(LedgerFailure.unavailable),
+    );
+    repo.close();
+    await auth.dispose();
+  });
 }

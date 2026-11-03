@@ -1,4 +1,4 @@
-"""Synthetic by default; --live explicitly opts into budgeted provider evaluation."""
+"""Synthetic by default; --live explicitly opts into paid provider evaluation."""
 
 import argparse
 import json
@@ -86,7 +86,7 @@ def main(argv=()):
     parser.add_argument(
         "--live",
         action="store_true",
-        help="Explicit paid synthetic evaluation; requires configured live adapter and caps",
+        help="Explicit paid synthetic evaluation; requires configured live adapter",
     )
     args = parser.parse_args(argv)
     adapter = None
