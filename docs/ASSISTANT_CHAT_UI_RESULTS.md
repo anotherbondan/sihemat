@@ -35,3 +35,35 @@ Legacy separate conversations are preserved but this screen exposes the latest
 one; this slice does not merge legacy histories. Android integration/device visual
 checks were not run. Next slice: inspect direct-chat flow on Android and rebuild
 the APK with this and the opening-balance UI update.
+
+## Composer reference follow-up, 3 November
+
+User supplied a compact chat-input reference. Replace the labeled panel/large
+text button with a rounded inline field and48px circular primary send icon.
+The field grows up to four lines, retains the4000-character limit and uses newline
+as its keyboard action. Sending remains an explicit button action; whitespace-only
+input disables send. Keep the tooltip/accessibility label and existing blocked,
+uncertain-operation and review guards. SafeArea and narrower horizontal padding
+keep the composer above navigation/keyboard. No new attachment/emoji service or
+backend API was introduced by interpreting the visual reference.
+
+Unit/integration selectors now use the stable input key and send tooltip. Expanded
+the small320px-phone test to four lines with keyboard visible, checking a48px
+send target and that Enter/typing still create no operation. The late-disposal
+test now pumps the controller-listener update before tapping send. A Material
+ancestor was restored within the standalone composer after route/consent tests
+exposed its absence when there is no enclosing Scaffold.
+
+Verification from mobile:
+- `flutter test --no-pub test/assistant_test.dart test/release_features_test.dart
+  --reporter expanded`: PASS,24 tests after those corrections.
+- `flutter test --no-pub --reporter expanded`: PASS,101 tests, including the final
+  four-line/Enter checks.
+- `dart format --output=none --set-exit-if-changed lib test integration_test tool`:
+  PASS,51 files,0 changed. `flutter analyze --no-pub`: PASS, no issues.
+- `flutter test --no-pub tool/capture_ui_preview.dart --reporter expanded`: PASS,
+ 12 synthetic screens captured. Asisten shows example text entered but not sent;
+  tmp/shadcn-asisten.png visually inspected. Integration/device fixtures were
+  updated but not executed. No APK rebuild or backend/provider calls.
+
+Next: inspect composer keyboard/selection on Android and rebuild the APK.

@@ -1,13 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shad;
 
-const hebatPrimary = Color(0xFFA34832);
+const hebatPrimary = Color(0xFF641F2D);
+const hebatDeep = Color(0xFF4C1722);
+const hebatInk = Color(0xFF291E21);
+const hebatSoft = Color(0xFFFAF5F6);
+const hebatAccent = Color(0xFFF5E8EB);
+const hebatBorder = Color(0xFFEFE4E7);
+const hebatHeaderGradient = LinearGradient(colors: [hebatDeep, hebatPrimary]);
 final hebatColors = shad.ColorSchemes.lightZinc.copyWith(
   primary: () => hebatPrimary,
   ring: () => hebatPrimary,
+  foreground: () => hebatInk,
+  mutedForeground: () => const Color(0xFF786B70),
+  border: () => hebatBorder,
+  input: () => const Color(0xFFE5D7DC),
+  accent: () => hebatAccent,
 );
 
-final hebatShadcnTheme = shad.ThemeData(colorScheme: hebatColors, radius: 0.5);
+final hebatShadcnTheme = shad.ThemeData(colorScheme: hebatColors, radius: 1);
 
 /// Native controls keep their tested behavior and use the same shadcn tokens.
 final hebatMaterialTheme = ThemeData(
@@ -37,16 +48,76 @@ final hebatMaterialTheme = ThemeData(
     onError: hebatColors.primaryForeground,
   ),
   scaffoldBackgroundColor: hebatColors.background,
+  dividerTheme: const DividerThemeData(color: hebatBorder, thickness: 1),
+  chipTheme: ChipThemeData(
+    backgroundColor: hebatSoft,
+    side: BorderSide.none,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+    labelStyle: const TextStyle(
+      color: hebatInk,
+      fontSize: 14,
+      fontFamily: 'GeistSans',
+      package: 'shadcn_flutter',
+    ),
+  ),
+  segmentedButtonTheme: SegmentedButtonThemeData(
+    style: ButtonStyle(
+      backgroundColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? hebatPrimary : hebatSoft,
+      ),
+      foregroundColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? Colors.white : hebatInk,
+      ),
+      side: const WidgetStatePropertyAll(BorderSide.none),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+      ),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    ),
+  ),
   appBarTheme: AppBarTheme(
-    backgroundColor: hebatColors.background,
-    foregroundColor: hebatColors.foreground,
+    backgroundColor: hebatDeep,
+    foregroundColor: Colors.white,
+    centerTitle: true,
+    toolbarHeight: 76,
+    titleTextStyle: const TextStyle(
+      fontFamily: 'GeistSans',
+      package: 'shadcn_flutter',
+      fontSize: 20,
+      fontWeight: FontWeight.w600,
+      color: Colors.white,
+    ),
     surfaceTintColor: Colors.transparent,
     scrolledUnderElevation: 0,
   ),
   navigationBarTheme: NavigationBarThemeData(
     backgroundColor: hebatColors.background,
     surfaceTintColor: Colors.transparent,
-    indicatorColor: hebatColors.accent,
+    indicatorColor: hebatAccent,
+    height: 78,
+    iconTheme: WidgetStateProperty.resolveWith(
+      (states) => IconThemeData(
+        color: states.contains(WidgetState.selected)
+            ? hebatPrimary
+            : hebatColors.mutedForeground,
+      ),
+    ),
+    labelTextStyle: WidgetStateProperty.resolveWith(
+      (states) => TextStyle(
+        fontSize: 12,
+        fontWeight: states.contains(WidgetState.selected)
+            ? FontWeight.w600
+            : FontWeight.w400,
+        color: states.contains(WidgetState.selected)
+            ? hebatPrimary
+            : hebatColors.mutedForeground,
+      ),
+    ),
     elevation: 0,
   ),
   cardTheme: CardThemeData(
@@ -54,34 +125,34 @@ final hebatMaterialTheme = ThemeData(
     surfaceTintColor: Colors.transparent,
     elevation: 0,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(20),
       side: BorderSide(color: hebatColors.border),
     ),
   ),
   inputDecorationTheme: InputDecorationTheme(
     filled: true,
-    fillColor: hebatColors.background,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+    fillColor: hebatSoft,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(16),
       borderSide: BorderSide(color: hebatColors.input),
     ),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(16),
       borderSide: BorderSide(color: hebatColors.ring, width: 2),
     ),
   ),
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
-      minimumSize: const Size(48, 48),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      minimumSize: const Size(52, 52),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
   ),
   outlinedButtonTheme: OutlinedButtonThemeData(
     style: OutlinedButton.styleFrom(
-      minimumSize: const Size(48, 48),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      minimumSize: const Size(52, 52),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
   ),
 );

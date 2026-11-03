@@ -31,7 +31,7 @@ class PreviewConsentRepository extends DesignLedgerRepository {
 }
 
 void main() {
-  testWidgets('capture synthetic shadcn phone views', (t) async {
+  testWidgets('capture synthetic modern phone views', (t) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
@@ -65,7 +65,7 @@ void main() {
         final shot = await boundary.toImage(pixelRatio: 2);
         final data = await shot.toByteData(format: ui.ImageByteFormat.png);
         await File(
-          '../tmp/shadcn-$name.png',
+          '../tmp/modern-$name.png',
         ).writeAsBytes(data!.buffer.asUint8List());
         shot.dispose();
       });
@@ -85,10 +85,23 @@ void main() {
       );
       await t.tap(tab);
       await t.pumpAndSettle();
+      if (label == 'Asisten') {
+        await t.enterText(
+          find.byKey(const Key('assistant-message-input')),
+          'Makan siang 25 ribu',
+        );
+        FocusManager.instance.primaryFocus?.unfocus();
+        await t.pumpAndSettle();
+      }
       if (label == 'Proyeksi') {
         await t.tap(find.text('Hitung proyeksi'));
         await t.pumpAndSettle();
-        await t.drag(find.byType(ListView).last, const Offset(0, -350));
+        await Scrollable.ensureVisible(
+          t.element(
+            find.byKey(const ValueKey('projection-result-Perkiraan saldo')),
+          ),
+          alignment: 0.04,
+        );
         await t.pumpAndSettle();
       }
       await capture(label.toLowerCase());
@@ -114,6 +127,16 @@ void main() {
         }
       }
       await capture(page);
+      if (page == 'saldo-awal') {
+        await press(find.text('Tinjau'));
+        await capture('tinjau-saldo');
+      } else if (page == 'tambah-transaksi') {
+        await t.enterText(find.byKey(const Key('transaction-amount')), '25000');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await t.pumpAndSettle();
+        await press(find.text('Tinjau'));
+        await capture('tinjau-transaksi');
+      }
     }
     final auth = TestAuth();
     await mount(
@@ -123,9 +146,17 @@ void main() {
         profiles: TestProfiles(auth),
       ),
     );
+    await t.runAsync(
+      () => precacheImage(
+        const AssetImage('assets/branding/google-g.png'),
+        key.currentContext!,
+      ),
+    );
+    await t.pumpAndSettle();
     await capture('login');
     await mount(
       MaterialApp(
+        debugShowCheckedModeBanner: false,
         theme: hebatMaterialTheme,
         home: HebatShadcn(
           child: ConsentGate(
@@ -139,6 +170,7 @@ void main() {
     await capture('persetujuan');
     await mount(
       MaterialApp(
+        debugShowCheckedModeBanner: false,
         theme: hebatMaterialTheme,
         home: HebatShadcn(
           child: HealthScreen(repository: MockHealthRepository()),

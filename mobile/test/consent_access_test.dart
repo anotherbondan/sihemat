@@ -1,3 +1,4 @@
+import 'package:hebat/ui/panels.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -107,15 +108,15 @@ void main() {
     );
     await t.pumpAndSettle();
     ready = true;
-    await t.tap(find.text('Muat ulang pemberitahuan'));
+    await t.tap(find.byTooltip('Muat ulang pemberitahuan'));
     await t.pumpAndSettle();
     expect(find.text('Synthetic notice'), findsOneWidget);
     expect(find.text('Financial screen'), findsNothing);
     expect(posts, 0);
     expect(
       t
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Konfirmasi persetujuan'),
+          .widget<UiButton>(
+            find.widgetWithText(UiButton, 'Konfirmasi persetujuan'),
           )
           .onPressed,
       isNull,

@@ -1,3 +1,5 @@
+import '../../ui/panels.dart';
+import '../ledger/display_time.dart';
 import 'package:flutter/material.dart';
 import '../ledger/ledger_repository.dart';
 import 'push_permission.dart';
@@ -33,11 +35,13 @@ class WarningsScreen extends StatefulWidget {
     required this.close,
     this.push,
     this.resume = 0,
+    this.timezone = 'Asia/Jakarta',
   });
   final LedgerRepository repository;
   final VoidCallback close;
   final PushSession? push;
   final int resume;
+  final String timezone;
   @override
   State<WarningsScreen> createState() => _WarningsScreenState();
 }
@@ -169,184 +173,100 @@ class _WarningsScreenState extends State<WarningsScreen> {
   }
 
   Widget _warningDesign(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFFFFFFF),
-    body: SafeArea(
+    appBar: AppBar(
+      flexibleSpace: const UiHeaderBackdrop(),
+      title: const Text('Peringatan'),
+      leading: BackButton(
+        onPressed: busy || pending != null ? null : widget.close,
+      ),
+      actions: [
+        IconButton(
+          tooltip: 'Muat ulang peringatan',
+          onPressed: busy || pending != null ? null : _load,
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ],
+    ),
+    body: UiPageBody(
       child: ListView(
         controller: _scroll,
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
         children: [
-          const Text(
-            'Peringatan',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-          ),
-          if (busy)
-            const Padding(
-              padding: EdgeInsets.only(top: 12),
-              child: LinearProgressIndicator(minHeight: 2),
-            ),
+          if (busy) const LinearProgressIndicator(),
           if (error != null)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
+              padding: const EdgeInsets.only(bottom: 16),
               child: Text(
                 error!,
-                style: const TextStyle(color: Color(0xFFEF4444)),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ),
           if (warnings != null) ...[
-            const SizedBox(height: 12),
             Text(
-              'Diperiksa: ${warnings!['as_of']}',
-              style: const TextStyle(color: Color(0xFF71717A)),
+              'Diperiksa ${formatLedgerTime(warnings!['as_of'] as String?, widget.timezone, time: true)}',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
-            if ((warnings!['items'] as List).isNotEmpty)
-              Container(
-                margin: const EdgeInsets.only(top: 14),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF4F4F5),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Text(
-                  'Ada peringatan arus kas yang perlu ditinjau',
-                  style: const TextStyle(
-                    color: Color(0xFF8E410B),
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            for (final issue in (warnings!['issues'] as List))
+            const SizedBox(height: 16),
+            for (final issue in warnings!['issues'] as List)
               Padding(
-                padding: const EdgeInsets.only(top: 10),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: Text(warningIssue(issue as String)),
               ),
             if ((warnings!['items'] as List).isEmpty)
-              _warningCard(
-                const Text(
-                  'Tidak ada episode peringatan aktif pada pemeriksaan ini.',
-                ),
+              const UiPanel(
+                title: 'Belum ada peringatan aktif',
+                icon: Icons.check_circle_outline,
+                children: [
+                  Text(
+                    'Periksa kembali setelah memperbarui transaksi atau jadwal.',
+                  ),
+                ],
               ),
-            for (final item in (warnings!['items'] as List))
-              _warningCard(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+            for (final item in warnings!['items'] as List)
+              UiPanel(
+                title: warningLabels[item['rule']] ?? 'Peringatan arus kas',
+                icon: Icons.warning_amber_rounded,
+                children: [
+                  Text(
+                    'Saldo acuan: ${formatIdr(item['basis']['recorded_balance'] as String)}',
+                  ),
+                  if (item['basis']['first_below_safe'] != null)
                     Text(
-                      warningLabels[item['rule']] ?? 'Peringatan arus kas',
-                      style: const TextStyle(fontWeight: FontWeight.w800),
+                      'Mulai ${formatLedgerDay(item['basis']['first_below_safe'] as String?)}',
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Saldo acuan: ${formatIdr(item['basis']['recorded_balance'] as String)}',
-                    ),
-                    if (item['basis']['first_below_safe'] != null)
-                      Text('Mulai: ${item['basis']['first_below_safe']}'),
-                  ],
-                ),
+                ],
               ),
           ],
-          const SizedBox(height: 14),
-          _warningCard(
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Push notifikasi',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 18,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      widget.push?.permission == 'permitted'
-                          ? 'Izin diberikan'
-                          : 'Izin belum diberikan',
-                      style: const TextStyle(color: Color(0xFF71717A)),
-                    ),
-                  ],
+          UiPanel(
+            title: 'Notifikasi perangkat',
+            icon: Icons.notifications_outlined,
+            children: [
+              Text(
+                widget.push?.permission == 'permitted'
+                    ? 'Izin diberikan'
+                    : 'Izin belum diberikan',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const Text(
+                'Peringatan tetap tampil di aplikasi walau push ditolak.',
+              ),
+              if (widget.push != null)
+                UiButton(
+                  onPressed: busy ? null : _request,
+                  child: const Text('Minta izin notifikasi'),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Peringatan tetap tampil di aplikasi walau push ditolak.',
-                ),
-                const SizedBox(height: 12),
-                if (widget.push != null)
-                  FilledButton(
-                    onPressed: busy ? null : _request,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF18181B),
-                      minimumSize: const Size.fromHeight(48),
-                    ),
-                    child: const Text('Minta izin notifikasi'),
-                  ),
-              ],
-            ),
+            ],
           ),
-          ..._preferencesControls(),
-          const SizedBox(height: 14),
-          OutlinedButton(
-            onPressed: busy ? null : _load,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF18181B),
-              minimumSize: const Size.fromHeight(50),
-              side: const BorderSide(color: Color(0xFF18181B)),
+          if (preferences != null)
+            UiPanel(
+              title: review
+                  ? 'Periksa pengaturan notifikasi'
+                  : 'Pengaturan notifikasi',
+              children: _preferencesControls(),
             ),
-            child: const Text('Muat ulang peringatan'),
-          ),
         ],
       ),
     ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: 0,
-      backgroundColor: const Color(0xFFFFFFFF),
-      indicatorColor: const Color(0xFFF0DFD5),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          label: 'Beranda',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.receipt_long_outlined),
-          label: 'Transaksi',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.event_note_outlined),
-          label: 'Jadwal',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.insights_outlined),
-          label: 'Proyeksi',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.chat_bubble_outline),
-          label: 'Asisten',
-        ),
-      ],
-      onDestinationSelected: (index) {
-        if (index == 0) widget.close();
-        if (index == 2) Navigator.of(context).pushNamed('/planning');
-        if (index == 3) {
-          Navigator.of(
-            context,
-          ).pushNamed('/planning', arguments: {'initialProjection': true});
-        }
-        if (index == 4) Navigator.of(context).pushNamed('/assistant');
-      },
-    ),
-  );
-
-  Widget _warningCard(Widget child) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFFFFFF),
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: const Color(0xFFE4E4E7)),
-    ),
-    child: child,
   );
 
   @override
@@ -356,13 +276,16 @@ class _WarningsScreenState extends State<WarningsScreen> {
     if (preferences != null) ...[
       if (!review) ...[
         SwitchListTile(
-          title: const Text('Izinkan push untuk episode baru'),
+          title: const Text('Aktifkan notifikasi'),
+          subtitle: const Text('Untuk peringatan baru'),
+          contentPadding: EdgeInsets.zero,
           value: enabled,
           onChanged: busy ? null : (v) => setState(() => enabled = v),
         ),
         for (final entry in warningLabels.entries)
           CheckboxListTile(
-            title: Text('Push: ${entry.value}'),
+            title: Text('Kirim untuk: ${entry.value}'),
+            contentPadding: EdgeInsets.zero,
             value: types.contains(entry.key),
             onChanged: busy
                 ? null
@@ -374,7 +297,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
                     }
                   }),
           ),
-        FilledButton(
+        UiButton(
           onPressed: busy ? null : () => setState(() => review = true),
           child: const Text('Tinjau preferensi'),
         ),
@@ -388,7 +311,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
         const Text(
           'Jam tenang 21.00–08.00 WIB; maksimal sekali per jenis dalam 24 jam. Pengiriman OS tidak dijamin.',
         ),
-        FilledButton(
+        UiButton(
           onPressed: busy ? null : _save,
           child: const Text('Konfirmasi preferensi'),
         ),

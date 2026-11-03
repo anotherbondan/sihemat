@@ -51,7 +51,9 @@ Future<void> fill(WidgetTester t, String label, String value) async {
           find.byKey(const Key('transaction-amount')).evaluate().isNotEmpty
       ? 'Nominal'
       : label;
-  final f = find.widgetWithText(TextField, actualLabel);
+  final f = label == 'Teks transaksi'
+      ? find.byKey(const Key('assistant-message-input'))
+      : find.widgetWithText(TextField, actualLabel);
   if (f.evaluate().isEmpty) {
     await t.scrollUntilVisible(
       f,

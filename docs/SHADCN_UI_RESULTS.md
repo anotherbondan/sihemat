@@ -65,3 +65,17 @@ Follow-up checks: formatter PASS (51 files,0 changes); `flutter analyze --no-pub
 PASS; `flutter test --no-pub tool/capture_ui_preview.dart --reporter expanded`
 PASS (one capture test, four screens), updated Beranda visually verified;
 `git diff --check` PASS. No APK rebuild.
+
+## Full screenshot request
+
+Expanded capture tool to12 views: Beranda, Transaksi, Asisten, Proyeksi, Profil,
+Saldo awal, Jadwal, Tambah transaksi, Login, Persetujuan, Koneksi and Peringatan.
+All use synthetic repositories; consent
+copy explicitly states it is a UI example, not an actual participant notice.
+Filled the missing allocated='0.00' in the design-only occurrence fixture so the
+Jadwal preview can render. No live data or application financial rules changed.
+`flutter test --no-pub tool/capture_ui_preview.dart --reporter expanded` PASS,
+one capture test for12 screens. The first attempt exposed that missing fixture
+field and stopped; the complete rerun passes. Screenshots are current viewport
+captures rather than every scroll position/modal/error state. ZIP:
+tmp/hebat-ui-screenshots-2026-11-03.zip. No APK build/device capture.

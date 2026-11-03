@@ -83,32 +83,49 @@ class TransactionTimeField extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          OutlinedButton.icon(
-            key: const Key('transaction-date'),
-            onPressed: enabled ? date : null,
-            icon: const Icon(Icons.calendar_today_outlined),
-            label: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                local == null
-                    ? 'Pilih tanggal'
-                    : formatLedgerTime(value.text, timezone),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            key: const Key('transaction-time'),
-            onPressed: enabled ? time : null,
-            icon: const Icon(Icons.schedule_outlined),
-            label: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                local == null
-                    ? 'Pilih jam'
-                    : '${two(local.hour)}.${two(local.minute)} ${ledgerDisplayZone(timezone)}',
-              ),
-            ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final dateButton = OutlinedButton.icon(
+                key: const Key('transaction-date'),
+                onPressed: enabled ? date : null,
+                icon: const Icon(Icons.calendar_today_outlined),
+                label: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    local == null
+                        ? 'Pilih tanggal'
+                        : formatLedgerTime(value.text, timezone),
+                  ),
+                ),
+              );
+              final timeButton = OutlinedButton.icon(
+                key: const Key('transaction-time'),
+                onPressed: enabled ? time : null,
+                icon: const Icon(Icons.schedule_outlined),
+                label: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    local == null
+                        ? 'Pilih jam'
+                        : '${two(local.hour)}.${two(local.minute)} ${ledgerDisplayZone(timezone)}',
+                  ),
+                ),
+              );
+              if (constraints.maxWidth >= 280 &&
+                  MediaQuery.textScalerOf(context).scale(14) <= 18) {
+                return Row(
+                  children: [
+                    Expanded(child: dateButton),
+                    const SizedBox(width: 8),
+                    Expanded(child: timeButton),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [dateButton, const SizedBox(height: 8), timeButton],
+              );
+            },
           ),
           const SizedBox(height: 10),
           Text(

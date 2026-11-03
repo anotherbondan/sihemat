@@ -10,3 +10,8 @@ String? canonicalMoneyInput(String input, {bool signed = false}) {
   if (match == null) return null;
   return '${match[1]}${match[2]}.${(match[3] ?? '').padRight(2, '0')}';
 }
+
+/// Presentation-only prefill; review canonicalizes it again without rounding.
+String moneyForEditing(String value) => value.endsWith('.00')
+    ? value.substring(0, value.length - 3)
+    : value.replaceFirst('.', ',');

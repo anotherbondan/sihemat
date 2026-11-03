@@ -130,7 +130,9 @@ class AssistantFake implements LedgerRepository {
 }
 
 Future<void> tap(WidgetTester t, String label) async {
-  final target = find.text(label);
+  final target = find.text(label).evaluate().isNotEmpty
+      ? find.text(label)
+      : find.byTooltip(label);
   if (target.evaluate().isEmpty) {
     await t.scrollUntilVisible(
       target,
@@ -193,7 +195,7 @@ void main() {
       await open(t, repo);
       expect(find.text('Percakapan baru'), findsNothing);
       expect(find.text('Pilih riwayat atau mulai baru'), findsNothing);
-      final input = find.widgetWithText(TextField, 'Teks transaksi');
+      final input = find.byKey(const Key('assistant-message-input'));
       await t.enterText(input, 'Makan siang 25 ribu');
       expect(repo.operations, isEmpty);
       await tap(t, 'Kirim teks untuk draft');
@@ -208,7 +210,7 @@ void main() {
       await t.pumpWidget(const SizedBox());
       await open(t, repo);
       expect(repo.operations.length, 2);
-      expect(find.text('Kirim teks untuk draft'), findsOneWidget);
+      expect(find.byTooltip('Kirim teks untuk draft'), findsOneWidget);
     },
   );
 
@@ -221,7 +223,7 @@ void main() {
         ..fail = true;
       await open(t, repo);
       await t.enterText(
-        find.widgetWithText(TextField, 'Teks transaksi'),
+        find.byKey(const Key('assistant-message-input')),
         'Uang makan 50 ribu',
       );
       await tap(t, 'Kirim teks untuk draft');
@@ -247,7 +249,7 @@ void main() {
       ..malformedCreate = true;
     await open(t, repo);
     await t.enterText(
-      find.widgetWithText(TextField, 'Teks transaksi'),
+      find.byKey(const Key('assistant-message-input')),
       'Makan 25 ribu',
     );
     await tap(t, 'Kirim teks untuk draft');
@@ -267,7 +269,7 @@ void main() {
     expect(repo.operations, isEmpty);
     expect(find.text('Percakapan uji'), findsNothing);
     await t.enterText(
-      find.widgetWithText(TextField, 'Teks transaksi'),
+      find.byKey(const Key('assistant-message-input')),
       'Makan 25 ribu',
     );
     await tap(t, 'Kirim teks untuk draft');
@@ -286,10 +288,11 @@ void main() {
       ..delayed = Completer();
     await open(t, repo);
     await t.enterText(
-      find.widgetWithText(TextField, 'Teks transaksi'),
+      find.byKey(const Key('assistant-message-input')),
       'Makan 25 ribu',
     );
-    await t.tap(find.text('Kirim teks untuk draft'));
+    await t.pump();
+    await t.tap(find.byTooltip('Kirim teks untuk draft'));
     await t.pump();
     expect(repo.operations.single.path, 'conversations');
     await t.pumpWidget(const SizedBox());
@@ -517,12 +520,29 @@ void main() {
       addTearDown(t.view.resetViewInsets);
       final repo = AssistantFake()..submitted = false;
       await open(t, repo);
-      final input = find.widgetWithText(TextField, 'Teks transaksi');
-      await t.enterText(input, 'Makan siang 25 ribu');
+      final input = find.byKey(const Key('assistant-message-input'));
+      expect(
+        t.widget<IconButton>(find.byKey(const Key('assistant-send'))).onPressed,
+        isNull,
+      );
+      await t.enterText(
+        input,
+        'Makan siang 25 ribu\nOngkos 10 ribu\nKopi 15 ribu\nBelum dikirim',
+      );
       t.view.viewInsets = const FakeViewPadding(bottom: 260);
       await t.pumpAndSettle();
-      expect(find.text('Kirim teks untuk draft').hitTestable(), findsOneWidget);
+      expect(
+        find.byTooltip('Kirim teks untuk draft').hitTestable(),
+        findsOneWidget,
+      );
       expect(repo.operations, isEmpty);
+      await t.testTextInput.receiveAction(TextInputAction.newline);
+      await t.pump();
+      expect(repo.operations, isEmpty);
+      expect(
+        t.getSize(find.byKey(const Key('assistant-send'))),
+        const Size(48, 48),
+      );
       expect(t.takeException(), isNull);
       await tap(t, 'Kirim teks untuk draft');
       expect(repo.operations.single.path, contains('/messages'));

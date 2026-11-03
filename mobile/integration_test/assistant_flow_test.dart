@@ -88,7 +88,7 @@ void main() {
       await tapText(t, 'Konfirmasi simpan');
       await waitText(t, 'Rp1.000.000,00');
       await tapText(t, 'Asisten');
-      await visibleText(t, 'Kirim teks untuk draft');
+      await waitText(t, 'Tulis transaksi…');
       await fill(
         t,
         'Teks transaksi',

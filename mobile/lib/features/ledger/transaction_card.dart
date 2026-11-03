@@ -41,12 +41,27 @@ class TransactionCard extends StatelessWidget {
           InkWell(
             onTap: open,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
+                      Container(
+                        padding: const EdgeInsets.all(11),
+                        decoration: BoxDecoration(
+                          color: colors.primaryContainer,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(
+                          income
+                              ? Icons.south_west_rounded
+                              : Icons.north_east_rounded,
+                          color: colors.primary,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           note == null || note.trim().isEmpty
@@ -116,14 +131,19 @@ class TransactionCard extends StatelessWidget {
                           ),
                         ],
                       );
-                      final money = Text(
-                        amount,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
+                      final money = FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          amount,
+                          maxLines: 1,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       );
-                      if (constraints.maxWidth < 360 ||
+                      if (constraints.maxWidth < 300 ||
                           MediaQuery.textScalerOf(context).scale(16) > 21) {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

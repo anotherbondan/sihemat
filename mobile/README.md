@@ -21,7 +21,8 @@ This version supports the pinned SDK;0.0.54+ requires Dart3.13. Shared panels/ca
 and main financial/assistant/planning actions use shadcn components. Native text
 entry, pickers, menus and navigation share the same tokens through Material interop.
 Synthetic phone previews: `flutter test tool/capture_ui_preview.dart` from mobile,
-writing four screenshots to root `tmp/shadcn-*.png`. No account or backend is used.
+writing12 main/supporting screen screenshots to root `tmp/shadcn-*.png`. No account
+or backend is used; the consent copy is explicitly synthetic preview text.
 
 From mobile:
 

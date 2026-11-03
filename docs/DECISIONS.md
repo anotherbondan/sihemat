@@ -309,3 +309,30 @@ primary #A34832 for components, retaining shadcn Zinc neutrals and Geist. Share
 one overridden color scheme between ShadcnLayer and Material interop; focus rings
 follow primary. This supersedes only the default Zinc primary, not the adoption
 of shadcn components. No financial or account behavior changes.
+
+2026-11-03 user-authorized audit/fix pass across all12 screenshots: preserve
+shadcn/Zinc/Geist and brick-red primary. Use human labels instead of serialized
+schedule objects, one functional warning-page header/back action, structured
+profile settings and readable dates. Keep schedule/projection tabs available and
+synchronize the parent's title without recreating the child or discarding state.
+Assistant suggestion chips only fill text; they never submit it. Money prefill
+formatting is reversible string presentation, canonicalized again on review.
+Consent content, confirmation requirements, ownership and all backend financial
+calculations remain unchanged. No new provider, dependency or deployment scope.
+
+2026-11-03 reference-led visual redesign (confirmed user direction): use the
+supplied finance-app images for composition, with white and brick-red #A34832
+instead of their purple palette. Keep Geist and existing shadcn components;
+introduce deep-brick headers, rounded white content sheets, warm neutral fields,
+clear amount hierarchy and existing four-destination navigation. Do not import
+banking/contact/top-up/transfer/scanner features from the visual references.
+Flatten form sections instead of nesting outlined cards. Chart area tint is
+presentation of the existing unsmoothed backend points, with the zero line and
+exact selected values retained. This decision changes design only, not financial,
+consent, account or provider policy.
+
+2026-11-03 palette follow-up (confirmed user direction): the attached solid-color
+reference contains RGB100,31,45 throughout, so use #641F2D as the exact primary,
+superseding #A34832. Coordinate the existing gradient with deep #4C1722 and soft
+rose-neutral accents. Apply shared tokens to shadcn, Material, chart and balance
+cards. Preserve the approved layout, white content surfaces and all behavior.

@@ -137,7 +137,7 @@ class _ProjectionChartState extends State<ProjectionChart> {
           children: [
             Expanded(
               child: Text(
-                'Sentuh grafik untuk melihat saldo per tanggal.',
+                'Sentuh grafik untuk detail.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -157,9 +157,7 @@ class _ProjectionChartState extends State<ProjectionChart> {
             ),
           ],
         ),
-        const Text(
-          'Garis nol menandai saldo Rp0. Hasil mengikuti jadwal dan asumsi yang terkonfirmasi.',
-        ),
+        const Text('Garis putus-putus menandai saldo Rp0.'),
       ],
     );
   }
@@ -220,6 +218,19 @@ class _BalancePainter extends CustomPainter {
     for (var i = 1; i < values.length; i++) {
       path.lineTo(x(i), y(values[i]));
     }
+    final area = Path.from(path)
+      ..lineTo(x(values.length - 1), zero)
+      ..lineTo(x(0), zero)
+      ..close();
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [line.withValues(alpha: 0.14), line.withValues(alpha: 0.015)],
+        ).createShader(Offset.zero & size),
+    );
     canvas.drawPath(
       path,
       Paint()

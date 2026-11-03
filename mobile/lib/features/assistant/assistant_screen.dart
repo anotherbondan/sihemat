@@ -448,26 +448,72 @@ class _AssistantScreenState extends State<AssistantScreen> {
         Text('Riwayat parsial sejak ${d['coverage_start']}.'),
     ],
   );
-  Widget composer() => UiPanel(
-    children: [
-      TextField(
-        controller: text,
-        enabled: !blocked,
-        minLines: 1,
-        maxLines: 3,
-        maxLength: 4000,
-        decoration: const InputDecoration(
-          labelText: 'Teks transaksi',
-          hintText: 'Contoh: makan siang 25 ribu',
-          counterText: '',
+  Widget composer() {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      type: MaterialType.transparency,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: colors.outlineVariant),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('assistant-message-input'),
+                  controller: text,
+                  enabled: !blocked,
+                  minLines: 1,
+                  maxLines: 4,
+                  maxLength: 4000,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
+                  decoration: const InputDecoration(
+                    hintText: 'Tulis transaksi…',
+                    counterText: '',
+                    filled: false,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: text,
+                builder: (context, value, _) => SizedBox.square(
+                  dimension: 48,
+                  child: IconButton.filled(
+                    key: const Key('assistant-send'),
+                    tooltip: 'Kirim teks untuk draft',
+                    onPressed: blocked || value.text.trim().isEmpty
+                        ? null
+                        : send,
+                    style: IconButton.styleFrom(
+                      backgroundColor: colors.primary,
+                      foregroundColor: colors.onPrimary,
+                      shape: const CircleBorder(),
+                    ),
+                    icon: const Icon(Icons.send_rounded, size: 22),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-      UiButton(
-        onPressed: blocked ? null : send,
-        child: const Text('Kirim teks untuk draft'),
-      ),
-    ],
-  );
+    );
+  }
 
   Widget draftOverview(DraftView d) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -510,330 +556,381 @@ class _AssistantScreenState extends State<AssistantScreen> {
           busy || unknown || editing != null || review != null || deleting;
       if (notifier != null && notifier.value != locked) notifier.value = locked;
     });
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            controller: scroll,
-            padding: const EdgeInsets.all(24),
-            children: [
-              if (cid == null)
-                const UiPanel(
-                  title: 'Catat lewat percakapan',
-                  icon: Icons.chat_bubble_outline,
-                  children: [
-                    Text(
-                      'Ceritakan pemasukan atau pengeluaranmu. Periksa drafnya sebelum menjadi transaksi.',
-                    ),
-                  ],
-                ),
-              Text(
-                'AI dapat keliru. Periksa draf sebelum konfirmasi.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 8),
-              if (busy) const LinearProgressIndicator(),
-              if (error != null)
-                Text(
-                  error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              if (unknown)
-                UiButton(
-                  onPressed: busy ? null : () => act(pendingKind!, pending!),
-                  child: const Text('Coba operasi yang sama'),
-                ),
-              Wrap(
-                spacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  TextButton.icon(
-                    onPressed: busy || unknown ? null : widget.manual,
-                    icon: const Icon(Icons.edit_note),
-                    label: const Text('Gunakan transaksi manual'),
-                  ),
-                  if (!unknown)
-                    IconButton(
-                      tooltip: 'Muat ulang asisten',
-                      onPressed: busy ? null : _load,
-                      icon: const Icon(Icons.refresh),
-                    ),
-                  if (widget.navigationLock == null)
-                    IconButton(
-                      tooltip: 'Kembali ke beranda',
-                      onPressed: busy || unknown ? null : widget.close,
-                      icon: const Icon(Icons.home_outlined),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (editing != null) ...[
-                UiPanel(
-                  children: [
-                    const Text('Koreksi draft'),
-                    summary(editing!),
-                    DropdownButton<String>(
-                      isExpanded: true,
-                      value: kind,
-                      hint: const Text('Pilih arah transaksi'),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'income',
-                          child: Text('Pemasukan'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'expense',
-                          child: Text('Pengeluaran'),
-                        ),
-                      ],
-                      onChanged: blocked
-                          ? null
-                          : (v) => setState(() => kind = v),
-                    ),
-                    field('amount', 'Nominal draft IDR (500000.00)'),
-                    field('occurred_on', 'Tanggal draft YYYY-MM-DD'),
-                    field(
-                      'occurred_at',
-                      'Waktu efektif draft ISO dengan offset',
-                    ),
-                    field('description', 'Uraian draft'),
-                    field('category', 'Kategori draft opsional'),
-                    field('income_source', 'Sumber pemasukan draft opsional'),
-                    DropdownButton<String>(
-                      isExpanded: true,
-                      value: essentiality,
-                      hint: const Text('Penandaan belum ditentukan'),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'mandatory',
-                          child: Text('Wajib'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'flexible',
-                          child: Text('Fleksibel'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'unspecified',
-                          child: Text('Tidak ditentukan'),
-                        ),
-                      ],
-                      onChanged: blocked
-                          ? null
-                          : (v) => setState(() => essentiality = v),
-                    ),
-                    TextButton(
-                      onPressed: blocked
-                          ? null
-                          : () => setState(() => essentiality = null),
-                      child: const Text('Kosongkan penandaan'),
-                    ),
-                    UiButton(
-                      onPressed: blocked ? null : prepareReview,
-                      child: const Text('Tinjau koreksi draft'),
-                    ),
-                    TextButton(
-                      onPressed: busy || unknown
-                          ? null
-                          : () => setState(() => editing = null),
-                      child: const Text('Batal koreksi draft'),
-                    ),
-                  ],
-                ),
-              ] else if (review != null) ...[
-                UiPanel(
-                  children: [
-                    const Text('Review transaksi sebelum konfirmasi'),
-                    summary(review!),
-                    const Text(
-                      'Konfirmasi berikut membuat satu transaksi dan menjadikan kategori/sumber/penandaan yang terlihat sebagai data terkonfirmasi.',
-                    ),
-                    UiButton(
-                      onPressed:
-                          blocked || review!.status != 'needs_confirmation'
-                          ? null
-                          : () => act(
-                              'confirm',
-                              LedgerOperation(
-                                'POST',
-                                'transaction-drafts/${review!.id}/confirm',
-                                {
-                                  'expected_revision': revision,
-                                  'expected_draft_version': review!.version,
-                                },
-                              ),
-                            ),
-                      child: const Text('Konfirmasi transaksi'),
-                    ),
-                    TextButton(
-                      onPressed: busy || unknown ? null : () => form(review!),
-                      child: const Text('Koreksi lagi'),
-                    ),
-                    TextButton(
-                      onPressed: busy || unknown
-                          ? null
-                          : () => setState(() => review = null),
-                      child: const Text('Batal konfirmasi draft'),
-                    ),
-                  ],
-                ),
-              ] else if (deleting) ...[
-                UiPanel(
-                  children: [
-                    const Text(
-                      'Hapus seluruh pesan dan draft percakapan ini? Transaksi yang sudah dikonfirmasi tetap tersimpan. Hasil yang masih diproses tidak akan ditampilkan lagi.',
-                    ),
-                    UiButton(
-                      onPressed: blocked
-                          ? null
-                          : () => act(
-                              'delete',
-                              LedgerOperation(
-                                'DELETE',
-                                'conversations/$cid',
-                                {},
-                              ),
-                            ),
-                      child: const Text('Konfirmasi hapus percakapan'),
-                    ),
-                    TextButton(
-                      onPressed: busy || unknown
-                          ? null
-                          : () => setState(() => deleting = false),
-                      child: const Text('Batal hapus percakapan'),
-                    ),
-                  ],
-                ),
-              ] else ...[
-                if (cid != null) ...[
-                  if (messages.isEmpty)
-                    const UiPanel(
-                      icon: Icons.forum_outlined,
-                      title: 'Belum ada pesan.',
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              controller: scroll,
+              padding: const EdgeInsets.all(24),
+              children: [
+                if (messages.isEmpty && drafts.isEmpty && !busy)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            color: Theme.of(context).colorScheme.primary,
+                            size: 30,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
                         Text(
-                          'Tulis transaksi di bawah, lalu kirim untuk membuat draf.',
+                          'Mulai dari catatan hari ini',
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Tulis pemasukan atau pengeluaran, lalu periksa drafnya.',
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ActionChip(
+                              label: const Text('Catat pengeluaran'),
+                              onPressed: blocked
+                                  ? null
+                                  : () => text.text = 'Makan siang 25 ribu',
+                            ),
+                            ActionChip(
+                              label: const Text('Catat pemasukan'),
+                              onPressed: blocked
+                                  ? null
+                                  : () =>
+                                        text.text = 'Terima uang saku 500 ribu',
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  for (final m in messages.reversed)
-                    UiSurface(
-                      margin: EdgeInsets.only(
-                        left: m['role'] == 'user' ? 24 : 0,
-                        right: m['role'] == 'user' ? 0 : 24,
-                        bottom: 12,
+                  ),
+                Text(
+                  'AI dapat keliru. Periksa draf sebelum konfirmasi.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                if (busy) const LinearProgressIndicator(),
+                if (error != null)
+                  Text(
+                    error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                if (unknown)
+                  UiButton(
+                    onPressed: busy ? null : () => act(pendingKind!, pending!),
+                    child: const Text('Coba operasi yang sama'),
+                  ),
+                Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    TextButton.icon(
+                      onPressed: busy || unknown ? null : widget.manual,
+                      icon: const Icon(Icons.edit_note),
+                      label: const Text('Gunakan transaksi manual'),
+                    ),
+                    if (!unknown)
+                      IconButton(
+                        tooltip: 'Muat ulang asisten',
+                        onPressed: busy ? null : _load,
+                        icon: const Icon(Icons.refresh),
                       ),
-                      color: m['role'] == 'user'
-                          ? Theme.of(context).colorScheme.primaryContainer
-                          : Theme.of(context).colorScheme.surface,
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              m['role'] == 'user' ? 'Anda' : 'Asisten',
-                              style: Theme.of(context).textTheme.labelMedium,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              m['content'] as String,
-                              style: Theme.of(
-                                context,
-                              ).textTheme.bodyLarge?.copyWith(height: 1.4),
-                            ),
-                            if (m['state'] == 'processing')
-                              const Text(
-                                'Masih diproses. Muat ulang; transaksi belum disimpan.',
-                              ),
-                            if (m['state'] == 'unavailable')
-                              const Text(
-                                'Gunakan transaksi manual saat draft tidak tersedia.',
-                              ),
-                            if (m['insight'] != null)
-                              insight(m['insight'] as Map<String, dynamic>),
-                          ],
-                        ),
+                    if (widget.navigationLock == null)
+                      IconButton(
+                        tooltip: 'Kembali ke beranda',
+                        onPressed: busy || unknown ? null : widget.close,
+                        icon: const Icon(Icons.home_outlined),
                       ),
-                    ),
-                  if (messageCursor != null)
-                    TextButton(
-                      onPressed: blocked ? null : () => more('messages'),
-                      child: const Text('Pesan sebelumnya'),
-                    ),
-                  for (final d in drafts)
-                    UiSurface(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            draftOverview(d),
-                            if (!const [
-                              'confirmed',
-                              'expired',
-                            ].contains(d.status))
-                              TextButton(
-                                onPressed: blocked ? null : () => form(d),
-                                child: const Text('Koreksi dan review draft'),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  if (draftCursor != null)
-                    TextButton(
-                      onPressed: blocked ? null : () => more('drafts'),
-                      child: const Text('Draft berikutnya'),
-                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (editing != null) ...[
                   UiPanel(
                     children: [
-                      ExpansionTile(
-                        title: const Text('Ringkasan dan pengaturan'),
-                        tilePadding: EdgeInsets.zero,
-                        shape: const Border(),
-                        collapsedShape: const Border(),
-                        children: [
-                          TextField(
-                            controller: periodStart,
-                            enabled: !blocked,
-                            decoration: const InputDecoration(
-                              labelText: 'Awal periode opsional YYYY-MM-DD',
-                            ),
+                      const Text('Koreksi draft'),
+                      summary(editing!),
+                      DropdownButton<String>(
+                        isExpanded: true,
+                        value: kind,
+                        hint: const Text('Pilih arah transaksi'),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'income',
+                            child: Text('Pemasukan'),
                           ),
-                          TextField(
-                            controller: periodEnd,
-                            enabled: !blocked,
-                            decoration: const InputDecoration(
-                              labelText: 'Akhir periode opsional YYYY-MM-DD',
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: blocked
-                                ? null
-                                : () => send(insight: true),
-                            child: const Text('Ringkasan dari backend'),
-                          ),
-                          TextButton(
-                            onPressed: blocked
-                                ? null
-                                : () => setState(() => deleting = true),
-                            child: const Text('Hapus percakapan'),
+                          DropdownMenuItem(
+                            value: 'expense',
+                            child: Text('Pengeluaran'),
                           ),
                         ],
+                        onChanged: blocked
+                            ? null
+                            : (v) => setState(() => kind = v),
+                      ),
+                      field('amount', 'Nominal draft IDR (500000.00)'),
+                      field('occurred_on', 'Tanggal draft YYYY-MM-DD'),
+                      field(
+                        'occurred_at',
+                        'Waktu efektif draft ISO dengan offset',
+                      ),
+                      field('description', 'Uraian draft'),
+                      field('category', 'Kategori draft opsional'),
+                      field('income_source', 'Sumber pemasukan draft opsional'),
+                      DropdownButton<String>(
+                        isExpanded: true,
+                        value: essentiality,
+                        hint: const Text('Penandaan belum ditentukan'),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'mandatory',
+                            child: Text('Wajib'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'flexible',
+                            child: Text('Fleksibel'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'unspecified',
+                            child: Text('Tidak ditentukan'),
+                          ),
+                        ],
+                        onChanged: blocked
+                            ? null
+                            : (v) => setState(() => essentiality = v),
+                      ),
+                      TextButton(
+                        onPressed: blocked
+                            ? null
+                            : () => setState(() => essentiality = null),
+                        child: const Text('Kosongkan penandaan'),
+                      ),
+                      UiButton(
+                        onPressed: blocked ? null : prepareReview,
+                        child: const Text('Tinjau koreksi draft'),
+                      ),
+                      TextButton(
+                        onPressed: busy || unknown
+                            ? null
+                            : () => setState(() => editing = null),
+                        child: const Text('Batal koreksi draft'),
                       ),
                     ],
                   ),
+                ] else if (review != null) ...[
+                  UiPanel(
+                    children: [
+                      const Text('Review transaksi sebelum konfirmasi'),
+                      summary(review!),
+                      const Text(
+                        'Konfirmasi berikut membuat satu transaksi dan menjadikan kategori/sumber/penandaan yang terlihat sebagai data terkonfirmasi.',
+                      ),
+                      UiButton(
+                        onPressed:
+                            blocked || review!.status != 'needs_confirmation'
+                            ? null
+                            : () => act(
+                                'confirm',
+                                LedgerOperation(
+                                  'POST',
+                                  'transaction-drafts/${review!.id}/confirm',
+                                  {
+                                    'expected_revision': revision,
+                                    'expected_draft_version': review!.version,
+                                  },
+                                ),
+                              ),
+                        child: const Text('Konfirmasi transaksi'),
+                      ),
+                      TextButton(
+                        onPressed: busy || unknown ? null : () => form(review!),
+                        child: const Text('Koreksi lagi'),
+                      ),
+                      TextButton(
+                        onPressed: busy || unknown
+                            ? null
+                            : () => setState(() => review = null),
+                        child: const Text('Batal konfirmasi draft'),
+                      ),
+                    ],
+                  ),
+                ] else if (deleting) ...[
+                  UiPanel(
+                    children: [
+                      const Text(
+                        'Hapus seluruh pesan dan draft percakapan ini? Transaksi yang sudah dikonfirmasi tetap tersimpan. Hasil yang masih diproses tidak akan ditampilkan lagi.',
+                      ),
+                      UiButton(
+                        onPressed: blocked
+                            ? null
+                            : () => act(
+                                'delete',
+                                LedgerOperation(
+                                  'DELETE',
+                                  'conversations/$cid',
+                                  {},
+                                ),
+                              ),
+                        child: const Text('Konfirmasi hapus percakapan'),
+                      ),
+                      TextButton(
+                        onPressed: busy || unknown
+                            ? null
+                            : () => setState(() => deleting = false),
+                        child: const Text('Batal hapus percakapan'),
+                      ),
+                    ],
+                  ),
+                ] else ...[
+                  if (cid != null) ...[
+                    if (messages.isEmpty)
+                      const UiPanel(
+                        icon: Icons.forum_outlined,
+                        title: 'Belum ada pesan.',
+                        children: [
+                          Text(
+                            'Tulis transaksi di bawah, lalu kirim untuk membuat draf.',
+                          ),
+                        ],
+                      ),
+                    for (final m in messages.reversed)
+                      UiSurface(
+                        margin: EdgeInsets.only(
+                          left: m['role'] == 'user' ? 24 : 0,
+                          right: m['role'] == 'user' ? 0 : 24,
+                          bottom: 12,
+                        ),
+                        color: m['role'] == 'user'
+                            ? Theme.of(context).colorScheme.primaryContainer
+                            : Theme.of(context).colorScheme.surface,
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                m['role'] == 'user' ? 'Anda' : 'Asisten',
+                                style: Theme.of(context).textTheme.labelMedium,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                m['content'] as String,
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.bodyLarge?.copyWith(height: 1.4),
+                              ),
+                              if (m['state'] == 'processing')
+                                const Text(
+                                  'Masih diproses. Muat ulang; transaksi belum disimpan.',
+                                ),
+                              if (m['state'] == 'unavailable')
+                                const Text(
+                                  'Gunakan transaksi manual saat draft tidak tersedia.',
+                                ),
+                              if (m['insight'] != null)
+                                insight(m['insight'] as Map<String, dynamic>),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (messageCursor != null)
+                      TextButton(
+                        onPressed: blocked ? null : () => more('messages'),
+                        child: const Text('Pesan sebelumnya'),
+                      ),
+                    for (final d in drafts)
+                      UiSurface(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              draftOverview(d),
+                              if (!const [
+                                'confirmed',
+                                'expired',
+                              ].contains(d.status))
+                                TextButton(
+                                  onPressed: blocked ? null : () => form(d),
+                                  child: const Text('Koreksi dan review draft'),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (draftCursor != null)
+                      TextButton(
+                        onPressed: blocked ? null : () => more('drafts'),
+                        child: const Text('Draft berikutnya'),
+                      ),
+                    UiPanel(
+                      children: [
+                        ExpansionTile(
+                          title: const Text('Ringkasan dan pengaturan'),
+                          tilePadding: EdgeInsets.zero,
+                          shape: const Border(),
+                          collapsedShape: const Border(),
+                          children: [
+                            TextField(
+                              controller: periodStart,
+                              enabled: !blocked,
+                              decoration: const InputDecoration(
+                                labelText: 'Awal periode opsional YYYY-MM-DD',
+                              ),
+                            ),
+                            TextField(
+                              controller: periodEnd,
+                              enabled: !blocked,
+                              decoration: const InputDecoration(
+                                labelText: 'Akhir periode opsional YYYY-MM-DD',
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: blocked
+                                  ? null
+                                  : () => send(insight: true),
+                              child: const Text('Ringkasan dari backend'),
+                            ),
+                            TextButton(
+                              onPressed: blocked
+                                  ? null
+                                  : () => setState(() => deleting = true),
+                              child: const Text('Hapus percakapan'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ],
-            ],
+            ),
           ),
-        ),
-        if (editing == null && review == null && !deleting)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-            child: composer(),
-          ),
-      ],
+          if (editing == null && review == null && !deleting)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                child: composer(),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

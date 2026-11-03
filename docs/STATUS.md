@@ -3,6 +3,25 @@
 Updated: 2026-11-03
 
 ## Current
+- Palette follow-up3 Nov: sampled the user's solid red reference as #641F2D.
+  Applied to shared primary/focus/chart/navigation and coordinated header/card
+  shades; white pages and existing behavior preserved. See the palette follow-up
+  in [UI_MODERN_RESULTS_2026-11-03](UI_MODERN_RESULTS_2026-11-03.md).
+- Reference UI redesign3 Nov: white/brick-red visual language, gradient headers,
+  rounded white sheets, prominent balances, compact transaction tiles and softer
+  form controls. Existing features and explicit confirmations preserved.106 Flutter
+  tests pass; analysis/format clean.14 synthetic phone screenshots include both
+  review states. APK/device review remains next. Evidence:
+  [UI_MODERN_RESULTS_2026-11-03](UI_MODERN_RESULTS_2026-11-03.md).
+- UI audit3 Nov: all12 screenshots inspected and re-rendered. Fixed technical
+  schedule dumps, warning navigation/header duplication, profile debug clutter,
+  date formatting, money prefills, form density and consent/connection hierarchy.
+ 106 tests pass; small-phone/large-text and explicit-confirmation guards retained.
+  APK/device review remains next. Evidence: [UI_AUDIT_FIXES_2026-11-03](UI_AUDIT_FIXES_2026-11-03.md).
+- Assistant composer3 Nov: reference-inspired pill input and circular brick-red
+  send action. Supports multiline text and keyboard insets; empty input is disabled
+  and Enter never auto-sends.101 tests and synthetic preview capture pass. See
+  [ASSISTANT_CHAT_UI_RESULTS](ASSISTANT_CHAT_UI_RESULTS.md).
 - shadcn UI3 Nov: Zinc/Geist styling with user-requested brick-red primary
   (#A34832) restored in both shadcn and native controls, including focus rings.
   shadcn_flutter0.0.53, real shadcn shared cards/panels and primary

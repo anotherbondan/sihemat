@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../ui/theme.dart';
 import '../warnings/push_permission.dart';
 import '../ledger/ledger_repository.dart';
 import '../ledger/ledger_screen.dart';
@@ -120,120 +121,173 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
       final theme = Theme.of(context);
       final colors = theme.colorScheme;
       return Scaffold(
-        body: SafeArea(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(28, 64, 28, 32),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'HEBAT',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 2,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Prototipe penelitian',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                    const SizedBox(height: 56),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        'Kenali arus kasmu',
-                        style: theme.textTheme.headlineLarge?.copyWith(
-                          fontSize: 36,
-                          height: 1.15,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -1,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Catat pemasukan dan pengeluaran, lalu lihat '
-                      'perkiraan saldo ke depan.',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        height: 1.6,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    if (!widget.auth.canSignIn)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: Text(
-                          'Login belum tersedia pada versi uji ini.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    if (_error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            _error!,
-                            style: TextStyle(color: colors.error),
-                          ),
-                        ),
-                      ),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFF4F4F5),
-                        foregroundColor: const Color(0xFF18181B),
-                        side: BorderSide(color: colors.outlineVariant),
-                      ),
-                      onPressed: _busy || !widget.auth.canSignIn
-                          ? null
-                          : _signIn,
-                      icon: _busy
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                semanticsLabel: 'Sedang masuk',
+        body: DecoratedBox(
+          decoration: const BoxDecoration(gradient: hebatHeaderGradient),
+          child: SafeArea(
+            bottom: false,
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(28, 48, 28, 40),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.2),
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.account_balance_wallet_outlined,
+                                  size: 36,
+                                  color: Colors.white,
+                                ),
                               ),
-                            )
-                          : Image.asset(
-                              'assets/branding/google-g.png',
-                              width: 20,
-                              height: 20,
-                              excludeFromSemantics: true,
-                            ),
-                      label: Text(
-                        _busy ? 'Sedang masuk…' : 'Masuk dengan Google',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Center(
-                      child: TextButton(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                HealthScreen(repository: widget.health),
+                              const SizedBox(height: 28),
+                              Text(
+                                'HEBAT',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 3,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  'Kenali arus kasmu',
+                                  style: theme.textTheme.headlineLarge
+                                      ?.copyWith(
+                                        color: Colors.white,
+                                        fontSize: 38,
+                                        height: 1.12,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: -1.2,
+                                      ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Prototipe penelitian',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        style: TextButton.styleFrom(
-                          foregroundColor: colors.onSurfaceVariant,
-                          minimumSize: const Size(48, 48),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(28, 32, 28, 48),
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(32),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  'Mulai memahami keuanganmu',
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Catat pemasukan dan pengeluaran, lalu lihat perkiraan saldo ke depan.',
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    height: 1.6,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: 32),
+                                if (!widget.auth.canSignIn)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 16),
+                                    child: Text(
+                                      'Login belum tersedia pada versi uji ini.',
+                                      style: TextStyle(
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                if (_error != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 16),
+                                    child: Semantics(
+                                      liveRegion: true,
+                                      child: Text(
+                                        _error!,
+                                        style: TextStyle(color: colors.error),
+                                      ),
+                                    ),
+                                  ),
+                                FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: hebatInk,
+                                    side: BorderSide(color: colors.outline),
+                                  ),
+                                  onPressed: _busy || !widget.auth.canSignIn
+                                      ? null
+                                      : _signIn,
+                                  icon: _busy
+                                      ? const SizedBox.square(
+                                          dimension: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            semanticsLabel: 'Sedang masuk',
+                                          ),
+                                        )
+                                      : Image.asset(
+                                          'assets/branding/google-g.png',
+                                          width: 20,
+                                          height: 20,
+                                          excludeFromSemantics: true,
+                                        ),
+                                  label: Text(
+                                    _busy
+                                        ? 'Sedang masuk…'
+                                        : 'Masuk dengan Google',
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Center(
+                                  child: TextButton(
+                                    onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => HealthScreen(
+                                          repository: widget.health,
+                                        ),
+                                      ),
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: colors.onSurfaceVariant,
+                                      minimumSize: const Size(48, 48),
+                                    ),
+                                    child: const Text('Periksa koneksi'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        child: const Text('Periksa koneksi'),
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
