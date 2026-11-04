@@ -3,6 +3,12 @@
 Updated: 2026-11-04
 
 ## Current
+- RQ2 signed Android rebuild4 Nov: split release build PASS (Gradle101.5s), existing
+  participant config/signer retained. Main build/releases/hebat-release.apk is
+  ARM64,21124478 bytes; signature v2 verified; aapt reports0.1.2/versionCode2003.
+  Dated rq2 ARM64/ARM32/x86_64 copies and checksums retained. No device installation
+  or backend deployment; short clarification needs matching backend rollout.
+  Evidence: [RQ2_FUNCTIONAL_RESULTS](RQ2_FUNCTIONAL_RESULTS.md).
 - RQ2 functional follow-up4 Nov: persisted owner/conversation-scoped simulation
   clarification accepts short date/source replies (30-minute expiry), recomputes
   confirmed financial state and shows baseline/scenario calendar month ends.

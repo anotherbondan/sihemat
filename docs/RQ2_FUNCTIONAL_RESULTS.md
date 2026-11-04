@@ -65,3 +65,30 @@ then the matching backend/APK physical8-task rehearsal. Include actual live-prov
 extraction, confirmed transaction?dashboard?fresh answer, incomplete coverage,
 no mutation across simulation tables and OS denied/revoked push suppression.
 No predictive accuracy, usability success or deployment parity is inferred here.
+
+
+## Subsequent user-requested Android build
+
+After the implementation checks above, the user requested a build. From mobile,
+with process-local JAVA_HOME/PATH and GRADLE_OPTS using jbr-21.0.11:
+`flutter build apk --release --split-per-abi --dart-define-from-file=C:/Users/anand/CSUI/PROJECTS/HEBAT/tmp/mobile-release.json`
+PASS; Gradle101.5s. Existing participant configuration and release signer retained.
+Existing Gradle/AGP/Kotlin future-compatibility warnings remain; no dependency upgrade.
+No test/analyzer rerun for this build; the implementation checks above remain the
+separate evidence. No backend deployment or device installation.
+
+Artifacts in build/releases, each with adjacent SHA-256:
+
+| APK | Bytes | SHA-256 |
+|---|---:|---|
+| hebat-0.1.2-20261104-rq2-arm64.apk |21124478|a4e9cc8ea306cfa8272f32203b9caa0bc6a9bc4b759408da842103f82412da6a|
+| hebat-0.1.2-20261104-rq2-arm32.apk |18815714|e4feded979b3c4ab20f006afc7b1214c90a052c550f161d087e9fe45652286b7|
+| hebat-0.1.2-20261104-rq2-x86_64.apk |22647130|6a3613e94a169603d4fd6bc26ecc613500ef3cf5d63c38a64204997b6fdd848b|
+
+Conventional hebat-release.apk/hebat-release-arm64.apk are copies of ARM64;
+hebat-release-arm32.apk and hebat-release-x86_64.apk updated too.
+`apksigner verify --verbose` on main APK PASS, v2 signature, one signer.
+`aapt dump badging`: id.ac.ui.hebat, versionName0.1.2, actual versionCode2003,
+minSdk24, targetSdk36, native-code arm64-v8a. These are measured APK metadata,
+not an inference from pubspec version. Backend clarification changes require the
+matching backend rollout; APK rebuilding alone does not activate them on hosted API.
