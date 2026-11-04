@@ -3,14 +3,12 @@
 Updated: 2026-11-04
 
 ## Current
-- Assistant appendix chat4 Nov: auto routes current-month summary/categories,
-  conditional forecasts and purchase/selected-monthly-reduction simulations to
-  deterministic owner-scoped backend reads. Missing details ask for restatement;
-  transaction review/confirm remains separate. Old answer revisions are labeled.
-  Backend236 PASS (74 integration/emulator skips), query31 PASS including2 real
-  PostgreSQL service/API tests, Flutter127 PASS and analysis clean. No new APK,
-  deployment or physical appendix UAT. Evidence:
-  [CHAT_QUERIES_RESULTS_2026-11-04](CHAT_QUERIES_RESULTS_2026-11-04.md).
+- Merge/release rebuild4 Nov: main fast-forwarded to5bcdafd; retained incoming
+  status and local3 Nov release evidence. Signed0.1.2+3 APK rebuilt with existing
+  production config/signer. Format/analysis clean;125 Flutter tests PASS; signature,
+  metadata and checksum verified. Artifact: `build/releases/hebat-0.1.2-20261104-ui.apk`.
+  No deployment/device installation; hosted report/projection compatibility and
+  physical UAT remain. Evidence: [ANDROID_UI_REBUILD_2026-11-04](ANDROID_UI_REBUILD_2026-11-04.md).
 - Projection details reference4 Nov: conditional status card, paired facts,
   assumption bullets, compact daily table and signed schedules; consistent period/
   simulation inputs and paired footer. Exact grouped IDR entry, no prefilled facts.
@@ -67,6 +65,11 @@ Updated: 2026-11-04
   backend arithmetic tests pass (6 DB tests skipped). No financial formula change,
   APK/deployment or live-number verification. Evidence:
   [PROJECTION_FIX_RESULTS_2026-11-04](PROJECTION_FIX_RESULTS_2026-11-04.md).
+- Signed UI APK rebuild3 Nov: latest UI built as0.1.2+3 using the existing release
+  signer and production config. Analysis clean,110 tests pass, APK signature and
+  metadata verified. Artifact: `build/releases/hebat-0.1.2-20261103-ui.apk`.
+  No installation/deployment; device UAT next. Evidence:
+  [ANDROID_UI_REBUILD_2026-11-03](ANDROID_UI_REBUILD_2026-11-03.md).
 - Calendar/clock/skeleton UI3 Nov: all editable date fields use calendars;
   timestamps use calendar plus24-hour dial, with text-entry paths removed.
   Unknown draft times remain empty when clock selection is cancelled. Jadwal has
@@ -213,8 +216,8 @@ No paid calls; external balances/privacy settings not inspected. Debug/emulator
 results do not establish participant readiness, iOS validation or research success.
 
 ## Next slice
-Verify the merged UI with Flutter3.44.0 and rebuild the signed Android artifact
-before device review; the existing APK does not include these incoming UI changes.
+Verify hosted-backend compatibility for the incoming report/projection changes
+and review the rebuilt4 Nov signed Android artifact on a physical device.
 Complete fresh release Google login and physical-device/two-owner UAT beyond the
 verified session restoration/consent/live draft, then complete reviewed live-provider
 synthetic evaluation and managed backup restore/expiry rehearsal. Cloud schema is
