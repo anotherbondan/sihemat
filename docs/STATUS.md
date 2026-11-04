@@ -3,6 +3,11 @@
 Updated: 2026-11-04
 
 ## Current
+- Chat polish APK rebuild4 Nov: split release PASS (Gradle47.4s), main
+  build/releases/hebat-release.apk ARM64,21255550 bytes, signature v2 verified;
+  version0.1.2/code2003 retained. Dated chat ABI copies/checksums saved.
+  No device installation/backend deployment. Evidence:
+  [CHAT_ROOM_POLISH_RESULTS_2026-11-04](CHAT_ROOM_POLISH_RESULTS_2026-11-04.md).
 - Chat room polish4 Nov: confirmed/expired draft cards hidden, assistant heading/
   paragraph/bold formatting and newest-answer anchor replace unconditional top
   scroll; review/form focus retained.133 Flutter tests PASS; analyzer clean.
