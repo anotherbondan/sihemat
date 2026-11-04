@@ -47,9 +47,12 @@ def assistant_router(settings, current_identity, adapter):
 
     @router.get("/conversations", response_model=AssistantResponse)
     def conversations(
-        identity: owner, cursor: UUID | None = None, limit: Annotated[int, Query(ge=1, le=100)] = 50
+        identity: owner,
+        cursor: UUID | None = None,
+        limit: Annotated[int, Query(ge=1, le=100)] = 50,
+        latest_only: bool = False,
     ):
-        return service.conversations(identity, cursor, limit)
+        return service.conversations(identity, cursor, limit, latest_only=latest_only)
 
     @router.post("/conversations", response_model=AssistantResponse)
     def create(body: ConversationInput, identity: owner, operation_key: key):

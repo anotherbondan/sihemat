@@ -121,8 +121,22 @@ class AssistantService(LedgerService):
 
         return self.run(identity, apply)
 
-    def conversations(self, identity, cursor=None, limit=50):
+    def conversations(self, identity, cursor=None, limit=50, *, latest_only=False):
         def read(c, p, o):
+            if latest_only:
+                if cursor is not None:
+                    raise ApiError(422, "INVALID_CURSOR", "Pilihan terbaru tidak memakai cursor.")
+                rows = c.execute(
+                    "SELECT id,title,created_at FROM assistant_conversations "
+                    "WHERE firebase_project_id=%s AND owner_uid=%s AND deleted_at IS NULL "
+                    "ORDER BY created_at DESC,id ASC LIMIT 1",
+                    o,
+                ).fetchall()
+                return AssistantResponse(
+                    financial_revision=p["financial_revision"],
+                    conversations=[Conversation(**r) for r in rows],
+                    selection_order="created_at_desc",
+                )
             rows = c.execute(
                 "SELECT id,title,created_at FROM assistant_conversations "
                 "WHERE firebase_project_id=%s AND owner_uid=%s AND deleted_at IS NULL "

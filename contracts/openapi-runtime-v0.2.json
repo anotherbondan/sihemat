@@ -504,6 +504,16 @@
               "default": 50,
               "title": "Limit"
             }
+          },
+          {
+            "name": "latest_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Latest Only"
+            }
           }
         ],
         "responses": {
@@ -4849,6 +4859,18 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "selection_order": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "created_at_desc"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection Order"
           }
         },
         "type": "object",

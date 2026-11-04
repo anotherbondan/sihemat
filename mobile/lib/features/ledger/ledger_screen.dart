@@ -136,16 +136,23 @@ class _LedgerScreenState extends State<LedgerScreen> {
     });
     try {
       final s = await widget.repository.read('onboarding');
-      final d = s['opening_at'] == null
-          ? null
-          : await widget.repository.read('dashboard');
-      final page = await widget.repository.read('transactions');
-      Map<String, dynamic>? warningSnapshot;
-      try {
-        warningSnapshot = await widget.repository.read('warnings');
-      } catch (_) {
-        // Dashboard tetap dapat ditampilkan ketika pemeriksaan warning gagal.
-      }
+      // Authentication is serialized by AuthRepository; independent HTTP reads overlap.
+      final values = await Future.wait<Map<String, dynamic>?>([
+        s['opening_at'] == null
+            ? Future<Map<String, dynamic>?>.value()
+            : widget.repository.read('dashboard'),
+        widget.repository.read('transactions'),
+        widget.repository
+            .read('warnings')
+            .then<Map<String, dynamic>?>(
+              (value) => value,
+              // Warnings remain optional for displaying the dashboard.
+              onError: (Object _) => null,
+            ),
+      ]);
+      final d = values[0];
+      final page = values[1]!;
+      final warningSnapshot = values[2];
       if (!mounted || leaving) return;
       if ((d != null && d['financial_revision'] != s['financial_revision']) ||
           (page['financial_revision'] != null &&
@@ -683,7 +690,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 ? const TextStyle(
                     color: Colors.white,
                     fontFamily: 'GeistSans',
-                    package: 'shadcn_flutter',
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   )

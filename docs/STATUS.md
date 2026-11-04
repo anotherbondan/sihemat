@@ -3,6 +3,20 @@
 Updated: 2026-11-04
 
 ## Current
+- Lightweight release4 Nov: replaced shadcn with Material/local Geist fonts;
+  independent reads overlap, chat history builds lazily and active chat reloads
+  directly. Added owner-filtered latest-only conversation read with legacy fallback.
+  Split release build succeeded; main `build/releases/hebat-release.apk` is ARM64,
+  21,124,478 bytes (66.30% below prior universal APK); ARM32/x86_64 copies included.
+  APK archive has no shadcn/country_flags assets. Tests/analyzer/UAT not run per user;
+  no backend deployment. Evidence: [LIGHTWEIGHT_RELEASE_2026-11-04](LIGHTWEIGHT_RELEASE_2026-11-04.md).
+- Release rebuild4 Nov 18:57 WIB at `2d550ab`: user-requested build only,
+  without formatter, analyzer or test reruns. From mobile, JDK21:
+  `flutter build apk --release --dart-define-from-file=C:/Users/anand/CSUI/PROJECTS/HEBAT/tmp/mobile-release.json`
+  PASS (Gradle26.5s). Existing config/signer and version0.1.2+3 retained.
+  Copied to `build/releases/hebat-release.apk` (62,680,872 bytes), with adjacent
+  SHA-256: `9d421eef7282f26b786da20c82caa11980b760c1fb3e6cff7139b626fb214270`.
+  No device installation/backend deployment; hosted compatibility/device UAT next.
 - Merge/release rebuild4 Nov: main fast-forwarded to5bcdafd; retained incoming
   status and local3 Nov release evidence. Signed0.1.2+3 APK rebuilt with existing
   production config/signer. Format/analysis clean;125 Flutter tests PASS; signature,

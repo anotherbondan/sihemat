@@ -195,40 +195,38 @@ class _HebatAppState extends State<HebatApp> with WidgetsBindingObserver {
     debugShowCheckedModeBanner: false,
     theme: hebatMaterialTheme,
     onGenerateRoute: _onGenerateRoute,
-    builder: (context, child) => HebatShadcn(
-      child: _deleted
-          ? Scaffold(
-              body: Center(
-                child: FilledButton(
-                  onPressed: () async {
-                    try {
-                      await _deletedLogout();
-                    } catch (_) {
-                      /* Remain on the closed-account screen for retry. */
-                    }
-                  },
-                  child: const Text('Akun dihapus. Tutup sesi'),
-                ),
+    builder: (context, child) => _deleted
+        ? Scaffold(
+            body: Center(
+              child: FilledButton(
+                onPressed: () async {
+                  try {
+                    await _deletedLogout();
+                  } catch (_) {
+                    /* Remain on the closed-account screen for retry. */
+                  }
+                },
+                child: const Text('Akun dihapus. Tutup sesi'),
               ),
-            )
-          : Stack(
-              fit: StackFit.expand,
-              children: [
-                Offstage(offstage: _needsConsent, child: child!),
-                if (_needsConsent && _ledger != null)
-                  Positioned.fill(
-                    child: ConsentGate(
-                      repository: _ledger!,
-                      logout: _logout,
-                      child: const SizedBox(),
-                      onAccepted: () {
-                        if (mounted) setState(() => _needsConsent = false);
-                      },
-                    ),
-                  ),
-              ],
             ),
-    ),
+          )
+        : Stack(
+            fit: StackFit.expand,
+            children: [
+              Offstage(offstage: _needsConsent, child: child!),
+              if (_needsConsent && _ledger != null)
+                Positioned.fill(
+                  child: ConsentGate(
+                    repository: _ledger!,
+                    logout: _logout,
+                    child: const SizedBox(),
+                    onAccepted: () {
+                      if (mounted) setState(() => _needsConsent = false);
+                    },
+                  ),
+                ),
+            ],
+          ),
     initialRoute: widget.designMode && widget.ledger != null
         ? '/home'
         : widget.auth == null

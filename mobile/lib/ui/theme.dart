@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart' as shad;
 
 const hebatPrimary = Color(0xFF641F2D);
 const hebatDeep = Color(0xFF4C1722);
@@ -8,23 +7,28 @@ const hebatSoft = Color(0xFFFAF5F6);
 const hebatAccent = Color(0xFFF5E8EB);
 const hebatBorder = Color(0xFFEFE4E7);
 const hebatHeaderGradient = LinearGradient(colors: [hebatDeep, hebatPrimary]);
-final hebatColors = shad.ColorSchemes.lightZinc.copyWith(
-  primary: () => hebatPrimary,
-  ring: () => hebatPrimary,
-  foreground: () => hebatInk,
-  mutedForeground: () => const Color(0xFF786B70),
-  border: () => hebatBorder,
-  input: () => const Color(0xFFE5D7DC),
-  accent: () => hebatAccent,
+const hebatColors = (
+  primary: hebatPrimary,
+  ring: hebatPrimary,
+  foreground: hebatInk,
+  mutedForeground: Color(0xFF786B70),
+  border: hebatBorder,
+  input: Color(0xFFE5D7DC),
+  accent: hebatAccent,
+  primaryForeground: Color(0xFFFAFAFA),
+  accentForeground: Color(0xFF18181B),
+  secondary: Color(0xFFF4F4F5),
+  secondaryForeground: Color(0xFF18181B),
+  background: Colors.white,
+  card: Colors.white,
+  muted: Color(0xFFF4F4F5),
+  destructive: Color(0xFFEF4444),
 );
 
-final hebatShadcnTheme = shad.ThemeData(colorScheme: hebatColors, radius: 1);
-
-/// Native controls keep their tested behavior and use the same shadcn tokens.
+/// Shared Material controls retain the established maroon/white palette.
 final hebatMaterialTheme = ThemeData(
   useMaterial3: true,
   fontFamily: 'GeistSans',
-  package: 'shadcn_flutter',
   colorScheme: ColorScheme.fromSeed(seedColor: hebatColors.primary).copyWith(
     primary: hebatColors.primary,
     onPrimary: hebatColors.primaryForeground,
@@ -58,7 +62,6 @@ final hebatMaterialTheme = ThemeData(
       color: hebatInk,
       fontSize: 14,
       fontFamily: 'GeistSans',
-      package: 'shadcn_flutter',
     ),
   ),
   segmentedButtonTheme: SegmentedButtonThemeData(
@@ -87,7 +90,6 @@ final hebatMaterialTheme = ThemeData(
     toolbarHeight: 76,
     titleTextStyle: const TextStyle(
       fontFamily: 'GeistSans',
-      package: 'shadcn_flutter',
       fontSize: 20,
       fontWeight: FontWeight.w600,
       color: Colors.white,
@@ -170,22 +172,3 @@ final hebatMaterialTheme = ThemeData(
     ),
   ),
 );
-
-/// Also supports isolated feature routes, previews and widget tests.
-class HebatShadcn extends StatelessWidget {
-  const HebatShadcn({super.key, required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (context.dependOnInheritedWidgetOfExactType<shad.Theme>() != null) {
-      return child;
-    }
-    return shad.ShadcnLayer(
-      theme: hebatShadcnTheme,
-      themeMode: shad.ThemeMode.light,
-      enableThemeAnimation: false,
-      child: child,
-    );
-  }
-}

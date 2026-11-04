@@ -455,3 +455,16 @@ than introducing persistent conversational financial assumptions. Store answer
 text in existing owner chat history and label old financial revisions in Flutter.
 These choices implement the appendix flows with clarification; they are not NLP
 accuracy, device UAT, usability or research-success findings.
+
+2026-11-04 lightweight release: user approved replacing shadcn with native Flutter
+components while retaining the current maroon/white composition and Geist typeface.
+This supersedes the earlier shadcn implementation preference. Keep only the five
+used normal font weights with their matching OFL license; do not fork a UI package
+to remove its country/unused-font assets. Dashboard/planning independent reads may
+overlap, but owner/session and financial-revision checks remain authoritative.
+Conversation selection gains an optional latest-only read with a marker-based
+legacy fallback. Build split-ABI releases and use ARM64 for the conventional
+`build/releases/hebat-release.apk`; retain separately named ARM32/x86_64 artifacts.
+Version/signing configuration stay unchanged. User explicitly requested no tests
+for this slice; compilation/archive inspection do not establish functional,
+visual or performance acceptance. No hosted-backend rollout is included.

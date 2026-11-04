@@ -151,7 +151,9 @@ class PagedAssistantFake extends AssistantFake {
   static const latestId = '00000000-0000-4000-8000-000000000002';
   @override
   Future<Map<String, dynamic>> read(String path) async {
-    if (path == 'conversations' || path == 'conversations?cursor=next') {
+    if (path == 'conversations' ||
+        path == 'conversations?latest_only=true' ||
+        path == 'conversations?cursor=next') {
       final next = path.contains('?');
       return {
         'financial_revision': revision,

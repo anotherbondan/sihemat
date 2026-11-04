@@ -1,5 +1,11 @@
 # Urutan implementasi - satu slice per tugas
 
+4 Nov lightweight release slice: shadcn replaced with Material/local fonts,
+parallel reads/lazy chat implemented, latest-only conversation API added with legacy
+fallback, and split APKs built. Tests/analyzer/device UAT skipped at user request.
+Backend rollout and physical acceptance remain next. See
+[LIGHTWEIGHT_RELEASE_2026-11-04](LIGHTWEIGHT_RELEASE_2026-11-04.md).
+
 4 Nov appendix chat slice: bounded summary/category/projection/simulation routing
 implemented and locally verified; transaction confirmation remains separate.
 See [CHAT_QUERIES_RESULTS_2026-11-04](CHAT_QUERIES_RESULTS_2026-11-04.md).

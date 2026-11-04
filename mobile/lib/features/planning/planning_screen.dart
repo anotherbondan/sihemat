@@ -83,17 +83,23 @@ class _PlanningScreenState extends State<PlanningScreen> {
       simulation = null;
     });
     try {
-      final s = await widget.repository.read('onboarding');
-      final page = await widget.repository.read('schedules');
-      final status = await widget.repository.read('planning-status');
       final now = DateTime.now();
       if (occurrenceStart.isEmpty) {
         occurrenceStart = day(now.subtract(const Duration(days: 30)));
         occurrenceEnd = day(now.add(const Duration(days: 335)));
       }
-      final occ = await widget.repository.read(
-        'occurrences?start=$occurrenceStart&end=$occurrenceEnd',
-      );
+      final values = await Future.wait([
+        widget.repository.read('onboarding'),
+        widget.repository.read('schedules'),
+        widget.repository.read('planning-status'),
+        widget.repository.read(
+          'occurrences?start=$occurrenceStart&end=$occurrenceEnd',
+        ),
+      ]);
+      final s = values[0];
+      final page = values[1];
+      final status = values[2];
+      final occ = values[3];
       if (!mounted) return;
       if ([
         page,

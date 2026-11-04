@@ -493,7 +493,6 @@ class _BalancePainter extends CustomPainter {
           color: tint ?? ink,
           fontSize: fontSize,
           fontFamily: 'GeistSans',
-          package: 'shadcn_flutter',
         ),
       ),
       textDirection: textDirection,

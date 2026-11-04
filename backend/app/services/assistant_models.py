@@ -164,6 +164,7 @@ class AssistantResponse(BaseModel):
     draft: Draft | None = None
     deleted_id: UUID | None = None
     next_cursor: str | None = None
+    selection_order: Literal["created_at_desc"] | None = None
 
 
 def effective_proposal(item, profile, reference):

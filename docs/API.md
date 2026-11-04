@@ -1,5 +1,21 @@
 # Kontrak API draft v0.2
 
+## 4 November lightweight conversation selection
+
+`GET /api/v1/conversations?latest_only=true` returns zero or one active conversation
+for the authenticated project/owner, ordered by `created_at DESC, id ASC`. It
+returns `selection_order: "created_at_desc"` and a null `next_cursor`. The normal
+UUID-paginated listing remains unchanged when the option is absent/false. Combining
+`latest_only=true` with a cursor returns422; the existing limit validation remains.
+The optional `selection_order` field is additive to AssistantResponse; other
+responses leave it null. There is no database migration or financial mutation.
+
+Flutter uses the explicit selection marker to distinguish this response from an
+older backend that ignores the query parameter. Without the marker it follows the
+existing pagination and chooses by creation time. Reloading an already selected
+conversation reads its history directly; an explicit404 selects the latest active
+conversation again. Other failures do not silently switch conversations.
+
 ## 4 November assistant chat queries
 
 Conversation-message POST now accepts `intent=auto` (also the default). The

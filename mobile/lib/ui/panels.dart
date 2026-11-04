@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart' as shad;
 import 'theme.dart';
 
 /// Static placeholders avoid continuous motion and expose one loading label.
@@ -114,15 +113,14 @@ class UiSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: margin,
-    child: HebatShadcn(
-      child: shad.Card(
+    child: Material(
+      color: color ?? Colors.white,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        padding: padding,
-        filled: color != null,
-        fillColor: color,
-        clipBehavior: clipBehavior,
-        child: Material(type: MaterialType.transparency, child: child),
+        side: const BorderSide(color: hebatBorder),
       ),
+      clipBehavior: clipBehavior,
+      child: Padding(padding: padding, child: child),
     ),
   );
 }
@@ -141,24 +139,29 @@ class UiButton extends StatelessWidget {
   final Widget? icon;
 
   @override
-  Widget build(BuildContext context) => HebatShadcn(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 52, minWidth: 48),
-      child: shad.PrimaryButton(
-        enabled: onPressed != null,
-        onPressed: onPressed,
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 52, minWidth: 48),
+    child: FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
         alignment: Alignment.center,
-        child: icon == null
-            ? child
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  icon!,
-                  const SizedBox(width: 10),
-                  Flexible(child: child),
-                ],
-              ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        textStyle: const TextStyle(
+          fontFamily: 'GeistSans',
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
       ),
+      child: icon == null
+          ? child
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                icon!,
+                const SizedBox(width: 10),
+                Flexible(child: child),
+              ],
+            ),
     ),
   );
 }

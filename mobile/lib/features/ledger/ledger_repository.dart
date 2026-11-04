@@ -15,6 +15,7 @@ enum LedgerFailure {
   unauthorized,
   accessDenied,
   consentRequired,
+  notFound,
 }
 
 class LedgerOperation {
@@ -148,6 +149,9 @@ class HttpLedgerRepository implements LedgerRepository {
         if (auth.currentUid != uid) throw LedgerFailure.changed;
         if (response.statusCode == 401 && attempt == 0) continue;
         if (response.statusCode == 409) throw LedgerFailure.stale;
+        if (method == 'GET' && response.statusCode == 404) {
+          throw LedgerFailure.notFound;
+        }
         if (response.statusCode == 422) throw LedgerFailure.invalid;
         if (response.statusCode == 403) {
           final denied = jsonDecode(response.body);

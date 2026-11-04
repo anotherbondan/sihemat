@@ -15,7 +15,6 @@ dependencies:
   flutter_secure_storage: 10.3.4
   google_sign_in: ^7.2.0
   http: ^1.5.0
-  shadcn_flutter: 0.0.53
 
 dev_dependencies:
   flutter_test:
@@ -28,3 +27,17 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/google-g.png
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: GeistSans
+      fonts:
+        - asset: assets/fonts/Geist-Regular.otf
+          weight: 400
+        - asset: assets/fonts/Geist-Medium.otf
+          weight: 500
+        - asset: assets/fonts/Geist-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/Geist-Bold.otf
+          weight: 700
+        - asset: assets/fonts/Geist-Black.otf
+          weight: 800
