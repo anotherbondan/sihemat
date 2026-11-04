@@ -92,3 +92,13 @@ hebat-release-arm32.apk and hebat-release-x86_64.apk updated too.
 minSdk24, targetSdk36, native-code arm64-v8a. These are measured APK metadata,
 not an inference from pubspec version. Backend clarification changes require the
 matching backend rollout; APK rebuilding alone does not activate them on hosted API.
+
+
+## Subsequent authorized Railway rollout
+
+User subsequently requested deployment. API, worker and one Beat are now SUCCESS;
+final health/dependency/auth smoke and exact OpenAPI parity PASS. Schema unchanged,
+API pre-deploy reports no migrations applied. Manual backup refused (Pro required).
+See [RQ2_RAILWAY_RESULTS_2026-11-04](RQ2_RAILWAY_RESULTS_2026-11-04.md) for IDs,
+source manifest and limits. Earlier no-deployment statements describe the earlier
+implementation/build steps. Device/provider/authenticated8-task UAT remains separate.

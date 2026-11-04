@@ -3,6 +3,17 @@
 Updated: 2026-11-04
 
 ## Current
+- Chat room polish4 Nov: confirmed/expired draft cards hidden, assistant heading/
+  paragraph/bold formatting and newest-answer anchor replace unconditional top
+  scroll; review/form focus retained.133 Flutter tests PASS; analyzer clean.
+  No APK/deployment/device acceptance. Evidence:
+  [CHAT_ROOM_POLISH_RESULTS_2026-11-04](CHAT_ROOM_POLISH_RESULTS_2026-11-04.md).
+- RQ2 Railway rollout4 Nov: API b153bde5, worker4b9cb7da and one Beat b0ea288b
+  SUCCESS /1 RUNNING each in hebat-uat production. Stopped old Beat first;
+  PostgreSQL/Redis unchanged. API migrations no-op; hosted health/dependency/auth
+  smoke and exact OpenAPI parity PASS. Manual backup refused (Pro required).
+  No provider/account/device UAT; matching RQ2 APK already built.
+  Evidence: [RQ2_RAILWAY_RESULTS_2026-11-04](RQ2_RAILWAY_RESULTS_2026-11-04.md).
 - RQ2 signed Android rebuild4 Nov: split release build PASS (Gradle101.5s), existing
   participant config/signer retained. Main build/releases/hebat-release.apk is
   ARM64,21124478 bytes; signature v2 verified; aapt reports0.1.2/versionCode2003.

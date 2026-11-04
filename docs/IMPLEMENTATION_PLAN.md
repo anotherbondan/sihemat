@@ -1,5 +1,15 @@
 # Urutan implementasi - satu slice per tugas
 
+4 Nov chat room presentation slice complete locally: hide confirmed/expired drafts,
+format replies and focus newest answer. See
+[CHAT_ROOM_POLISH_RESULTS_2026-11-04](CHAT_ROOM_POLISH_RESULTS_2026-11-04.md).
+Next: physical long-history/pagination acceptance and separately requested APK build.
+
+4 Nov RQ2 Railway rollout complete: API/worker/one Beat SUCCESS, no-op migrations,
+final hosted smoke and OpenAPI parity PASS. See
+[RQ2_RAILWAY_RESULTS_2026-11-04](RQ2_RAILWAY_RESULTS_2026-11-04.md).
+Next: synthetic physical8-task rehearsal; managed backups remain unresolved.
+
 4 Nov RQ2 functional follow-up implemented locally: short simulation clarification,
 monthly comparison and standalone warning resume refresh. See
 [RQ2_FUNCTIONAL_RESULTS](RQ2_FUNCTIONAL_RESULTS.md). Next: isolated PostgreSQL

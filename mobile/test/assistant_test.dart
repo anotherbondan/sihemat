@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hebat/app.dart';
 import 'package:hebat/features/assistant/assistant_screen.dart';
 import 'package:hebat/features/assistant/draft.dart';
+import 'package:hebat/features/assistant/assistant_reply.dart';
 import 'package:hebat/features/health/health_repository.dart';
 import 'package:hebat/features/ledger/ledger_repository.dart';
 import 'support/auth_fakes.dart';
@@ -235,7 +236,142 @@ class QueryAssistantFake extends AssistantFake {
   }
 }
 
+class LongReplyFake extends QueryAssistantFake {
+  @override
+  Future<Map<String, dynamic>> read(String path) async {
+    final result = await super.read(path);
+    if (path.endsWith('/messages')) {
+      return {
+        ...result,
+        'messages': [
+          ...result['messages'] as List,
+          ...List.generate(
+            60,
+            (i) => {
+              'id': 'old-$i',
+              'role': 'assistant',
+              'content': 'Pesan lama $i\nBaris lama\nBaris lama',
+              'state': 'ready',
+              'base_financial_revision': 1,
+              'insight': null,
+            },
+          ),
+        ],
+      };
+    }
+    return result;
+  }
+}
+
+class PagedReplyFake extends LongReplyFake {
+  @override
+  Future<Map<String, dynamic>> read(String path) async {
+    if (path.contains('/messages?cursor=')) {
+      return {
+        'financial_revision': revision,
+        'messages': List.generate(
+          10,
+          (i) => {
+            'id': 'older-$i',
+            'role': 'assistant',
+            'content': 'Riwayat tambahan $i',
+            'state': 'ready',
+            'base_financial_revision': 1,
+            'insight': null,
+          },
+        ),
+        'next_cursor': null,
+      };
+    }
+    final result = await super.read(path);
+    return path.endsWith('/messages')
+        ? {...result, 'next_cursor': 'older'}
+        : result;
+  }
+}
+
 void main() {
+  testWidgets('older pagination retains visible message position', (t) async {
+    await open(t, PagedReplyFake());
+    final button = find.text('Pesan sebelumnya');
+    await t.ensureVisible(button);
+    await t.pumpAndSettle();
+    final message = find.text('Pesan lama 0');
+    final before = t.getTopLeft(message).dy;
+    await t.tap(button);
+    await t.pumpAndSettle();
+    expect((t.getTopLeft(message).dy - before).abs(), lessThan(2));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets(
+    'confirmed and expired draft cards are hidden without hiding active drafts',
+    (t) async {
+      for (final status in ['confirmed', 'expired']) {
+        final repo = AssistantFake();
+        repo.data['draft'] = {
+          ...repo.data['draft'] as Map<String, dynamic>,
+          'status': status,
+        };
+        await open(t, repo);
+        expect(find.text('Koreksi dan review draft'), findsNothing);
+        expect(find.text('Draf historis'), findsNothing);
+        await t.pumpWidget(const SizedBox());
+      }
+      await open(t, AssistantFake());
+      expect(find.text('Koreksi dan review draft'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'assistant formatting preserves money and literal unsupported markup',
+    (t) async {
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: AssistantReply(
+              text:
+                  '## Ringkasan\n\nSaldo **Rp500.000,50**\n- Makan\n1. Transport\n<img src=x>',
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Ringkasan'), findsOneWidget);
+      expect(find.text('Saldo Rp500.000,50'), findsOneWidget);
+      expect(find.text('- Makan'), findsOneWidget);
+      expect(find.text('1. Transport'), findsOneWidget);
+      expect(find.text('<img src=x>'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'new long response focuses its beginning rather than history top or answer end',
+    (t) async {
+      final repo = LongReplyFake()
+        ..queryReply =
+            "Awal jawaban terbaru\n${List.filled(70, 'Rincian jawaban panjang').join('\n')}";
+      await open(t, repo);
+      await t.enterText(
+        find.byKey(const Key('assistant-message-input')),
+        'kondisi keuangan bulan ini',
+      );
+      await tap(t, 'Kirim pesan');
+      for (var i = 0; i < 20; i++) {
+        await t.pump(const Duration(milliseconds: 20));
+      }
+      final answer = find.text('Awal jawaban terbaru');
+      expect(answer, findsOneWidget);
+      expect(t.getTopLeft(answer).dy, lessThan(160));
+      expect(t.getTopLeft(answer).dy, greaterThanOrEqualTo(0));
+      expect(
+        find.text('Mulai dari catatan hari ini').hitTestable(),
+        findsNothing,
+      );
+      expect(t.takeException(), isNull);
+    },
+  );
+
   testWidgets('simulation clarification accepts short reply only on Send', (
     t,
   ) async {

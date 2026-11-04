@@ -4,6 +4,7 @@ import '../ledger/transaction_time_field.dart';
 import 'package:flutter/material.dart';
 import '../ledger/ledger_repository.dart';
 import 'draft.dart';
+import 'assistant_reply.dart';
 import 'voice_input.dart';
 import '../../ui/panels.dart';
 
@@ -24,6 +25,58 @@ class AssistantScreen extends StatefulWidget {
 
 class _AssistantScreenState extends State<AssistantScreen> {
   final scroll = ScrollController();
+  final messageAnchors = <String, GlobalKey>{};
+  int scrollGeneration = 0;
+  List<DraftView> get visibleDrafts => drafts
+      .where((d) => !const ['confirmed', 'expired'].contains(d.status))
+      .toList();
+
+  void focusMessage(String id, {double? screenY}) {
+    final generation = ++scrollGeneration;
+    final conversation = cid;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      for (
+        var attempt = 0;
+        attempt < (messages.length + drafts.length) * 4 + 16;
+        attempt++
+      ) {
+        if (!mounted ||
+            generation != scrollGeneration ||
+            conversation != cid ||
+            !scroll.hasClients ||
+            editing != null ||
+            review != null ||
+            deleting) {
+          return;
+        }
+        final target = messageAnchors[id]?.currentContext;
+        if (target != null && target.mounted) {
+          if (screenY == null) {
+            await Scrollable.ensureVisible(target, alignment: 0);
+          } else {
+            final box = target.findRenderObject() as RenderBox;
+            final delta = box.localToGlobal(Offset.zero).dy - screenY;
+            scroll.jumpTo(
+              (scroll.offset + delta).clamp(
+                0.0,
+                scroll.position.maxScrollExtent,
+              ),
+            );
+          }
+          return;
+        }
+        final next = attempt == 0
+            ? scroll.position.maxScrollExtent
+            : (scroll.offset - scroll.position.viewportDimension * .8).clamp(
+                0.0,
+                scroll.position.maxScrollExtent,
+              );
+        scroll.jumpTo(next);
+        await WidgetsBinding.instance.endOfFrame;
+      }
+    });
+  }
+
   int revision = 0;
   String timezone = '';
   String? cid, error, messageCursor, draftCursor;
@@ -74,6 +127,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       c.dispose();
     }
     voice.dispose();
+    scrollGeneration++;
     scroll.dispose();
     super.dispose();
   }
@@ -119,6 +173,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   Future<void> _load() async {
     if (unknown) return;
+    scrollGeneration++;
+    final priorAnswer = messages
+        .where((m) => m['role'] == 'assistant')
+        .firstOrNull?['id'];
     setState(() {
       busy = true;
       error = null;
@@ -172,6 +230,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
         editing = null;
         deleting = false;
       });
+      final latest =
+          messages.where((m) => m['role'] == 'assistant').firstOrNull?['id']
+              as String?;
+      if (latest != null && latest != priorAnswer) focusMessage(latest);
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -188,6 +250,18 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   Future<void> more(String type) async {
     if (busy || unknown) return;
+    String? anchorId;
+    double? anchorY;
+    for (final entry in messageAnchors.entries) {
+      final box = entry.value.currentContext?.findRenderObject();
+      if (box is RenderBox && box.attached) {
+        final y = box.localToGlobal(Offset.zero).dy;
+        if (y >= 0 && (anchorY == null || y < anchorY)) {
+          anchorId = entry.key;
+          anchorY = y;
+        }
+      }
+    }
     setState(() => busy = true);
     try {
       final path = type == 'messages'
@@ -211,6 +285,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           draftCursor = out['next_cursor'] as String?;
         }
       });
+      if (anchorId != null) focusMessage(anchorId, screenY: anchorY);
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -254,6 +329,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
         setState(() {
           editing = null;
           review = saved;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && scroll.hasClients) scroll.jumpTo(0);
+          });
           final i = drafts.indexWhere((d) => d.id == saved.id);
           if (i >= 0) drafts[i] = saved;
         });
@@ -272,6 +350,15 @@ class _AssistantScreenState extends State<AssistantScreen> {
           voiceTranscript = false;
         }
         if (!created) await _load();
+        if (type == 'confirm' && mounted) {
+          final latest =
+              messages.where((m) => m['role'] == 'assistant').firstOrNull?['id']
+                  as String?;
+          if (latest != null) focusMessage(latest);
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            const SnackBar(content: Text('Transaksi tersimpan.')),
+          );
+        }
       }
     } catch (e) {
       if (!mounted) return;
@@ -295,11 +382,6 @@ class _AssistantScreenState extends State<AssistantScreen> {
     } finally {
       if (mounted) {
         setState(() => busy = false);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && scroll.hasClients) {
-            scroll.jumpTo(0);
-          }
-        });
       }
     }
     if (created && mounted && queuedMessage != null) {
@@ -361,6 +443,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
       text: draft.data['occurred_at'] as String? ?? '',
     );
     setState(() {
+      scrollGeneration++;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && scroll.hasClients) scroll.jumpTo(0);
+      });
       editing = draft;
       review = null;
       kind = item['kind'] as String?;
@@ -812,10 +898,15 @@ class _AssistantScreenState extends State<AssistantScreen> {
             style: Theme.of(context).textTheme.labelMedium,
           ),
           const SizedBox(height: 8),
-          Text(
-            m['content'] as String,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.4),
-          ),
+          if (m['role'] == 'assistant')
+            AssistantReply(text: m['content'] as String)
+          else
+            Text(
+              m['content'] as String,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(height: 1.5),
+            ),
           if (m['role'] == 'assistant' &&
               m['base_financial_revision'] != null &&
               m['base_financial_revision'] != revision)
@@ -907,6 +998,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           busy || unknown || editing != null || review != null || deleting;
       if (notifier != null && notifier.value != locked) notifier.value = locked;
     });
+    final activeDrafts = visibleDrafts;
     final historyVisible =
         editing == null && review == null && !deleting && cid != null;
     return Material(
@@ -918,7 +1010,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
               controller: scroll,
               padding: const EdgeInsets.all(24),
               itemCount: historyVisible
-                  ? messages.length + drafts.length + 3
+                  ? messages.length + activeDrafts.length + 3
                   : 1,
               findChildIndexCallback: (key) {
                 if (!historyVisible || key is! ValueKey<String>) return null;
@@ -926,7 +1018,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   (m) => 'message-${m['id']}' == key.value,
                 );
                 if (messageIndex >= 0) return messages.length - messageIndex;
-                final draftIndex = drafts.indexWhere(
+                final draftIndex = activeDrafts.indexWhere(
                   (d) => 'draft-${d.id}' == key.value,
                 );
                 return draftIndex < 0 ? null : messages.length + 2 + draftIndex;
@@ -956,7 +1048,13 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   final m = messages[messages.length - index];
                   return KeyedSubtree(
                     key: ValueKey('message-${m['id']}'),
-                    child: _historyMessage(context, m),
+                    child: KeyedSubtree(
+                      key: messageAnchors.putIfAbsent(
+                        m['id'] as String,
+                        () => GlobalKey(),
+                      ),
+                      child: _historyMessage(context, m),
+                    ),
                   );
                 }
                 if (index == messages.length + 1) {
@@ -966,13 +1064,15 @@ class _AssistantScreenState extends State<AssistantScreen> {
                         TextButton(
                           onPressed: blocked ? null : () => more('messages'),
                           child: const Text('Pesan sebelumnya'),
-                        ),
+                        )
+                      else
+                        const SizedBox(height: 48),
                     ],
                   );
                 }
                 final draftIndex = index - messages.length - 2;
-                if (draftIndex < drafts.length) {
-                  final d = drafts[draftIndex];
+                if (draftIndex < activeDrafts.length) {
+                  final d = activeDrafts[draftIndex];
                   return KeyedSubtree(
                     key: ValueKey('draft-${d.id}'),
                     child: _historyDraft(context, d),
