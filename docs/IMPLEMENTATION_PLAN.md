@@ -1,5 +1,10 @@
 # Urutan implementasi - satu slice per tugas
 
+4 Nov RQ2 functional follow-up implemented locally: short simulation clarification,
+monthly comparison and standalone warning resume refresh. See
+[RQ2_FUNCTIONAL_RESULTS](RQ2_FUNCTIONAL_RESULTS.md). Next: isolated PostgreSQL
+context/replay verification and authorized matching-release physical8-task rehearsal.
+
 4 Nov lightweight release slice: shadcn replaced with Material/local fonts,
 parallel reads/lazy chat implemented, latest-only conversation API added with legacy
 fallback, and split APKs built. Tests/analyzer/device UAT skipped at user request.

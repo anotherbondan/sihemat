@@ -4,6 +4,10 @@ from copy import deepcopy
 
 # Values are fixture constants, never computed from user/provider money strings.
 CASES = {
+    (
+        "saya baru saja menerima rp500.000 dari pekerjaan freelance hari ini. "
+        "tolong catat sebagai pemasukan."
+    ): [("income", "500000.00", "reference_on", "Freelance sintetis", "freelance")],
     "kemarin makan 25rb.": [("expense", "25000.00", "yesterday_on", "Makan sintetis", None)],
     "hari ini terima 500 ribu dari freelance.": [
         ("income", "500000.00", "reference_on", "Freelance sintetis", "freelance")

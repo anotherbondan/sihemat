@@ -20,6 +20,7 @@ class PermissionFake implements PushPermissionGateway {
 class WarningRepo implements LedgerRepository {
   final operations = <LedgerOperation>[];
   bool fail = false;
+  int warningReads = 0;
   int prefRevision = 0, deviceRevision = 0;
   bool enabled = false;
   Completer<Map<String, dynamic>>? delayed;
@@ -33,6 +34,7 @@ class WarningRepo implements LedgerRepository {
   @override
   Future<Map<String, dynamic>> read(String path) async {
     if (path == 'warning-preferences') return prefs;
+    warningReads++;
     return {
       'financial_revision': 3,
       'as_of': '2026-10-26T01:00:00Z',
@@ -86,6 +88,29 @@ Future<void> tap(WidgetTester t, String label) async {
 }
 
 void main() {
+  testWidgets(
+    'standalone warnings refresh on OS resume without a push dependency',
+    (t) async {
+      final repo = WarningRepo();
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: WarningsScreen(repository: repo, close: () {}),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final reads = repo.warningReads;
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pumpAndSettle();
+      expect(repo.warningReads, reads + 1);
+      expect(find.text('Saldo tercatat di bawah batas aman'), findsOneWidget);
+      expect(repo.operations, isEmpty);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets(
     'denied permission leaves warnings visible; preferences require confirmation and retry same key',
     (t) async {

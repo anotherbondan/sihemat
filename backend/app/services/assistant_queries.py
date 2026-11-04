@@ -2,7 +2,7 @@
 
 import re
 from calendar import monthrange
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -88,7 +88,11 @@ def month_end(day):
 
 def projection_text(result, today):
     lines = [f"Proyeksi bersyarat sampai {result.ends_on}: {rupiah(result.ending_balance)}."]
-    for end in (month_end(today), month_end(add_months(today.replace(day=1), 1))):
+    for end in (
+        month_end(add_months(today.replace(day=1), n))
+        for n in range(13)
+        if month_end(add_months(today.replace(day=1), n)) <= result.ends_on
+    ):
         point = next((d for d in result.timeline if d.on == end), None)
         if point:
             lines.append(f"Saldo akhir {end}: {rupiah(point.balance)}.")
@@ -200,7 +204,8 @@ def answer(kind, text, profile, ledger, now, occurrences=(), planning=(), versio
             day = purchase_date(text, today)
             if day is None or not today < day <= end:
                 return (
-                    f"Kapan rencana pembeliannya? Kirim ulang, misalnya: Kalau saya membeli "
+                    f"Kapan rencana pembeliannya? Jawab besok atau tanggal YYYY-MM-DD. "
+                    f"Contoh: Kalau saya membeli "
                     f"barang {rupiah(amount)} besok, bagaimana sampai akhir bulan depan? "
                     f"Tanggal harus setelah {today} dan paling lambat {end}; "
                     "boleh memakai YYYY-MM-DD."
@@ -234,7 +239,8 @@ def answer(kind, text, profile, ledger, now, occurrences=(), planning=(), versio
                 return (
                     "Jadwal pengeluaran bulanan mana yang ingin dikurangi? "
                     f"Pilihan: {names or 'belum ada; buat/konfirmasi jadwal di Proyeksi'}. "
-                    "Kirim ulang: Kalau saya mengurangi Rp200.000 setiap bulan selama "
+                    "Jawab nama jadwal, atau kirim pertanyaan lengkap: Kalau saya "
+                    "mengurangi Rp200.000 setiap bulan selama "
                     "3 bulan untuk [nama jadwal], bagaimana proyeksinya?"
                 ), None
             scenario = SimulationInput(
@@ -264,6 +270,7 @@ def answer(kind, text, profile, ledger, now, occurrences=(), planning=(), versio
         f"Saldo akhir sebelum simulasi: {rupiah(baseline.ending_balance)}.\n"
         f"Selisih saldo akhir: {rupiah(delta)}.\n"
     )
+    content += "Baseline:\n" + projection_text(baseline, today) + "\nSkenario:\n"
     if kind == "purchase":
         content += f"Asumsi pembelian {rupiah(amount)} pada {scenario.purchase_on}.\n"
     else:
@@ -272,3 +279,53 @@ def answer(kind, text, profile, ledger, now, occurrences=(), planning=(), versio
             f"jadwal {selected[0]['rule']['source'][:120]}.\n"
         )
     return content + projection_text(result, today) + basis, None
+
+
+def continue_query(text, metadata, now):
+    """Resolve only the latest pending simulation; never reuse financial answers."""
+    pending = metadata.get("query_context") if isinstance(metadata, dict) else None
+    if text.strip().casefold() == "batal":
+        return "clarify", "", None
+    if not pending:
+        return route(text), text, None
+    # Explicit new questions/transactions supersede a pending clarification.
+    if re.search(
+        r"\b(kalau|jika|simulasi|catat|mencatat|menerima|terima|bayar|saldo|kondisi|paling|cukup|proyeksi)\b",
+        text.casefold(),
+    ):
+        return route(text), text, None
+    try:
+        if datetime.fromisoformat(pending["expires_at"]) <= now:
+            return "clarify", "", None
+        original = pending["text"]
+        kind = pending["kind"]
+        waiting = pending["waiting"]
+        if kind not in ("purchase", "reduction") or waiting not in ("date", "schedule"):
+            return route(text), text, None
+    except (KeyError, TypeError, ValueError):
+        return "clarify", "", None
+    suffix = text.strip().rstrip("?.!,")
+    if waiting == "schedule":
+        suffix = "untuk " + re.sub(r"^untuk\s+", "", suffix, flags=re.I)
+    combined = original + " " + suffix
+    if len(combined) > 4000:
+        return "clarify", "", None
+    return kind, combined, pending["expires_at"]
+
+
+def pending_query(kind, text, content, now, expires_at=None):
+    waiting = (
+        "date"
+        if content.startswith("Kapan rencana pembeliannya?")
+        else "schedule"
+        if content.startswith("Jadwal pengeluaran bulanan mana")
+        else None
+    )
+    if waiting is None:
+        return None
+    return dict(
+        kind=kind,
+        text=text,
+        waiting=waiting,
+        expires_at=expires_at or (now + timedelta(minutes=30)).isoformat(),
+    )

@@ -554,3 +554,17 @@ but prevents uncertain retries from sending twice. No HTTP dispatch/outbox API e
 One60s Beat maintenance entry handles due outbox and daily08:00 WIB reconciliation
 with catch-up after downtime. Jobs carry owner identifiers and cannot bootstrap a
 deleted profile. API refresh remains independent of Redis/worker availability.
+
+
+## RQ2 simulation clarification follow-up (4 November)
+
+Existing auto Send can accept a short reply to the latest pending purchase-date
+or monthly-expense-source question in that owner conversation. Persisted backend
+message provider_metadata.query_context contains kind, text, waiting and expires_at;
+null means no pending clarification. It is additive to the existing dictionary
+contract. Context expires after30 minutes; new explicit topics or Batal end it.
+No client financial state is accepted. Invalid replies retain the original question
+and expiry. Replies recompute with current confirmed financial data, still require
+expected_revision, and do not change ledger/schedules/warnings/outbox. Simulation
+text includes baseline and scenario calendar month ends through the requested
+horizon. No migration or endpoint change.

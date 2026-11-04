@@ -319,3 +319,124 @@ def test_confirmed_schedule_chat_simulation_preserves_all_financial_state(accoun
         assert (
             client.post(path, headers=headers, json={**body, "text": "saldo?"}).status_code == 409
         )
+
+
+def test_pending_purchase_short_reply_latest_basis_and_expiry():
+    from datetime import timedelta
+
+    from app.services.assistant_queries import continue_query, pending_query
+
+    original = (
+        "Kalau saya mengeluarkan Rp500.000 untuk membeli barang ini, apakah "
+        "keuangan saya masih aman sampai akhir bulan? Bagaimana dampaknya terhadap "
+        "kondisi keuangan saya bulan depan?"
+    )
+    content, _ = query("purchase", original)
+    context = pending_query("purchase", original, content, NOW)
+    kind, combined, expiry = continue_query("besok", {"query_context": context}, NOW)
+    assert kind == "purchase" and expiry == context["expires_at"]
+    content, _ = query(kind, combined)
+    assert "Saldo akhir 2026-01-31: Rp900.000,00" in content
+    assert "Saldo akhir 2026-02-28: Rp300.000,00" in content
+    assert pending_query(kind, combined, content, NOW) is None
+    assert (
+        continue_query("besok", {"query_context": context}, NOW + timedelta(minutes=31))[0]
+        == "clarify"
+    )
+    assert continue_query("batal", {"query_context": context}, NOW)[0] == "clarify"
+    assert (
+        continue_query(
+            "Bagaimana kondisi keuangan saya bulan ini?", {"query_context": context}, NOW
+        )[0]
+        == "summary"
+    )
+    # No prior conversation metadata can supply a missing purchase date.
+    assert continue_query("besok", {}, NOW)[1] == "besok"
+
+
+def test_pending_reduction_short_source_and_three_months():
+    from app.services.assistant_queries import continue_query, pending_query
+
+    original = (
+        "Kalau saya mengurangi pengeluaran saya sebesar Rp200.000 setiap "
+        "bulan, bagaimana perkiraan kondisi keuangan saya dalam tiga bulan ke depan?"
+    )
+    content, _ = query("reduction", original)
+    context = pending_query("reduction", original, content, NOW)
+    kind, combined, _ = continue_query("synthetic rent", {"query_context": context}, NOW)
+    content, _ = query(kind, combined)
+    assert "Selisih saldo akhir: Rp600.000,00" in content
+    assert "Saldo akhir 2026-03-31: Rp800.000,00" in content
+    assert "Saldo akhir 2026-03-31: Rp200.000,00" in content
+    kind, combined, _ = continue_query("jadwal lain", {"query_context": context}, NOW)
+    assert "Jadwal pengeluaran bulanan mana" in query(kind, combined)[0]
+
+
+def test_original_participant_income_fake_is_only_advisory():
+    from app.integrations.draft_validation import validate_draft
+    from app.integrations.providers import FakeLlm
+
+    item = validate_draft(
+        FakeLlm().propose(
+            (
+                "Saya baru saja menerima Rp500.000 dari pekerjaan freelance hari ini. "
+                "Tolong catat sebagai pemasukan."
+            ),
+            {"reference_on": "2026-01-10"},
+        )
+    ).items[0]
+    assert item.kind == "income" and item.amount == "500000.00"
+    assert item.income_source == "freelance" and item.occurred_on == date(2026, 1, 10)
+
+
+def test_clarification_recomputes_after_new_confirmed_financial_data():
+    from app.services.assistant_queries import continue_query, pending_query
+
+    p, sid, occurrences, ledger, planning = pure_basis()
+    original = "Kalau saya membeli Rp500.000 sampai bulan depan?"
+    first, _ = answer("purchase", original, p, ledger, NOW, occurrences, planning)
+    context = pending_query("purchase", original, first, NOW)
+    kind, text, _ = continue_query("besok", {"query_context": context}, NOW)
+    p["opening_balance"] += 100000
+    p["financial_revision"] += 1
+    result, _ = answer(kind, text, p, ledger, NOW, occurrences, planning)
+    assert "Saldo akhir 2026-02-28: Rp400.000,00" in result
+    assert (
+        continue_query(
+            "kondisi keuangan bulan ini", {"query_context": context}, NOW.replace(hour=6)
+        )[0]
+        == "summary"
+    )
+    assert continue_query("besok", {"query_context": {"expires_at": "bad"}}, NOW)[0] == "clarify"
+
+
+@pytest.mark.integration
+def test_pending_purchase_persists_reload_replay_and_owner_boundary(account_database):
+    from test_assistant import anchor
+
+    from app.integrations.identity import Identity
+    from app.integrations.providers import FakeLlm
+    from app.services.assistant import AssistantService
+
+    owner = Identity("demo-hebat", "rq2-context")
+    other = Identity("demo-hebat", "rq2-other")
+    anchor(account_database, owner)
+    service = AssistantService(account_database, FakeLlm())
+    first = service.send(
+        owner,
+        "question",
+        SendInput(expected_revision=1, text="Kalau saya membeli Rp500.000 sampai bulan depan?"),
+    )
+    cid = first.conversation.id
+    reloaded = service.messages(owner, cid)
+    reply = next(m for m in reloaded.messages if m.role == "assistant")
+    assert reply.provider_metadata["query_context"]["waiting"] == "date"
+    body = SendInput(expected_revision=1, text="besok")
+    result = service.send(owner, "date-answer", body, cid)
+    assert result == service.send(owner, "date-answer", body, cid)
+    assert any("Simulasi sementara" in m.content for m in result.messages)
+    assert result.drafts == [] and result.financial_revision == 1
+    assert service.list(owner).items == []
+    with pytest.raises(ApiError) as error:
+        service.messages(other, cid)
+    assert error.value.status == 404

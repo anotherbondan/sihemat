@@ -468,3 +468,16 @@ legacy fallback. Build split-ABI releases and use ARM64 for the conventional
 Version/signing configuration stay unchanged. User explicitly requested no tests
 for this slice; compilation/archive inspection do not establish functional,
 visual or performance acceptance. No hosted-backend rollout is included.
+
+
+2026-11-04 RQ2 user-approved functional scope: short clarification replaces full
+restatement for purchase dates and reduction schedule selection. Store a bounded
+query_context in existing assistant message JSONB, scoped by authenticated owner
+and active conversation. Only the latest pending assistant clarification applies;
+30-minute expiry is an engineering default. Cancel/new questions clear context;
+invalid replies retain the original question and fixed expiry. Context stores user
+scenario inputs, never authoritative balances. Recompute from current confirmed
+state and revalidate schedules/dates on every answer; explicit revision conflicts
+still require refresh. No automatic ledger, schedule or push write is introduced.
+No new endpoint/schema migration/provider/model is required. Fake fixture support
+for the original freelance task remains synthetic evidence, not NLP evaluation.

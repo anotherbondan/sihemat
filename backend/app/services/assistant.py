@@ -22,7 +22,7 @@ from app.services.assistant_models import (
     draft_view,
     effective_proposal,
 )
-from app.services.assistant_queries import answer, horizon_in, route
+from app.services.assistant_queries import answer, continue_query, horizon_in, pending_query
 from app.services.ledger import LedgerService, Mutation, TransactionInput, reconcile
 from app.services.planning import all_occurrences, snapshot
 from app.services.planning_domain import add_months
@@ -261,7 +261,19 @@ class AssistantService(LedgerService):
                 c, o, convo.id, "user", body.text, "processing", now, p["financial_revision"]
             )
             ref = {"conversation_id": str(convo.id), "user_message_id": str(user["id"])}
-            kind = route(body.text) if body.intent == "auto" else body.intent
+            query_text, expires = body.text, None
+            if body.intent == "auto":
+                previous = c.execute(
+                    "SELECT provider_metadata FROM assistant_messages WHERE conversation_id=%s "
+                    "AND firebase_project_id=%s AND owner_uid=%s AND id<>%s "
+                    "ORDER BY position DESC LIMIT 1",
+                    (convo.id, *o, user["id"]),
+                ).fetchone()
+                kind, query_text, expires = continue_query(
+                    body.text, previous["provider_metadata"] if previous else {}, now
+                )
+            else:
+                kind = body.intent
             if kind != "transaction":
                 ledger = c.execute(
                     "SELECT * FROM ledger_transactions WHERE firebase_project_id=%s "
@@ -275,7 +287,7 @@ class AssistantService(LedgerService):
                     occurrences, planning, versions = [], [], []
                     if kind in ("projection", "purchase", "reduction"):
                         today = now.astimezone(ZoneInfo(p["timezone"])).date()
-                        horizon = horizon_in(body.text.casefold()) or "3m"
+                        horizon = horizon_in(query_text.casefold()) or "3m"
                         end = (
                             today + timedelta(days=30)
                             if horizon == "30d"
@@ -289,7 +301,7 @@ class AssistantService(LedgerService):
                             o,
                         ).fetchall()
                     content, insight = answer(
-                        kind, body.text, p, ledger, now, occurrences, planning, versions
+                        kind, query_text, p, ledger, now, occurrences, planning, versions
                     )
                 self.insert_message(
                     c,
@@ -301,7 +313,20 @@ class AssistantService(LedgerService):
                     now,
                     p["financial_revision"],
                     insight.model_dump(mode="json") if insight else None,
-                    {"provider": "backend", "rule_version": "chat-queries-v1", "intent": kind},
+                    {
+                        "provider": "backend",
+                        "rule_version": "chat-queries-v2",
+                        "intent": kind,
+                        "query_context": pending_query(
+                            kind,
+                            previous["provider_metadata"]["query_context"]["text"]
+                            if expires
+                            else query_text,
+                            content,
+                            now,
+                            expires,
+                        ),
+                    },
                 )
                 c.execute(
                     "UPDATE assistant_messages SET state='ready' WHERE id=%s AND "

@@ -178,8 +178,8 @@ void main() {
       MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: hebatMaterialTheme,
-        home: HebatShadcn(
-          child: ConsentGate(
+        home: Builder(
+          builder: (context) => ConsentGate(
             repository: PreviewConsentRepository(),
             logout: () async {},
             child: const SizedBox(),
@@ -192,8 +192,9 @@ void main() {
       MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: hebatMaterialTheme,
-        home: HebatShadcn(
-          child: HealthScreen(repository: MockHealthRepository()),
+        home: Builder(
+          builder: (context) =>
+              HealthScreen(repository: MockHealthRepository()),
         ),
       ),
     );

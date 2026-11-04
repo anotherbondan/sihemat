@@ -148,13 +148,15 @@ Future<void> tap(WidgetTester t, String label) async {
 }
 
 class PagedAssistantFake extends AssistantFake {
+  final conversationReads = <String>[];
   static const latestId = '00000000-0000-4000-8000-000000000002';
   @override
   Future<Map<String, dynamic>> read(String path) async {
     if (path == 'conversations' ||
         path == 'conversations?latest_only=true' ||
         path == 'conversations?cursor=next') {
-      final next = path.contains('?');
+      conversationReads.add(path);
+      final next = path == 'conversations?cursor=next';
       return {
         'financial_revision': revision,
         'conversations': [
@@ -190,6 +192,7 @@ Future<void> open(
 
 class QueryAssistantFake extends AssistantFake {
   bool answered = false;
+  String? queryReply;
   int answerRevision = 1;
 
   @override
@@ -210,6 +213,7 @@ class QueryAssistantFake extends AssistantFake {
                   'id': 'query-answer',
                   'role': 'assistant',
                   'content':
+                      queryReply ??
                       'Saldo akhir bulan depan: Rp300.000,00. Simulasi sementara.',
                   'state': 'ready',
                   'base_financial_revision': answerRevision,
@@ -232,6 +236,39 @@ class QueryAssistantFake extends AssistantFake {
 }
 
 void main() {
+  testWidgets('simulation clarification accepts short reply only on Send', (
+    t,
+  ) async {
+    final repo = QueryAssistantFake()
+      ..queryReply =
+          'Kapan rencana pembeliannya? Jawab besok atau tanggal YYYY-MM-DD.';
+    await open(t, repo);
+    await t.enterText(
+      find.byKey(const Key('assistant-message-input')),
+      'Kalau saya mengeluarkan Rp500.000 untuk membeli barang ini, apakah masih aman sampai bulan depan?',
+    );
+    await tap(t, 'Kirim pesan');
+    expect(find.textContaining('Kapan rencana pembeliannya?'), findsOneWidget);
+    await t.enterText(
+      find.byKey(const Key('assistant-message-input')),
+      'besok',
+    );
+    expect(repo.operations.length, 1);
+    repo.queryReply =
+        'Simulasi sementara. Saldo akhir bulan depan: Rp300.000,00.';
+    await tap(t, 'Kirim pesan');
+    expect(repo.operations.last.body['text'], 'besok');
+    expect(repo.operations.last.body['intent'], 'auto');
+    expect(
+      find.textContaining('Saldo akhir bulan depan: Rp300.000,00.'),
+      findsOneWidget,
+    );
+    expect(
+      repo.operations.every((op) => op.path.endsWith('/messages')),
+      isTrue,
+    );
+  });
+
   testWidgets(
     'chat query requires Send and displays read-only answer without draft',
     (t) async {
@@ -348,6 +385,10 @@ void main() {
   ) async {
     final repo = PagedAssistantFake()..submitted = false;
     await open(t, repo);
+    expect(repo.conversationReads, [
+      'conversations?latest_only=true',
+      'conversations?cursor=next',
+    ]);
     expect(repo.operations, isEmpty);
     expect(find.text('Percakapan uji'), findsNothing);
     await t.enterText(

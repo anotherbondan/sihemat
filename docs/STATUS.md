@@ -3,6 +3,14 @@
 Updated: 2026-11-04
 
 ## Current
+- RQ2 functional follow-up4 Nov: persisted owner/conversation-scoped simulation
+  clarification accepts short date/source replies (30-minute expiry), recomputes
+  confirmed financial state and shows baseline/scenario calendar month ends.
+  Standalone warning pages refresh on OS resume; Material capture references and
+  legacy conversation pagination fixture repaired.240 backend tests PASS
+  (75 DB/emulator cases deselected),129 Flutter tests PASS, analyzer/OpenAPI/scoped
+  Ruff clean. No migration/live provider/APK/deployment/device acceptance.
+  Evidence: [RQ2_FUNCTIONAL_RESULTS](RQ2_FUNCTIONAL_RESULTS.md).
 - Lightweight release4 Nov: replaced shadcn with Material/local Geist fonts;
   independent reads overlap, chat history builds lazily and active chat reloads
   directly. Added owner-filtered latest-only conversation read with legacy fallback.

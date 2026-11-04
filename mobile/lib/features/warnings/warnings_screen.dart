@@ -46,10 +46,12 @@ class WarningsScreen extends StatefulWidget {
   State<WarningsScreen> createState() => _WarningsScreenState();
 }
 
-class _WarningsScreenState extends State<WarningsScreen> {
+class _WarningsScreenState extends State<WarningsScreen>
+    with WidgetsBindingObserver {
   final _scroll = ScrollController();
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _scroll.dispose();
     super.dispose();
   }
@@ -63,7 +65,18 @@ class _WarningsScreenState extends State<WarningsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        mounted &&
+        !busy &&
+        pending == null) {
+      _load();
+    }
   }
 
   @override
