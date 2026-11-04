@@ -1,0 +1,274 @@
+"""Bounded Indonesian chat queries; deterministic reads, never financial commands."""
+
+import re
+from calendar import monthrange
+from datetime import date, timedelta
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+from app.core.errors import ApiError
+from app.services.ledger import reconcile
+from app.services.planning_domain import SimulationInput, add_months, forecast
+
+
+def route(text):
+    text = text.casefold()
+    hypothetical = bool(
+        re.search(r"\b(kalau|jika|simulasi|seandainya|andai)\b|ingin membeli", text)
+    )
+    if hypothetical:
+        if re.search(r"kurang|mengurang|pengurang|hemat", text):
+            return "reduction"
+        if re.search(r"beli|belanja|mengeluarkan|pengeluaran", text):
+            return "purchase"
+        return "clarify"
+    if re.search(r"\b(catat|mencatat|catatkan|terima|menerima|bayar|membayar)\b", text):
+        return "transaction"
+    if re.search(r"proyeksi|perkiraan|cukup|bulan depan|akhir bulan", text):
+        return "projection"
+    if re.search(r"paling banyak|terbesar|pola pengeluaran|kategori pengeluaran", text):
+        return "categories"
+    if re.search(r"ringkasan|kondisi keuangan|saldo|total pemasukan|total pengeluaran", text):
+        return "summary"
+    return "transaction"
+
+
+def rupiah(value):
+    return "Rp" + format(Decimal(value), ",.2f").replace(",", "_").replace(".", ",").replace(
+        "_", "."
+    )
+
+
+def amount_in(text):
+    # Dates and horizon counts are not money. Ungrouped decimals use comma in IDR.
+    if re.search(r"[-−]\s*rp|rp\s*−", text.casefold()):
+        return None
+    pattern = r"(?:(rp)\s*)?(-?\d(?:[\d.,]*\d)?)\s*(ribu|rb|juta|jt)?"
+    found = [m for m in re.finditer(pattern, text.casefold()) if m[1] or m[3]]
+    if len(found) != 1:
+        return None
+    match = found[0]
+    raw = match[2]
+    if len(raw) > 26 or not re.fullmatch(r"-?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?", raw):
+        return None
+    value = Decimal(raw.replace(".", "").replace(",", "."))
+    value *= {None: 1, "ribu": 1000, "rb": 1000, "juta": 1000000, "jt": 1000000}[match[3]]
+    return format(value, ".2f") if 0 < value <= Decimal("999999999999999999.99") else None
+
+
+def horizon_in(text):
+    matches = re.findall(r"\b(\d+\s*hari|\d+\s*bulan|(?:satu|tiga|enam|dua belas)\s*bulan)\b", text)
+    mapping = {
+        "30hari": "30d",
+        "3bulan": "3m",
+        "tigabulan": "3m",
+        "6bulan": "6m",
+        "enambulan": "6m",
+        "12bulan": "12m",
+        "duabelasbulan": "12m",
+    }
+    return mapping.get(re.sub(r"\s+", "", matches[0])) if len(matches) == 1 else None
+
+
+def purchase_date(text, today):
+    dates = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", text)
+    if len(dates) == 1 and "besok" not in text:
+        try:
+            return date.fromisoformat(dates[0])
+        except ValueError:
+            return None
+    if not dates and "besok" in text:
+        return today + timedelta(days=1)
+    return None
+
+
+def month_end(day):
+    return day.replace(day=monthrange(day.year, day.month)[1])
+
+
+def projection_text(result, today):
+    lines = [f"Proyeksi bersyarat sampai {result.ends_on}: {rupiah(result.ending_balance)}."]
+    for end in (month_end(today), month_end(add_months(today.replace(day=1), 1))):
+        point = next((d for d in result.timeline if d.on == end), None)
+        if point:
+            lines.append(f"Saldo akhir {end}: {rupiah(point.balance)}.")
+        elif end == today:
+            lines.append(f"Saldo tercatat hari ini {end}: {rupiah(result.recorded_balance)}.")
+    lines.append(f"Saldo minimum: {rupiah(result.minimum_balance)} pada {result.minimum_on}.")
+    if result.status != "complete":
+        lines.append(
+            "Belum bisa menyimpulkan uang cukup: cakupan jadwal belum lengkap, "
+            "ada rincian tidak diketahui, atau jadwal jatuh tempo perlu ditinjau. "
+            "Lengkapi/tinjau data di Proyeksi."
+        )
+    elif result.safe_balance is None:
+        lines.append("Batas aman belum ditetapkan; status aman belum bisa disimpulkan.")
+    elif result.current_below_safe or result.forecast_below_safe:
+        lines.append(
+            "Saldo tercatat atau proyeksi berada di bawah batas aman "
+            f"{rupiah(result.safe_balance)}. "
+            + (
+                f"Tanggal proyeksi pertama: {result.first_below_safe}."
+                if result.first_below_safe
+                else ""
+            )
+        )
+    else:
+        lines.append(
+            f"Tidak di bawah batas aman {rupiah(result.safe_balance)} "
+            "pada periode ini berdasarkan jadwal terkonfirmasi; bukan jaminan."
+        )
+    lines.append(
+        "Asumsi: hanya jadwal terkonfirmasi dan sisa setelah realisasi; "
+        "net harian, bukan jaminan saldo sepanjang hari."
+    )
+    return "\n".join(lines)
+
+
+def answer(kind, text, profile, ledger, now, occurrences=(), planning=(), versions=()):
+    """Return persisted display text and optional existing Dashboard DTO."""
+    text = text.casefold()
+    today = now.astimezone(ZoneInfo(profile["timezone"])).date()
+    basis = (
+        f"\nAcuan {now.astimezone(ZoneInfo(profile['timezone'])).isoformat()} "
+        f"({profile['timezone']}). Data terkonfirmasi saat pertanyaan dikirim."
+    )
+    if kind == "clarify":
+        return (
+            "Sebutkan apakah ingin ringkasan, proyeksi, simulasi pembelian, atau penghematan.",
+            None,
+        )
+    if kind in ("summary", "categories"):
+        if re.search(r"bulan lalu|tahun|kemarin", text):
+            return (
+                "Untuk periode lain, pilih tanggal pada Ringkasan dan pengaturan. "
+                "Pertanyaan otomatis ini mendukung bulan ini.",
+                None,
+            )
+        result = reconcile(profile, ledger, now)
+        if kind == "summary":
+            content = (
+                f"Bulan ini ({result.period_start}–{result.period_end}):\n"
+                f"Pemasukan {rupiah(result.income)}, pengeluaran {rupiah(result.expense)}.\n"
+                f"Saldo tercatat {rupiah(result.recorded_balance)}."
+            )
+        else:
+            ranked = sorted(
+                (c for c in result.categories if Decimal(c.expense) > 0),
+                key=lambda c: (-Decimal(c.expense), c.category or ""),
+            )
+            content = "Pengeluaran bulan ini berdasarkan kategori (hingga 5 terbesar):\n"
+            content += (
+                "\n".join(
+                    f"{c.category or 'Tanpa kategori'}: {rupiah(c.expense)}" for c in ranked[:5]
+                )
+                if ranked
+                else "Belum ada pengeluaran tercatat."
+            )
+            content += "\nKategori dengan nilai sama memiliki peringkat yang sama."
+        if result.partial_coverage:
+            content += "\nData parsial: hanya sejak saldo awal, bukan seluruh bulan."
+        return content + basis, result
+
+    horizon = horizon_in(text)
+    if horizon is None and re.search(r"\d+\s*(bulan|hari)|tahun|minggu", text):
+        return (
+            "Pilih periode 30 hari, 3 bulan, 6 bulan, atau 12 bulan; "
+            "atau tanyakan sampai akhir bulan depan.",
+            None,
+        )
+    if kind == "reduction" and horizon is None:
+        return (
+            "Untuk berapa lama? Kirim ulang simulasi dengan 3, 6, atau 12 bulan "
+            "serta nominal dan nama jadwal bulanan yang ingin dikurangi.",
+            None,
+        )
+    horizon = horizon or "3m"
+    end = today + timedelta(days=30) if horizon == "30d" else add_months(today, int(horizon[:-1]))
+    if horizon_in(text) is None:
+        end = month_end(add_months(today.replace(day=1), 1))
+    scenario = None
+    if kind in ("purchase", "reduction"):
+        amount = amount_in(text)
+        if amount is None:
+            return (
+                "Sebutkan satu nominal positif yang jelas, misalnya Rp500.000 atau 200 ribu, "
+                "lalu kirim ulang pertanyaan lengkap.",
+                None,
+            )
+        if kind == "purchase":
+            day = purchase_date(text, today)
+            if day is None or not today < day <= end:
+                return (
+                    f"Kapan rencana pembeliannya? Kirim ulang, misalnya: Kalau saya membeli "
+                    f"barang {rupiah(amount)} besok, bagaimana sampai akhir bulan depan? "
+                    f"Tanggal harus setelah {today} dan paling lambat {end}; "
+                    "boleh memakai YYYY-MM-DD."
+                ), None
+            scenario = SimulationInput(
+                expected_revision=profile["financial_revision"],
+                horizon=horizon,
+                purchase_amount=amount,
+                purchase_on=day,
+            )
+        else:
+            active = [
+                v
+                for v in versions
+                if v["effective_from"] <= today + timedelta(days=1)
+                and (v["effective_until"] is None or v["effective_until"] > today)
+                and not v["rule"].get("stopped")
+                and v["rule"]["kind"] == "expense"
+                and v["rule"]["repeat"] == "monthly"
+            ]
+            selected = [
+                v
+                for v in active
+                if re.search(
+                    r"\buntuk\s+" + re.escape(v["rule"]["source"].casefold()) + r"(?=[?.!,]|$)",
+                    text,
+                )
+            ]
+            if len(selected) != 1:
+                names = ", ".join(v["rule"]["source"][:80] for v in active[:5])
+                return (
+                    "Jadwal pengeluaran bulanan mana yang ingin dikurangi? "
+                    f"Pilihan: {names or 'belum ada; buat/konfirmasi jadwal di Proyeksi'}. "
+                    "Kirim ulang: Kalau saya mengurangi Rp200.000 setiap bulan selama "
+                    "3 bulan untuk [nama jadwal], bagaimana proyeksinya?"
+                ), None
+            scenario = SimulationInput(
+                expected_revision=profile["financial_revision"],
+                horizon=horizon,
+                monthly_reduction=amount,
+                schedule_id=selected[0]["schedule_id"],
+            )
+    try:
+        baseline = forecast(profile, ledger, occurrences, planning, now, horizon, through=end)
+        if scenario is None:
+            return projection_text(baseline, today) + basis, None
+        result = forecast(
+            profile, ledger, occurrences, planning, now, horizon, scenario, through=end
+        )
+    except ApiError as error:
+        if error.code != "INVALID_REDUCTION":
+            raise
+        return (
+            "Pengurangan tidak sesuai sisa jadwal bulanan dalam periode ini. "
+            "Periksa nominal, realisasi, dan jadwal di Proyeksi, lalu kirim ulang.",
+            None,
+        )
+    delta = Decimal(result.ending_balance) - Decimal(baseline.ending_balance)
+    content = (
+        f"Simulasi sementara; transaksi dan jadwal tidak berubah.\n"
+        f"Saldo akhir sebelum simulasi: {rupiah(baseline.ending_balance)}.\n"
+        f"Selisih saldo akhir: {rupiah(delta)}.\n"
+    )
+    if kind == "purchase":
+        content += f"Asumsi pembelian {rupiah(amount)} pada {scenario.purchase_on}.\n"
+    else:
+        content += (
+            f"Asumsi pengurangan {rupiah(amount)} pada setiap sisa kejadian bulanan "
+            f"jadwal {selected[0]['rule']['source'][:120]}.\n"
+        )
+    return content + projection_text(result, today) + basis, None

@@ -273,11 +273,17 @@ def balance_history(profile, ledger, as_of, horizon):
     return result
 
 
-def forecast(profile, ledger, occurrences, planning, as_of, horizon, scenario=None):
+def forecast(
+    profile, ledger, occurrences, planning, as_of, horizon, scenario=None, *, through=None
+):
     if profile["opening_at"] is None:
         raise ApiError(409, "OPENING_REQUIRED", "Konfirmasi saldo awal terlebih dahulu.")
     today = as_of.astimezone(ZoneInfo(profile["timezone"])).date()
     end = today + timedelta(days=30) if horizon == "30d" else add_months(today, int(horizon[:-1]))
+    if through is not None:
+        if not today < through <= end:
+            raise ApiError(422, "INVALID_PERIOD", "Periksa akhir periode proyeksi.")
+        end = through
     balance = profile["opening_balance"] + sum(
         (r["amount"] if r["kind"] == "income" else -r["amount"])
         for r in ledger

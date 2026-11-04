@@ -441,3 +441,17 @@ inflow/outflow shown as dash; no recalculated forecasts in Flutter. Explicit gro
 IDR inputs are normalized reversibly to canonical strings; placeholders are not
 prefilled amounts. Unknown risk still says it cannot be concluded. No research
 finding, calibrated uncertainty or new financial assumption is implied by the UI.
+
+
+2026-11-04 assistant appendix slice (engineering defaults): use a bounded,
+deterministic Indonesian query router for read-only financial questions. Keep
+transaction extraction behind existing provider/schema/review/confirm boundaries.
+No new SDK, provider call, model, financial policy or writable AI tool is added.
+Default calendar forecast covers through next month-end; explicit supported
+horizons use existing calendar rules. Purchases require a future date; monthly
+reductions require explicit source selection and never infer the schedule, even
+when only one exists. Ask for complete restatement on ambiguous details rather
+than introducing persistent conversational financial assumptions. Store answer
+text in existing owner chat history and label old financial revisions in Flutter.
+These choices implement the appendix flows with clarification; they are not NLP
+accuracy, device UAT, usability or research-success findings.

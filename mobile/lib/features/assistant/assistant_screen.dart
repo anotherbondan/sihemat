@@ -305,7 +305,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           ? 'Ringkasan periode dari backend.'
           : text.text,
       'input_kind': voiceTranscript ? 'voice_transcript' : 'text',
-      'intent': insight ? 'insight' : 'transaction',
+      'intent': insight ? 'insight' : 'auto',
       if (insight && periodStart.text.isNotEmpty)
         'period_start': periodStart.text,
       if (insight && periodEnd.text.isNotEmpty) 'period_end': periodEnd.text,
@@ -477,7 +477,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   keyboardType: TextInputType.multiline,
                   textInputAction: TextInputAction.newline,
                   decoration: const InputDecoration(
-                    hintText: 'Tulis transaksi…',
+                    hintText: 'Tulis transaksi atau pertanyaan…',
                     counterText: '',
                     filled: false,
                     contentPadding: EdgeInsets.symmetric(
@@ -498,7 +498,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   dimension: 48,
                   child: IconButton.filled(
                     key: const Key('assistant-send'),
-                    tooltip: 'Kirim teks untuk draft',
+                    tooltip: 'Kirim pesan',
                     onPressed: blocked || value.text.trim().isEmpty
                         ? null
                         : send,
@@ -845,6 +845,12 @@ class _AssistantScreenState extends State<AssistantScreen> {
                                   context,
                                 ).textTheme.bodyLarge?.copyWith(height: 1.4),
                               ),
+                              if (m['role'] == 'assistant' &&
+                                  m['base_financial_revision'] != null &&
+                                  m['base_financial_revision'] != revision)
+                                const Text(
+                                  'Data keuangan telah berubah. Kirim pertanyaan lagi untuk jawaban terbaru.',
+                                ),
                               if (m['state'] == 'processing')
                                 const Text(
                                   'Masih diproses. Muat ulang; transaksi belum disimpan.',

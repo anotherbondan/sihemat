@@ -6846,11 +6846,12 @@
           "intent": {
             "type": "string",
             "enum": [
+              "auto",
               "transaction",
               "insight"
             ],
             "title": "Intent",
-            "default": "transaction"
+            "default": "auto"
           },
           "period_start": {
             "anyOf": [

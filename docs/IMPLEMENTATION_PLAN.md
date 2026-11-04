@@ -1,5 +1,10 @@
 # Urutan implementasi - satu slice per tugas
 
+4 Nov appendix chat slice: bounded summary/category/projection/simulation routing
+implemented and locally verified; transaction confirmation remains separate.
+See [CHAT_QUERIES_RESULTS_2026-11-04](CHAT_QUERIES_RESULTS_2026-11-04.md).
+Matching backend rollout, updated APK and physical8-scenario acceptance remain next.
+
 3 Nov provider diagnosis/fix complete: signed APK0.1.2+3 installed, user accepted
 updated fallback notice, physical live draft reached review without agent ledger
 confirmation. Gemini primary retained; bounded DeepSeek/DeepInfra ZDR fallback

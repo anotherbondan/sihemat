@@ -186,7 +186,86 @@ Future<void> open(
   await t.pumpAndSettle();
 }
 
+class QueryAssistantFake extends AssistantFake {
+  bool answered = false;
+  int answerRevision = 1;
+
+  @override
+  Future<Map<String, dynamic>> read(String path) async {
+    if (path.startsWith('transaction-drafts')) {
+      return {
+        'financial_revision': revision,
+        'drafts': [],
+        'next_cursor': null,
+      };
+    }
+    if (path.endsWith('/messages')) {
+      return {
+        'financial_revision': revision,
+        'messages': answered
+            ? [
+                {
+                  'id': 'query-answer',
+                  'role': 'assistant',
+                  'content':
+                      'Saldo akhir bulan depan: Rp300.000,00. Simulasi sementara.',
+                  'state': 'ready',
+                  'base_financial_revision': answerRevision,
+                  'insight': null,
+                },
+              ]
+            : [],
+        'next_cursor': null,
+      };
+    }
+    return super.read(path);
+  }
+
+  @override
+  Future<Map<String, dynamic>> save(LedgerOperation op) async {
+    operations.add(op);
+    answered = true;
+    return {'financial_revision': revision};
+  }
+}
+
 void main() {
+  testWidgets(
+    'chat query requires Send and displays read-only answer without draft',
+    (t) async {
+      final repo = QueryAssistantFake();
+      await open(t, repo);
+      await t.enterText(
+        find.byKey(const Key('assistant-message-input')),
+        'Kalau beli Rp500.000 besok, bagaimana bulan depan?',
+      );
+      await t.pumpAndSettle();
+      expect(repo.operations, isEmpty);
+      await tap(t, 'Kirim pesan');
+      expect(repo.operations.single.body['intent'], 'auto');
+      expect(
+        find.textContaining('Saldo akhir bulan depan: Rp300.000,00'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Menunggu review / konfirmasi'), findsNothing);
+      expect(
+        repo.operations.where((op) => op.path.contains('/confirm')),
+        isEmpty,
+      );
+    },
+  );
+
+  testWidgets('historical chat answer warns when financial revision changes', (
+    t,
+  ) async {
+    final repo = QueryAssistantFake()
+      ..answered = true
+      ..answerRevision = 0;
+    await open(t, repo);
+    expect(find.textContaining('Data keuangan telah berubah.'), findsOneWidget);
+    expect(repo.operations, isEmpty);
+  });
+
   testWidgets(
     'empty assistant sends first message without choosing a conversation',
     (t) async {
@@ -199,7 +278,7 @@ void main() {
       final input = find.byKey(const Key('assistant-message-input'));
       await t.enterText(input, 'Makan siang 25 ribu');
       expect(repo.operations, isEmpty);
-      await tap(t, 'Kirim teks untuk draft');
+      await tap(t, 'Kirim pesan');
       expect(repo.operations.length, 2);
       expect(repo.operations.first.path, 'conversations');
       expect(
@@ -211,7 +290,7 @@ void main() {
       await t.pumpWidget(const SizedBox());
       await open(t, repo);
       expect(repo.operations.length, 2);
-      expect(find.byTooltip('Kirim teks untuk draft'), findsOneWidget);
+      expect(find.byTooltip('Kirim pesan'), findsOneWidget);
     },
   );
 
@@ -227,7 +306,7 @@ void main() {
         find.byKey(const Key('assistant-message-input')),
         'Uang makan 50 ribu',
       );
-      await tap(t, 'Kirim teks untuk draft');
+      await tap(t, 'Kirim pesan');
       final create = repo.operations.single;
       expect(create.path, 'conversations');
       expect(find.text('Coba operasi yang sama'), findsOneWidget);
@@ -253,7 +332,7 @@ void main() {
       find.byKey(const Key('assistant-message-input')),
       'Makan 25 ribu',
     );
-    await tap(t, 'Kirim teks untuk draft');
+    await tap(t, 'Kirim pesan');
     final create = repo.operations.single;
     expect(find.text('Coba operasi yang sama'), findsOneWidget);
     repo.malformedCreate = false;
@@ -273,7 +352,7 @@ void main() {
       find.byKey(const Key('assistant-message-input')),
       'Makan 25 ribu',
     );
-    await tap(t, 'Kirim teks untuk draft');
+    await tap(t, 'Kirim pesan');
     expect(
       repo.operations.single.path,
       'conversations/${PagedAssistantFake.latestId}/messages',
@@ -293,7 +372,7 @@ void main() {
       'Makan 25 ribu',
     );
     await t.pump();
-    await t.tap(find.byTooltip('Kirim teks untuk draft'));
+    await t.tap(find.byTooltip('Kirim pesan'));
     await t.pump();
     expect(repo.operations.single.path, 'conversations');
     await t.pumpWidget(const SizedBox());
@@ -540,10 +619,7 @@ void main() {
       );
       t.view.viewInsets = const FakeViewPadding(bottom: 260);
       await t.pumpAndSettle();
-      expect(
-        find.byTooltip('Kirim teks untuk draft').hitTestable(),
-        findsOneWidget,
-      );
+      expect(find.byTooltip('Kirim pesan').hitTestable(), findsOneWidget);
       expect(repo.operations, isEmpty);
       await t.testTextInput.receiveAction(TextInputAction.newline);
       await t.pump();
@@ -553,7 +629,7 @@ void main() {
         const Size(48, 48),
       );
       expect(t.takeException(), isNull);
-      await tap(t, 'Kirim teks untuk draft');
+      await tap(t, 'Kirim pesan');
       expect(repo.operations.single.path, contains('/messages'));
     },
   );

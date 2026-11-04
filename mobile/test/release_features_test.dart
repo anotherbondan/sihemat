@@ -169,7 +169,7 @@ void main() {
     await t.ensureVisible(input);
     await t.enterText(input, 'Hari ini terima 450 ribu dari freelance.');
     t.testTextInput.hide();
-    await assistant.tap(t, 'Kirim teks untuk draft');
+    await assistant.tap(t, 'Kirim pesan');
     expect(repo.operations.single.body['input_kind'], 'voice_transcript');
     expect(repo.operations.single.body['text'], contains('450 ribu'));
     expect(repo.operations.any((op) => op.path.endsWith('/confirm')), isFalse);

@@ -3,6 +3,14 @@
 Updated: 2026-11-04
 
 ## Current
+- Assistant appendix chat4 Nov: auto routes current-month summary/categories,
+  conditional forecasts and purchase/selected-monthly-reduction simulations to
+  deterministic owner-scoped backend reads. Missing details ask for restatement;
+  transaction review/confirm remains separate. Old answer revisions are labeled.
+  Backend236 PASS (74 integration/emulator skips), query31 PASS including2 real
+  PostgreSQL service/API tests, Flutter127 PASS and analysis clean. No new APK,
+  deployment or physical appendix UAT. Evidence:
+  [CHAT_QUERIES_RESULTS_2026-11-04](CHAT_QUERIES_RESULTS_2026-11-04.md).
 - Projection details reference4 Nov: conditional status card, paired facts,
   assumption bullets, compact daily table and signed schedules; consistent period/
   simulation inputs and paired footer. Exact grouped IDR entry, no prefilled facts.

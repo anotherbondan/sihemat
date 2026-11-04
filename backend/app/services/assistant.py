@@ -22,7 +22,10 @@ from app.services.assistant_models import (
     draft_view,
     effective_proposal,
 )
+from app.services.assistant_queries import answer, horizon_in, route
 from app.services.ledger import LedgerService, Mutation, TransactionInput, reconcile
+from app.services.planning import all_occurrences, snapshot
+from app.services.planning_domain import add_months
 
 
 class AssistantService(LedgerService):
@@ -244,24 +247,47 @@ class AssistantService(LedgerService):
                 c, o, convo.id, "user", body.text, "processing", now, p["financial_revision"]
             )
             ref = {"conversation_id": str(convo.id), "user_message_id": str(user["id"])}
-            if body.intent == "insight":
+            kind = route(body.text) if body.intent == "auto" else body.intent
+            if kind != "transaction":
                 ledger = c.execute(
                     "SELECT * FROM ledger_transactions WHERE firebase_project_id=%s "
                     "AND owner_uid=%s AND deleted_at IS NULL",
                     o,
                 ).fetchall()
-                insight = reconcile(p, ledger, now, body.period_start, body.period_end)
+                if kind == "insight":
+                    insight = reconcile(p, ledger, now, body.period_start, body.period_end)
+                    content = "Ringkasan deterministik dari data terkonfirmasi."
+                else:
+                    occurrences, planning, versions = [], [], []
+                    if kind in ("projection", "purchase", "reduction"):
+                        today = now.astimezone(ZoneInfo(p["timezone"])).date()
+                        horizon = horizon_in(body.text.casefold()) or "3m"
+                        end = (
+                            today + timedelta(days=30)
+                            if horizon == "30d"
+                            else add_months(today, int(horizon[:-1]))
+                        )
+                        occurrences = all_occurrences(c, o, end)
+                        versions, _, _ = snapshot(c, o)
+                        planning = c.execute(
+                            "SELECT * FROM planning_status WHERE firebase_project_id=%s "
+                            "AND owner_uid=%s",
+                            o,
+                        ).fetchall()
+                    content, insight = answer(
+                        kind, body.text, p, ledger, now, occurrences, planning, versions
+                    )
                 self.insert_message(
                     c,
                     o,
                     convo.id,
                     "assistant",
-                    "Ringkasan deterministik dari data terkonfirmasi.",
+                    content,
                     "ready",
                     now,
                     p["financial_revision"],
-                    insight.model_dump(mode="json"),
-                    {"provider": "backend", "rule_version": "m2-ledger-v1"},
+                    insight.model_dump(mode="json") if insight else None,
+                    {"provider": "backend", "rule_version": "chat-queries-v1", "intent": kind},
                 )
                 c.execute(
                     "UPDATE assistant_messages SET state='ready' WHERE id=%s AND "

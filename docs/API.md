@@ -1,5 +1,40 @@
 # Kontrak API draft v0.2
 
+## 4 November assistant chat queries
+
+Conversation-message POST now accepts `intent=auto` (also the default). The
+Flutter Send action uses auto; explicit `transaction` and `insight` remain
+compatible. `/transaction-drafts` remains transaction-only. A bounded Indonesian
+router recognizes current-month summary/category questions, conditional forecasts,
+purchase scenarios and monthly schedule reductions. These read paths do not call
+an LLM or depend on push permissions. Unrecognized transaction text retains the
+existing advisory-draft/review/confirmation path.
+
+Answers are persisted as existing owner-scoped message `content`, with optional
+existing Dashboard `insight`, server reference time, base financial revision and
+safe backend/rule/intent metadata. No migration or new response DTO is required.
+The same profile lock and one server timestamp cover ledger, confirmed schedules,
+coverage, calculations and message persistence. Replays reuse message references;
+changed key/body and stale revision retain existing conflicts. Chat writes only
+history/advisory receipts, never ledger, schedules, warnings or financial revision.
+
+Default calendar question covers through the end of next month, showing current
+and next month-end balances. Explicit 30-day/3/6/12-calendar-month horizons are
+supported. Shared pure forecast has an internal `through` argument, constrained
+to its horizon, to evaluate exactly the requested calendar endpoint and coverage.
+Incomplete coverage, unresolved obligations and missing safe thresholds cannot
+produce an unconditional safe conclusion. Snapshot answers retain their original
+basis; Flutter flags answers whose financial revision differs from current data.
+
+Purchase scenarios require one positive IDR amount and an explicit future date
+(`besok` or YYYY-MM-DD). Missing/invalid details prompt a complete restatement;
+no purchase date is invented. Reduction requires horizon and the explicit phrase
+`untuk [confirmed monthly expense source]`; absent/duplicate names ask for a
+choice. Existing remainder/allocation rules reject excessive reductions. No
+schedule is silently chosen and no assumption proposal is applied. This is bounded
+language support, not a general conversational planner; bare follow-up replies
+are not a continuation mechanism. Other report dates use the existing date controls.
+
 ## 4 November transaction report
 
 Authenticated, read-only `GET /api/v1/transaction-report?month=2026-10-01` accepts

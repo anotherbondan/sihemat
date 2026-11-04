@@ -85,7 +85,7 @@ class ConversationInput(Input):
 class SendInput(Input):
     text: str = Field(min_length=1, max_length=4000)
     input_kind: Literal["text", "voice_transcript"] = "text"
-    intent: Literal["transaction", "insight"] = "transaction"
+    intent: Literal["auto", "transaction", "insight"] = "auto"
     period_start: date | None = None
     period_end: date | None = None
 
