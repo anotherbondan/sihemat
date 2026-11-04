@@ -1,9 +1,12 @@
+import '../../ui/text_field.dart';
 import '../../ui/calendar_field.dart';
 import 'package:flutter/material.dart';
 import '../ledger/ledger_repository.dart';
 import '../ledger/display_time.dart';
 import '../../ui/panels.dart';
 import 'projection_chart.dart';
+import 'projection_details.dart';
+import 'projection_form.dart';
 
 /// Account-scoped child of LedgerScreen; no cached financial arithmetic.
 class PlanningScreen extends StatefulWidget {
@@ -25,7 +28,6 @@ class PlanningScreen extends StatefulWidget {
 }
 
 class _PlanningScreenState extends State<PlanningScreen> {
-  final _scroll = ScrollController();
   Map<String, dynamic>? setup, projection, simulation;
   final schedules = <Map<String, dynamic>>[];
   final occurrences = <Map<String, dynamic>>[];
@@ -44,7 +46,6 @@ class _PlanningScreenState extends State<PlanningScreen> {
   late bool showProjection = widget.initialProjection;
   LedgerOperation? pending;
   Map<String, dynamic>? editingSchedule;
-  int visibleDays = 30;
   String occurrenceStart = '', occurrenceEnd = '';
   int get revision => setup!['financial_revision'] as int;
   String value(String name) => fields[name]?.text.trim() ?? '';
@@ -78,6 +79,8 @@ class _PlanningScreenState extends State<PlanningScreen> {
     setState(() {
       busy = true;
       error = null;
+      projection = null;
+      simulation = null;
     });
     try {
       final s = await widget.repository.read('onboarding');
@@ -127,7 +130,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
     } finally {
       if (mounted) {
         setState(() => busy = false);
-        if (error != null && _scroll.hasClients) _scroll.jumpTo(0);
+        if (scroll.hasClients) scroll.jumpTo(0);
       }
     }
   }
@@ -292,9 +295,9 @@ class _PlanningScreenState extends State<PlanningScreen> {
     setState(() {
       busy = true;
       error = null;
-      if (!simulate) {
-        projection = null;
-      }
+      // A simulation also fetches a fresh baseline. Hide the previous snapshot
+      // while that basis is unknown, including after a stale/unavailable result.
+      projection = null;
       simulation = null;
     });
     try {
@@ -305,13 +308,19 @@ class _PlanningScreenState extends State<PlanningScreen> {
       if (simulate) {
         if (value('purchase_amount').isNotEmpty) {
           body.addAll({
-            'purchase_amount': value('purchase_amount'),
+            'purchase_amount':
+                projectionMoneyInput(value('purchase_amount')) ??
+                (throw const FormatException('Nominal pembelian tidak valid')),
             'purchase_on': value('purchase_on'),
           });
         }
         if (value('monthly_reduction').isNotEmpty) {
           body.addAll({
-            'monthly_reduction': value('monthly_reduction'),
+            'monthly_reduction':
+                projectionMoneyInput(value('monthly_reduction')) ??
+                (throw const FormatException(
+                  'Nominal pengurangan tidak valid',
+                )),
             'schedule_id': selectedSchedule,
           });
         }
@@ -327,7 +336,9 @@ class _PlanningScreenState extends State<PlanningScreen> {
         } else {
           projection = out;
         }
-        visibleDays = 30;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && scroll.hasClients) scroll.jumpTo(0);
       });
     } catch (e) {
       if (mounted) {
@@ -353,7 +364,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
           enabled: !busy && !unknownResult,
           optional: key == 'end_on',
         )
-      : TextField(
+      : UiTextField(
           controller: fields[key],
           decoration: InputDecoration(labelText: label),
         );
@@ -388,6 +399,17 @@ class _PlanningScreenState extends State<PlanningScreen> {
   );
   Widget scheduleSummary(Map<String, dynamic> version) {
     final rule = version['rule'] as Map<String, dynamic>;
+    if (rule['stopped'] == true) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Jadwal dihentikan'),
+          Text(
+            'Berlaku ${formatLedgerDay(version['effective_from'] as String?)}',
+          ),
+        ],
+      );
+    }
     const repeats = {
       'once': 'Sekali',
       'daily': 'Setiap hari',
@@ -418,29 +440,186 @@ class _PlanningScreenState extends State<PlanningScreen> {
         if (rule['category'] != null) Text('Kategori: ${rule['category']}'),
         if (rule['uncertainty'] != null)
           Text('Ketidakpastian: ${rule['uncertainty']}'),
-        if (rule['stopped'] == true) const Text('Jadwal dihentikan'),
       ],
     );
   }
 
-  Widget projectionView(Map<String, dynamic> p, String title) => UiPanel(
-    key: ValueKey('projection-result-$title'),
-    title: title,
-    icon: Icons.show_chart_rounded,
+  Widget periodControls() => ProjectionForm(
     children: [
-      Text(
-        'Status: ${p['status'] == 'complete' ? 'Jadwal telah dikonfirmasi' : 'Perlu ditinjau, angka bersyarat'}',
+      const Text(
+        'Dihitung dari jadwal yang Anda konfirmasi. Hasilnya bersyarat jika data belum lengkap.',
+        style: TextStyle(height: 1.5),
       ),
-      Text(
-        '${formatLedgerDay(p['starts_on'] as String?)} hingga ${formatLedgerDay(p['ends_on'] as String?)}',
+      UiFieldLabel(
+        label: 'Hitung sampai',
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF291E21),
+        ),
+        child: DropdownButtonFormField<String>(
+          initialValue: horizon,
+          isExpanded: true,
+          icon: const Icon(Icons.expand_more),
+          decoration: const InputDecoration(),
+          items: const [
+            DropdownMenuItem(value: '30d', child: Text('30 hari')),
+            DropdownMenuItem(value: '3m', child: Text('3 bulan')),
+            DropdownMenuItem(value: '6m', child: Text('6 bulan')),
+            DropdownMenuItem(value: '12m', child: Text('12 bulan')),
+          ],
+          onChanged: busy || stale
+              ? null
+              : (v) => setState(() {
+                  horizon = v!;
+                  projection = null;
+                  simulation = null;
+                }),
+        ),
       ),
-      Text(
-        'Batas aman pada proyeksi: ${p['forecast_below_safe'] == null
-            ? 'Belum dapat disimpulkan'
-            : p['forecast_below_safe'] == true
-            ? 'Di bawah batas'
-            : 'Tidak di bawah batas pada basis ini'}',
+      UiButton(
+        onPressed: busy || stale ? null : () => calculate(),
+        child: const Text(
+          'Hitung proyeksi',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
       ),
+    ],
+  );
+
+  Widget simulationControls() => ProjectionForm(
+    children: [
+      const ProjectionNotice(
+        text:
+            'Simulasi sementara. Tidak mengubah data yang sudah terkonfirmasi.',
+      ),
+      UiTextField(
+        inputKey: const PageStorageKey('simulation-purchase-input'),
+        labelStyle: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF291E21),
+        ),
+        controller: fields.putIfAbsent(
+          'purchase_amount',
+          () => TextEditingController(),
+        ),
+        enabled: !busy && !stale,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        onChanged: (_) => setState(() => simulation = null),
+        decoration: const InputDecoration(
+          labelText: 'Pembelian sekali',
+          prefixText: 'Rp  ',
+          hintText: '500.000',
+        ),
+      ),
+      CalendarField(
+        controller: fields.putIfAbsent(
+          'purchase_on',
+          () => TextEditingController(),
+        ),
+        label: 'Tanggal pembelian',
+        labelStyle: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF291E21),
+        ),
+        compact: true,
+        timezone: setup?['timezone'] as String? ?? 'UTC',
+        enabled: !busy && !stale,
+        optional: true,
+        onChanged: (_) => setState(() => simulation = null),
+      ),
+      UiFieldLabel(
+        label: 'Pengeluaran bulanan',
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF291E21),
+        ),
+        child: DropdownButtonFormField<String>(
+          initialValue: selectedSchedule,
+          isExpanded: true,
+          icon: const Icon(Icons.expand_more),
+          hint: const Text('Pilih jadwal'),
+          items: schedules
+              .where((s) {
+                final r = (s['versions'] as List).last['rule'];
+                return r['kind'] == 'expense' && r['repeat'] == 'monthly';
+              })
+              .map(
+                (s) => DropdownMenuItem(
+                  value: s['id'] as String,
+                  child: Text(
+                    (s['versions'] as List).last['rule']['source'] as String,
+                  ),
+                ),
+              )
+              .toList(),
+          onChanged: busy || stale
+              ? null
+              : (v) => setState(() {
+                  selectedSchedule = v;
+                  simulation = null;
+                }),
+        ),
+      ),
+      UiTextField(
+        inputKey: const PageStorageKey('simulation-reduction-input'),
+        labelStyle: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF291E21),
+        ),
+        controller: fields.putIfAbsent(
+          'monthly_reduction',
+          () => TextEditingController(),
+        ),
+        enabled: !busy && !stale,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        onChanged: (_) => setState(() => simulation = null),
+        decoration: const InputDecoration(
+          labelText: 'Pengurangan per bulan',
+          prefixText: 'Rp  ',
+          hintText: '200.000',
+        ),
+      ),
+      UiButton(
+        onPressed: busy || stale ? null : () => calculate(simulate: true),
+        child: const Text(
+          'Coba simulasi',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+      ),
+    ],
+  );
+
+  Widget projectionView(Map<String, dynamic> p, String title) => Column(
+    key: ValueKey('projection-result-$title'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (title == 'Skenario sementara')
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
+      if (p['status'] != 'complete')
+        const Padding(
+          padding: EdgeInsets.only(bottom: 12),
+          child: Text('Perlu ditinjau, angka proyeksi bersyarat.'),
+        ),
+      ProjectionChart(
+        key: ValueKey(p['as_of']),
+        initialWindow: 14,
+        timeline: (p['timeline'] as List).cast<Map<String, dynamic>>(),
+        minimumBalance: p['minimum_balance'] as String?,
+        minimumOn: p['minimum_on'] as String?,
+        maximumOn: p['maximum_on'] as String?,
+        safeBalance: p['safe_balance'] as String?,
+        occurrences: (p['occurrences'] as List).cast<Map<String, dynamic>>(),
+        history: (p['history'] as List? ?? const [])
+            .cast<Map<String, dynamic>>(),
+      ),
+      const SizedBox(height: 16),
+
+      ProjectionStatus(data: p),
       for (final issue in p['issues'] as List)
         Text(
           'Perlu ditinjau: ${issue == 'income_coverage_missing'
@@ -451,98 +630,23 @@ class _PlanningScreenState extends State<PlanningScreen> {
               ? 'Ada jadwal jatuh tempo yang belum diselesaikan.'
               : issue.toString().replaceFirst('income_unknown:', 'Pemasukan belum diketahui:').replaceFirst('expense_unknown:', 'Pengeluaran belum diketahui:')}',
         ),
-      ProjectionChart(
-        key: ValueKey(p['as_of']),
-        timeline: (p['timeline'] as List).cast<Map<String, dynamic>>(),
-      ),
-      ExpansionTile(
-        title: const Text('Rincian dan asumsi'),
-        tilePadding: EdgeInsets.zero,
-        shape: const Border(),
-        collapsedShape: const Border(),
-        children: [
-          Text('Saldo tercatat: ${formatIdr(p['recorded_balance'] as String)}'),
-          Text('Saldo akhir: ${formatIdr(p['ending_balance'] as String)}'),
-          Text('Saldo terendah: ${formatIdr(p['minimum_balance'] as String)}'),
-          Text(
-            'Diperbarui ${formatLedgerTime(p['as_of'] as String?, p['timezone'] as String? ?? 'UTC', time: true)}',
-          ),
-          Text(
-            'Tanggal pertama di bawah batas (bersyarat): ${p['forecast_below_safe'] == null
-                ? 'Belum dapat disimpulkan'
-                : p['first_below_safe'] == null
-                ? 'Tidak ada pada angka bersyarat'
-                : formatLedgerDay(p['first_below_safe'] as String?)}',
-          ),
-          for (final a in p['assumptions'] as List) Text('Asumsi: $a'),
-          for (final o in p['unresolved'] as List) ...[
-            Text(
-              'Belum selesai: ${o['occurrence_on']} · jatuh tempo ${o['due_on']} · sisa ${formatIdr(o['remaining'] as String)}',
-            ),
-            TextButton(
-              onPressed: busy || stale
-                  ? null
-                  : () {
-                      closed = o['closed'] as bool;
-                      begin('resolution', {
-                        'schedule_id': o['schedule_id'],
-                        'occurrence_on': o['occurrence_on'],
-                        'due_on': o['due_on'],
-                        'reason': o['reason'],
-                      });
-                    },
-              child: const Text('Tinjau occurrence jatuh tempo'),
-            ),
-          ],
-          ExpansionTile(
-            title: const Text('Tabel harian'),
-            children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: DataTable(
-                  columns: const [
-                    DataColumn(label: Text('Tanggal')),
-                    DataColumn(label: Text('Masuk')),
-                    DataColumn(label: Text('Keluar')),
-                    DataColumn(label: Text('Saldo')),
-                  ],
-                  rows: (p['timeline'] as List)
-                      .take(visibleDays)
-                      .map(
-                        (d) => DataRow(
-                          cells: [
-                            DataCell(Text(d['on'] as String)),
-                            for (final k in ['income', 'expense', 'balance'])
-                              DataCell(Text(formatIdr(d[k] as String))),
-                          ],
-                        ),
-                      )
-                      .toList(),
-                ),
-              ),
-              if ((p['timeline'] as List).length > visibleDays)
-                TextButton(
-                  onPressed: () => setState(() => visibleDays += 30),
-                  child: const Text('30 tanggal berikutnya'),
-                ),
-            ],
-          ),
-          ExpansionTile(
-            title: const Text('Sisa rencana jadwal'),
-            children: [
-              for (final o in p['occurrences'] as List)
-                ListTile(
-                  title: Text(o['source'] as String? ?? 'Jadwal'),
-                  subtitle: Text(
-                    'Identitas: ${o['schedule_id']}/${o['occurrence_on']}\nSisa ${formatIdr(o['remaining'] as String)} · ketidakpastian: ${o['uncertainty'] ?? 'Tidak dicatat'}',
-                  ),
-                ),
-            ],
-          ),
-        ],
+      ProjectionDetails(
+        data: p,
+        onReview: busy || stale
+            ? null
+            : (o) {
+                closed = o['closed'] as bool;
+                begin('resolution', {
+                  'schedule_id': o['schedule_id'],
+                  'occurrence_on': o['occurrence_on'],
+                  'due_on': o['due_on'],
+                  'reason': o['reason'],
+                });
+              },
       ),
     ],
   );
+
   @override
   Widget build(BuildContext context) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -552,12 +656,13 @@ class _PlanningScreenState extends State<PlanningScreen> {
       if (notifier != null && notifier.value != locked) notifier.value = locked;
     });
     return ListView(
+      key: const Key('planning-page'),
       controller: scroll,
       padding: const EdgeInsets.all(24),
       children: [
         if (busy) const UiSkeleton(),
         if (error != null) Text(error!),
-        if (widget.navigationLock == null)
+        if (widget.navigationLock == null && projection == null)
           TextButton(
             onPressed: busy || unknownResult ? null : widget.close,
             child: const Text('Kembali ke beranda'),
@@ -565,10 +670,11 @@ class _PlanningScreenState extends State<PlanningScreen> {
         if (setup != null) ...[
           if (!showProjection)
             const Align(alignment: Alignment.centerLeft, child: UiComingSoon()),
-          Text(
-            'Zona waktu: ${setup!['timezone']}',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          if (!showProjection || projection == null || form != null)
+            Text(
+              'Zona waktu: ${setup!['timezone']}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           const SizedBox(height: 12),
           if (form != null) ...[
             Text(
@@ -661,30 +767,32 @@ class _PlanningScreenState extends State<PlanningScreen> {
               ),
             ],
           ] else ...[
-            SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<bool>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: false, label: Text('Jadwal')),
-                  ButtonSegment(
-                    value: true,
-                    label: Text(
-                      'Proyeksi',
-                      key: Key('planning-projection-tab'),
+            if (!showProjection || projection == null)
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Jadwal')),
+                    ButtonSegment(
+                      value: true,
+                      label: Text(
+                        'Proyeksi',
+                        key: Key('planning-projection-tab'),
+                      ),
                     ),
-                  ),
-                ],
-                selected: {showProjection},
-                onSelectionChanged: busy || unknownResult
-                    ? null
-                    : (selection) {
-                        setState(() => showProjection = selection.single);
-                        widget.onProjectionChanged?.call(showProjection);
-                      },
+                  ],
+                  selected: {showProjection},
+                  onSelectionChanged: busy || unknownResult
+                      ? null
+                      : (selection) {
+                          setState(() => showProjection = selection.single);
+                          widget.onProjectionChanged?.call(showProjection);
+                        },
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
+            if (!showProjection || projection == null)
+              const SizedBox(height: 20),
             if (!showProjection) ...[
               UiButton(
                 onPressed: busy || stale ? null : scheduleForm,
@@ -800,28 +908,26 @@ class _PlanningScreenState extends State<PlanningScreen> {
                   child: const Text('Jatuh tempo berikutnya'),
                 ),
             ] else ...[
-              UiPanel(
-                title: 'Perkiraan saldo ke depan',
-                icon: Icons.show_chart_rounded,
-                children: [
-                  const Text(
-                    'Dari jadwal yang Anda konfirmasi. Hasil bersyarat jika data belum lengkap.',
+              if (projection != null)
+                projectionView(projection!, 'Perkiraan saldo'),
+              if (projection == null)
+                periodControls()
+              else
+                ExpansionTile(
+                  key: const PageStorageKey('projection-period'),
+                  title: const Text(
+                    'Periode proyeksi',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
-                  choice(
-                    horizon,
-                    ['30d', '3m', '6m', '12m'],
-                    (v) => setState(() {
-                      horizon = v!;
-                      projection = null;
-                      simulation = null;
-                    }),
+                  tilePadding: EdgeInsets.zero,
+                  shape: const Border(
+                    top: BorderSide(color: Color(0xFFEFE4E7)),
                   ),
-                  UiButton(
-                    onPressed: busy || stale ? null : () => calculate(),
-                    child: const Text('Hitung proyeksi'),
+                  collapsedShape: const Border(
+                    top: BorderSide(color: Color(0xFFEFE4E7)),
                   ),
-                ],
-              ),
+                  children: [periodControls()],
+                ),
               if (projection == null)
                 const UiPanel(
                   title: 'Belum ada hasil proyeksi',
@@ -831,89 +937,20 @@ class _PlanningScreenState extends State<PlanningScreen> {
                     ),
                   ],
                 ),
-              if (projection != null)
-                projectionView(projection!, 'Perkiraan saldo'),
-              UiPanel(
-                children: [
-                  ExpansionTile(
-                    title: const Text('Simulasi pengeluaran'),
-                    subtitle: const Text('Coba skenario tanpa mengubah data'),
-                    tilePadding: EdgeInsets.zero,
-                    shape: const Border(),
-                    collapsedShape: const Border(),
-                    children: [
-                      const Text(
-                        'Simulasi sementara; tidak mengubah data terkonfirmasi.',
-                      ),
-                      TextField(
-                        controller: fields.putIfAbsent(
-                          'purchase_amount',
-                          () => TextEditingController(),
-                        ),
-                        onChanged: (_) => setState(() => simulation = null),
-                        decoration: const InputDecoration(
-                          labelText: 'Pembelian sekali IDR (500000.00)',
-                        ),
-                      ),
-                      CalendarField(
-                        controller: fields.putIfAbsent(
-                          'purchase_on',
-                          () => TextEditingController(),
-                        ),
-                        label: 'Tanggal pembelian',
-                        timezone: setup?['timezone'] as String? ?? 'UTC',
-                        enabled: !busy && !stale,
-                        optional: true,
-                        onChanged: (_) => setState(() => simulation = null),
-                      ),
-                      DropdownButton<String>(
-                        isExpanded: true,
-                        value: selectedSchedule,
-                        hint: const Text('Pilih jadwal pengeluaran bulanan'),
-                        items: schedules
-                            .where((s) {
-                              final r = (s['versions'] as List).last['rule'];
-                              return r['kind'] == 'expense' &&
-                                  r['repeat'] == 'monthly';
-                            })
-                            .map(
-                              (s) => DropdownMenuItem(
-                                value: s['id'] as String,
-                                child: Text(
-                                  ((s['versions'] as List)
-                                          .last['rule']['source'])
-                                      as String,
-                                ),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: busy
-                            ? null
-                            : (v) => setState(() {
-                                selectedSchedule = v;
-                                simulation = null;
-                              }),
-                      ),
-                      TextField(
-                        controller: fields.putIfAbsent(
-                          'monthly_reduction',
-                          () => TextEditingController(),
-                        ),
-                        onChanged: (_) => setState(() => simulation = null),
-                        decoration: const InputDecoration(
-                          labelText:
-                              'Pengurangan per occurrence bulanan IDR (200000.00)',
-                        ),
-                      ),
-                      UiButton(
-                        onPressed: busy || stale
-                            ? null
-                            : () => calculate(simulate: true),
-                        child: const Text('Coba simulasi'),
-                      ),
-                    ],
-                  ),
-                ],
+
+              ExpansionTile(
+                key: const PageStorageKey('projection-simulation'),
+                title: const Text(
+                  'Simulasi pengeluaran',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text('Coba skenario tanpa mengubah data'),
+                tilePadding: EdgeInsets.zero,
+                shape: const Border(top: BorderSide(color: Color(0xFFEFE4E7))),
+                collapsedShape: const Border(
+                  top: BorderSide(color: Color(0xFFEFE4E7)),
+                ),
+                children: [simulationControls()],
               ),
               if (simulation != null) ...[
                 Text(
@@ -945,7 +982,58 @@ class _PlanningScreenState extends State<PlanningScreen> {
             ],
           ],
         ],
-        if (pending == null && !unknownResult)
+        if (showProjection &&
+            form == null &&
+            pending == null &&
+            !unknownResult) ...[
+          const Divider(height: 32),
+          LayoutBuilder(
+            builder: (context, c) {
+              final buttons = [
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Color(0xFF641F2D)),
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: busy
+                      ? null
+                      : () {
+                          setState(() => showProjection = false);
+                          widget.onProjectionChanged?.call(false);
+                        },
+                  child: const Text('Kelola jadwal'),
+                ),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Color(0xFF641F2D)),
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: busy ? null : _load,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Muat ulang'),
+                ),
+              ];
+              return MediaQuery.textScalerOf(context).scale(14) > 20
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: buttons,
+                    )
+                  : Row(
+                      children: [
+                        Expanded(child: buttons[0]),
+                        const SizedBox(width: 12),
+                        Expanded(child: buttons[1]),
+                      ],
+                    );
+            },
+          ),
+        ] else if (pending == null && !unknownResult)
           OutlinedButton(
             onPressed: busy ? null : _load,
             child: const Text('Muat ulang jadwal'),

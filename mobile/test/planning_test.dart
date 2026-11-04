@@ -1,3 +1,4 @@
+import 'package:hebat/ui/text_field.dart';
 import 'package:hebat/ui/calendar_field.dart';
 import 'package:hebat/ui/panels.dart';
 import 'dart:async';
@@ -16,6 +17,8 @@ class PlanningFake implements LedgerRepository {
   final operations = <LedgerOperation>[];
   String recordedBalance = '2000000.00';
   List<Map<String, dynamic>> timeline = [];
+  List<Map<String, dynamic>> scheduleItems = [];
+  bool readFailure = false;
   bool fail = false, conflict = false;
   Completer<Map<String, dynamic>>? delayed;
   final setup = <String, dynamic>{
@@ -30,7 +33,15 @@ class PlanningFake implements LedgerRepository {
   };
   @override
   Future<Map<String, dynamic>> read(String path) async {
+    if (readFailure) throw LedgerFailure.unavailable;
     if (path == 'onboarding') return setup;
+    if (path == 'schedules') {
+      return {
+        'financial_revision': 1,
+        'items': scheduleItems,
+        'next_cursor': null,
+      };
+    }
     if (path == 'dashboard') {
       return {
         'financial_revision': 1,
@@ -107,7 +118,13 @@ class PlanningFake implements LedgerRepository {
 }
 
 Future<void> tap(WidgetTester t, String text) async {
-  final target = find.text(text);
+  final target = text == 'Muat ulang jadwal'
+      ? find.byWidgetPredicate(
+          (w) =>
+              w is Text &&
+              (w.data == 'Muat ulang' || w.data == 'Muat ulang jadwal'),
+        )
+      : find.text(text);
   if (target.evaluate().isEmpty) {
     await t.scrollUntilVisible(
       target,
@@ -139,7 +156,12 @@ Future<void> fill(WidgetTester t, String label, String text) async {
     await t.pumpAndSettle();
     return;
   }
-  final f = find.widgetWithText(TextField, label);
+  final f = find.descendant(
+    of: find.byWidgetPredicate(
+      (w) => w is UiTextField && w.decoration.labelText == label,
+    ),
+    matching: find.byType(TextField),
+  );
   await t.ensureVisible(f);
   await t.enterText(f, text);
   t.testTextInput.hide();
@@ -147,6 +169,84 @@ Future<void> fill(WidgetTester t, String label, String text) async {
 }
 
 void main() {
+  for (final simulationFailure in [false, true]) {
+    testWidgets(
+      'old projection is removed after ${simulationFailure ? 'stale simulation' : 'failed refresh'}',
+      (t) async {
+        final repo = PlanningFake();
+        await t.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: PlanningScreen(
+                repository: repo,
+                close: () {},
+                initialProjection: true,
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        await tap(t, 'Hitung proyeksi');
+        await tap(t, 'Rincian dan asumsi');
+        expect(find.text('Rp1.900.000'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('projection-result-Perkiraan saldo')),
+          findsOneWidget,
+        );
+        if (simulationFailure) {
+          await tap(t, 'Simulasi pengeluaran');
+          await fill(t, 'Pembelian sekali', '500.000');
+          await fill(t, 'Tanggal pembelian', '2026-02-01');
+          repo.conflict = true;
+          await tap(t, 'Coba simulasi');
+          expect(repo.operations.last.body['purchase_amount'], '500000.00');
+        } else {
+          repo.readFailure = true;
+          await tap(t, 'Muat ulang jadwal');
+        }
+        expect(
+          find.byKey(const ValueKey('projection-result-Perkiraan saldo')),
+          findsNothing,
+        );
+        expect(t.takeException(), isNull);
+        repo.readFailure = false;
+        repo.conflict = false;
+        await tap(t, 'Muat ulang jadwal');
+        await tap(t, 'Hitung proyeksi');
+        expect(
+          find.byKey(const ValueKey('projection-result-Perkiraan saldo')),
+          findsOneWidget,
+        );
+      },
+    );
+  }
+  testWidgets('stopped schedules remain readable without financial fields', (
+    t,
+  ) async {
+    final repo = PlanningFake()
+      ..scheduleItems = [
+        {
+          'id': 'stopped',
+          'versions': [
+            {
+              'effective_from': '2026-01-01',
+              'effective_until': null,
+              'rule': {'stopped': true},
+            },
+          ],
+        },
+      ];
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PlanningScreen(repository: repo, close: () {}),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(find.text('Jadwal dihentikan'), findsOneWidget);
+  });
   testWidgets(
     'bottom navigation refreshes after a child and cannot abandon an uncertain write',
     (t) async {
@@ -254,23 +354,14 @@ void main() {
       await tap(t, 'Hitung proyeksi');
       expect(find.textContaining('Perlu ditinjau'), findsWidgets);
       expect(
-        find.text('Batas aman pada proyeksi: Belum dapat disimpulkan'),
+        find.text('Status batas aman belum dapat disimpulkan'),
         findsOneWidget,
       );
       await tap(t, 'Rincian dan asumsi');
-      expect(find.textContaining('Saldo akhir: -Rp400.000,00'), findsOneWidget);
-      expect(
-        find.text(
-          'Tanggal pertama di bawah batas (bersyarat): Belum dapat disimpulkan',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('-Rp400.000'), findsNWidgets(2));
+      expect(find.text('Belum dapat disimpulkan'), findsOneWidget);
       repo.conflict = true;
-      await t.scrollUntilVisible(
-        find.text('Hitung proyeksi'),
-        -300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tap(t, 'Periode proyeksi');
       await tap(t, 'Hitung proyeksi');
       expect(
         find.text('Proyeksi kedaluwarsa. Muat ulang dan tinjau.'),
@@ -378,7 +469,7 @@ void main() {
       await t.pumpAndSettle();
       await tap(t, 'Hitung proyeksi');
       await tap(t, 'Simulasi pengeluaran');
-      await fill(t, 'Pembelian sekali IDR (500000.00)', '500000.00');
+      await fill(t, 'Pembelian sekali', '500.000');
       expect(repo.operations.single.path, 'projections');
       expect(t.takeException(), isNull);
     },

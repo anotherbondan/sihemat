@@ -1,3 +1,5 @@
+import '../../ui/text_field.dart';
+import 'transaction_report_screen.dart';
 import 'package:flutter/material.dart';
 
 import 'ledger_repository.dart' hide canonicalMoneyInput;
@@ -21,11 +23,13 @@ class LedgerScreen extends StatefulWidget {
     this.pushPermissions,
     this.pushSession,
     this.resume = 0,
+    this.exampleData = false,
   });
   final LedgerRepository repository;
   final PushPermissionGateway? pushPermissions;
   final PushSession? pushSession;
   final int resume;
+  final bool exampleData;
   final Future<void> Function() logout;
   @override
   State<LedgerScreen> createState() => _LedgerScreenState();
@@ -45,6 +49,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
       correction = false;
   bool planningTab = false, projectionTab = false, assistantTab = false;
   bool warningsTab = false, profileTab = false;
+  bool reportTab = false;
   bool? displayedProjection;
   final expandedTransactions = <String>{};
   final transactionDetails = <String, Map<String, dynamic>>{};
@@ -574,7 +579,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
     }
   }
 
-  bool get focusedPage => editing || planningTab || assistantTab || warningsTab;
+  bool get focusedPage =>
+      editing || planningTab || assistantTab || warningsTab || reportTab;
   bool get homeVisible =>
       anchored && !focusedPage && !profileTab && !transactions && !leaving;
 
@@ -595,11 +601,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
     if (busy || leaving || pending != null || activeNavigationLock.value) {
       return;
     }
-    if (!profileTab && selectedSection == index) return;
+    if (!profileTab && !reportTab && selectedSection == index) return;
     final leavingChild = planningTab || assistantTab;
     if (index == 2) assistantLock.value = true;
     if (index == 3) planningLock.value = true;
     setState(() {
+      reportTab = false;
       transactions = index == 1;
       assistantTab = index == 2;
       planningTab = index == 3;
@@ -665,8 +672,22 @@ class _LedgerScreenState extends State<LedgerScreen> {
     appBar: warningsTab && !leaving
         ? null
         : AppBar(
-            flexibleSpace: const UiHeaderBackdrop(),
-            centerTitle: focusedPage || profileTab,
+            flexibleSpace: planningTab
+                ? const ColoredBox(
+                    color: Color(0xFF6B1D35),
+                    child: SizedBox.expand(),
+                  )
+                : const UiHeaderBackdrop(),
+            centerTitle: planningTab ? false : focusedPage || profileTab,
+            titleTextStyle: planningTab
+                ? const TextStyle(
+                    color: Colors.white,
+                    fontFamily: 'GeistSans',
+                    package: 'shadcn_flutter',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  )
+                : null,
             title: Text(
               editing || setup != null && !anchored
                   ? anchorForm
@@ -684,18 +705,48 @@ class _LedgerScreenState extends State<LedgerScreen> {
                   ? 'Asisten'
                   : planningTab
                   ? (displayedProjection ?? projectionTab)
-                        ? 'Proyeksi'
+                        ? 'Proyeksi saldo'
                         : 'Jadwal'
                   : profileTab
                   ? 'Profil akun'
                   : transactions
-                  ? 'Transaksi'
+                  ? reportTab
+                        ? 'Laporan transaksi'
+                        : 'Transaksi'
                   : 'Beranda',
             ),
-            leading: (profileTab || planningTab && !projectionTab) && !editing
-                ? BackButton(onPressed: busy ? null : () => _selectSection(0))
+            leading: (reportTab || profileTab || planningTab) && !editing
+                ? BackButton(
+                    onPressed: busy
+                        ? null
+                        : () => _selectSection(reportTab ? 1 : 0),
+                  )
                 : null,
             actions: [
+              if (planningTab && widget.exampleData)
+                Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0x2EFFFFFF),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Text(
+                        'Contoh data',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               if (leaving)
                 TextButton(
                   onPressed: busy ? null : _logout,
@@ -761,7 +812,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (transactions)
+                  if (transactions && !reportTab)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
                       child: SizedBox(
@@ -850,6 +901,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 _load();
               },
             )
+          : reportTab && !leaving
+          ? TransactionReportScreen(repository: widget.repository)
           : ListView(
               controller: contentScroll,
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -876,8 +929,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           title: 'Saldo yang Anda miliki',
                           icon: Icons.account_balance_wallet_outlined,
                           children: [
-                            TextField(
-                              key: const Key('opening-amount'),
+                            UiTextField(
+                              inputKey: const Key('opening-amount'),
                               controller: amount,
                               enabled: !busy && !needsReload,
                               keyboardType:
@@ -888,7 +941,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                               textInputAction: TextInputAction.done,
                               onSubmitted: (_) =>
                                   FocusManager.instance.primaryFocus?.unfocus(),
-                              style: Theme.of(context).textTheme.headlineSmall
+                              style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(fontWeight: FontWeight.w600),
                               decoration: InputDecoration(
                                 labelText: 'Saldo awal',
@@ -919,7 +972,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                             const Text(
                               'Saldo minimum yang ingin Anda jaga. Bisa diatur nanti.',
                             ),
-                            TextField(
+                            UiTextField(
                               controller: safe,
                               enabled: !busy && !needsReload,
                               keyboardType:
@@ -962,8 +1015,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                   ? null
                                   : (v) => setState(() => kind = v!),
                             ),
-                            TextField(
-                              key: const Key('transaction-amount'),
+                            UiTextField(
+                              inputKey: const Key('transaction-amount'),
                               controller: amount,
                               enabled: !busy,
                               keyboardType:
@@ -973,7 +1026,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                               textInputAction: TextInputAction.done,
                               onSubmitted: (_) =>
                                   FocusManager.instance.primaryFocus?.unfocus(),
-                              style: Theme.of(context).textTheme.headlineSmall
+                              style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(fontWeight: FontWeight.w600),
                               decoration: InputDecoration(
                                 labelText: 'Nominal',
@@ -1009,7 +1062,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         UiPanel(
                           title: 'Keterangan (opsional)',
                           children: [
-                            TextField(
+                            UiTextField(
                               controller: category,
                               maxLength: 80,
                               enabled: !busy,
@@ -1019,7 +1072,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                 border: OutlineInputBorder(),
                               ),
                             ),
-                            TextField(
+                            UiTextField(
                               controller: note,
                               maxLength: 500,
                               enabled: !busy,
@@ -1042,7 +1095,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                 'Sumber dan penandaan opsional',
                               ),
                               children: [
-                                TextField(
+                                UiTextField(
                                   controller: incomeSource,
                                   maxLength: 120,
                                   onChanged: (_) => metadataTouched = true,
@@ -1139,7 +1192,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                             () => selectedOccurrence = v,
                                           ),
                                   ),
-                                  TextField(
+                                  UiTextField(
                                     controller: allocationAmount,
                                     decoration: const InputDecoration(
                                       labelText:
@@ -1348,6 +1401,17 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         warnings: busy ? null : _showWarnings,
                       ),
                     if (transactions) ...[
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.bar_chart_rounded),
+                        title: const Text('Laporan transaksi'),
+                        subtitle: const Text('Ringkasan bulanan dan arus kas'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: busy || needsReload
+                            ? null
+                            : () => setState(() => reportTab = true),
+                      ),
+                      const SizedBox(height: 16),
                       if (items.isEmpty) const Text('Belum ada transaksi.'),
                       if (!ledgerZoneSupported(setup!['timezone'] as String))
                         Text(

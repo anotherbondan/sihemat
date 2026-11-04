@@ -1,3 +1,4 @@
+import 'package:hebat/ui/text_field.dart';
 import 'package:hebat/ui/calendar_field.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -70,7 +71,12 @@ Future<void> fill(WidgetTester t, String label, String value) async {
       : label;
   final f = label == 'Teks transaksi'
       ? find.byKey(const Key('assistant-message-input'))
-      : find.widgetWithText(TextField, actualLabel);
+      : find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is UiTextField && w.decoration.labelText == actualLabel,
+          ),
+          matching: find.byType(TextField),
+        );
   if (f.evaluate().isEmpty) {
     await t.scrollUntilVisible(
       f,
@@ -189,7 +195,8 @@ void main() {
       await t.pumpAndSettle();
       await select(t, '3 bulan');
       await tapText(t, 'Hitung proyeksi');
-      await waitText(t, 'Saldo akhir: Rp200.000,00');
+      await tapText(t, 'Rincian dan asumsi');
+      await waitText(t, 'Rp200.000');
       await tapText(t, 'Kembali ke beranda');
       await waitText(t, 'Tambah transaksi');
       await tapText(t, 'Tambah transaksi');
@@ -227,10 +234,11 @@ void main() {
       await t.pumpAndSettle();
       await select(t, '3 bulan');
       await tapText(t, 'Hitung proyeksi');
-      await waitText(t, 'Saldo akhir: Rp150.000,00');
+      await tapText(t, 'Rincian dan asumsi');
+      await waitText(t, 'Rp150.000');
       final revision = (await repo.read('onboarding'))['financial_revision'];
       await tapText(t, 'Simulasi pengeluaran');
-      await fill(t, 'Pembelian sekali IDR (500000.00)', '500000.00');
+      await fill(t, 'Pembelian sekali', '500000.00');
       await fill(t, 'Tanggal pembelian YYYY-MM-DD', tomorrow);
       await tapText(t, 'Coba simulasi');
       await t.pump(const Duration(seconds: 1));
@@ -241,18 +249,14 @@ void main() {
       );
       await waitText(t, 'Selisih saldo akhir: -Rp500.000,00');
       expect((await repo.read('onboarding'))['financial_revision'], revision);
-      await fill(t, 'Pembelian sekali IDR (500000.00)', '');
+      await fill(t, 'Pembelian sekali', '');
       final monthly = find.byType(DropdownButton<String>).last;
       await t.ensureVisible(monthly);
       await t.pump(const Duration(milliseconds: 500));
       await t.tap(monthly);
       await t.pumpAndSettle();
       await select(t, 'Sewa sintetis M4');
-      await fill(
-        t,
-        'Pengurangan per occurrence bulanan IDR (200000.00)',
-        '200000.00',
-      );
+      await fill(t, 'Pengurangan per bulan', '200000.00');
       await tapText(t, 'Coba simulasi');
       await t.pump(const Duration(seconds: 1));
       await t.scrollUntilVisible(
@@ -263,9 +267,13 @@ void main() {
       await waitText(t, 'Selisih saldo akhir: Rp600.000,00');
       expect((await repo.read('onboarding'))['financial_revision'], revision);
       await tapText(t, 'Buka edit jadwal untuk review terpisah');
-      final proposed = find.widgetWithText(
-        TextField,
-        'Nominal estimasi IDR (600000.00)',
+      final proposed = find.descendant(
+        of: find.byWidgetPredicate(
+          (w) =>
+              w is UiTextField &&
+              w.decoration.labelText == 'Nominal estimasi IDR (600000.00)',
+        ),
+        matching: find.byType(TextField),
       );
       await t.ensureVisible(proposed);
       expect(t.widget<TextField>(proposed).controller!.text, '400000.00');

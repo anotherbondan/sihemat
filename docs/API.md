@@ -1,5 +1,28 @@
 # Kontrak API draft v0.2
 
+## 4 November transaction report
+
+Authenticated, read-only `GET /api/v1/transaction-report?month=2026-10-01` accepts
+the first date of a calendar month; omission selects the current account-local
+month. Future, non-first-day and wholly pre-anchor periods return422. Missing
+opening anchor returns409. The owner-profile lock, one server as_of and active
+owner-only ledger rows supply the entire report; response uses Cache-Control:no-store.
+
+4 November report refinement: `net_cashflow` is an exact decimal string computed
+by the backend as confirmed period income minus expense; `cashflow_status` is
+`surplus`, `deficit` or `balanced`. It excludes the opening balance and preserves
+partial coverage. Presentation may hide zero cents but must preserve nonzero cents.
+
+`summary` is the existing Dashboard DTO (including revision/timezone/as_of and
+period closing versus current recorded balance). `months` contains up to six
+calendar months ending at the selected month, with exact income/expense strings
+and partial_coverage. Wholly pre-anchor months have null totals, never invented
+zero history. Current month ends at server today. `items` contains the latest20
+transactions of the selected local month (occurred_at DESC, id DESC); `has_more`
+signals truncation of this preview only, never of the totals. `earliest_month`
+and `latest_month` constrain month navigation. No ledger/revision/receipt writes,
+LLM calls, schedule assumptions or warning changes occur.
+
 3 November provider diagnostics/fallback: assistant message `provider_metadata`
 now carries safe `failure_category`/`http_status` on failure, actual attempted
 model and `fallback_attempted` where applicable. Success records actual provider,
@@ -7,6 +30,27 @@ model and `fallback_used`; a fallback success also records the primary failure
 category/status. No raw provider body, exception text or credential is returned.
 Privacy-blocked replies use an actionable Indonesian message; other failures
 retain manual entry. Ledger confirmation and idempotency interfaces are unchanged.
+
+## 4 November chart display metadata
+
+`Day.daily_change` is an optional exact decimal-string net for that date,
+computed on the backend. It is null on the opening-anchor day because there is
+no known prior close; today's history change is partial through as_of.
+`Projection.minimum_on` / `maximum_on` identify the earliest future date tied
+for the lowest/highest projected daily close. These additive fields support
+chart summaries and schedule-source annotations. Existing minimum_balance,
+forecast/risk logic, ownership and write semantics are unchanged.
+
+## 4 November projection history
+
+Projection responses (including simulation baseline/scenario) additionally contain
+`history`, daily `{on, income, expense, balance}` entries using exact money strings.
+The range is30 days or3/6/12 calendar months before local as_of, capped by the
+opening anchor, through as_of's local date. Today's value is partial through as_of;
+its balance equals recorded_balance. Dates before the anchor are not fabricated.
+History uses the same owner-filtered, non-deleted ledger and locked revision as
+the forecast; scenarios do not alter it. `timeline` remains future dates only,
+so existing forecast minima, risks and assumptions retain their meaning.
 
 ## 2 November release-feature additions
 

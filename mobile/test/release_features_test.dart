@@ -296,7 +296,7 @@ void main() {
       );
       await t.pumpAndSettle();
       await planning.tap(t, 'Simulasi pengeluaran');
-      await planning.fill(t, 'Pembelian sekali IDR (500000.00)', '500000.00');
+      await planning.fill(t, 'Pembelian sekali', '500000.00');
       await planning.fill(t, 'Tanggal pembelian YYYY-MM-DD', '2026-11-03');
       expect(repo.operations, isEmpty);
       await planning.tap(t, 'Coba simulasi');
@@ -371,7 +371,7 @@ void main() {
       await planning.tap(t, 'Simulasi pengeluaran');
       final select = find.widgetWithText(
         DropdownButton<String>,
-        'Pilih jadwal pengeluaran bulanan',
+        'Pilih jadwal',
       );
       await t.scrollUntilVisible(
         select,
@@ -384,11 +384,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Synthetic rent').last);
       await t.pumpAndSettle();
-      await planning.fill(
-        t,
-        'Pengurangan per occurrence bulanan IDR (200000.00)',
-        '200000.00',
-      );
+      await planning.fill(t, 'Pengurangan per bulan', '200000.00');
       await planning.tap(t, 'Coba simulasi');
       expect(repo.operations.single.path, 'simulations');
       expect(repo.operations.single.body['monthly_reduction'], '200000.00');

@@ -1,3 +1,4 @@
+import '../../ui/text_field.dart';
 import 'package:flutter/material.dart';
 import 'display_time.dart';
 
@@ -196,8 +197,8 @@ class _EffectiveTimeFieldState extends State<EffectiveTimeField> {
   }
 
   @override
-  Widget build(BuildContext context) => TextField(
-    key: const ValueKey('effective-time-display'),
+  Widget build(BuildContext context) => UiTextField(
+    inputKey: const ValueKey('effective-time-display'),
     controller: _display,
     readOnly: true,
     enabled: widget.enabled && !_picking,

@@ -114,6 +114,17 @@ void main() {
         await t.pumpAndSettle();
       }
       await capture(label.toLowerCase());
+      if (label == 'Transaksi') {
+        await press(find.text('Laporan transaksi'));
+        await capture('laporan-transaksi');
+        await t.drag(
+          find.byKey(const Key('transaction-report-page')),
+          const Offset(0, -420),
+        );
+        await t.pumpAndSettle();
+        await capture('laporan-transaksi-detail');
+        await press(find.byType(BackButton));
+      }
     }
     for (final page in [
       'profil',

@@ -100,6 +100,14 @@ class TransactionTimeField extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               final dateButton = OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
                 key: const Key('transaction-date'),
                 onPressed: enabled ? date : null,
                 icon: const Icon(Icons.calendar_today_outlined),
@@ -113,6 +121,14 @@ class TransactionTimeField extends StatelessWidget {
                 ),
               );
               final timeButton = OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
                 key: const Key('transaction-time'),
                 onPressed: enabled ? time : null,
                 icon: const Icon(Icons.schedule_outlined),

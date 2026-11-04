@@ -369,3 +369,75 @@ and To Be Soon marker without deleting confirmed data or disabling existing flow
 Replace all progress bars/spinners with a reusable static UiSkeleton, including
 compact button placeholders and accessible loading labels. No animation is needed
 to communicate loading; controls retain existing busy/retry/confirmation locks.
+
+
+2026-11-04 projection reference (confirmed user direction): one connected chart,
+brick-red history followed by green future projection; history duration follows
+the selected forecast horizon. Engineering presentation details: history uses
+30 prior calendar days or subtracts3/6/12 calendar months with existing month-end
+clamping, ending at the same server as_of. Truncate at the confirmed opening
+anchor rather than inventing earlier balances. Daily history uses the current
+confirmed ledger, including current edits/deletions, not past revision snapshots;
+today is only through as_of. History is identical for baseline and scenario.
+The existing owner-locked snapshot supplies history and forecast together; no new
+write, provider, dependency, financial assumption or forecast formula.
+
+2026-11-04 transaction report (user direction): add a report entry within
+Transactions, following the supplied visual reference while retaining the HEBAT
+palette. Engineering display defaults: account-local monthly reports, six months
+of income/expense bars, and latest20 selected-month records. Reuse existing ledger
+reconciliation for every total and ending balance. Missing pre-anchor history is
+null, with partial coverage explained. The reference's bank card, bank branding
+and payment-failure states are not account data and are not introduced. Reporting
+is read-only; export formats are outside this slice.
+
+
+2026-11-04 chart refinement (confirmed user direction, supersedes the green future
+style above): use one brand-maroon accent, solid history and dashed projection.
+Dynamic visual Y extent uses min/max of visible points with10% span padding;
+flat series use10% absolute-value padding (minimum1 rupiah). Zero/safe-threshold
+lines appear only within this extent. This is pixel normalization, not a new
+financial formula. Every gridline is labeled. Remove per-point markers, legends
+and explanatory footer; keep reference/selected markers and an info sheet.
+7H/14H/30H are local viewing windows on either side of the reference date;
+All preserves the existing complete backend horizon. They do not rebase history,
+change assumptions or send mutations. Minimum/date and exact daily changes come
+from the backend. First anchor day has no previous-day comparison; reference-day
+change is labeled partial through as_of. Annotate only available confirmed schedule
+sources at forecast extrema; do not infer salary/categories or generate a
+statistical uncertainty band without calibrated evidence.
+
+2026-11-04 report refinement (user direction): prioritize selected-month income,
+expense and net cashflow below the closing balance, then the six-month trend.
+Use maroon versus warm-gray bars with a common exact maximum, selected-column
+highlight, exact selected labels, clear disabled month navigation and48px targets.
+Hide only zero fractional currency digits. Label synthetic preview data explicitly;
+never infer that real round-number balances are examples. Net is deterministic
+period income minus expense, not a new baseline or ledger mutation.
+
+2026-11-04 report bar preference: user prefers the earlier slim maroon/rose
+style.9px bars replace20px maroon/gray bars; bold/underlined month replaces
+filled selection columns. Keep shared scale, exact labels and net summary.
+
+
+2026-11-04 user-supplied full projection-page composition: left-aligned maroon
+header, selected value above chart, right-hand Y labels, joined range control and
+signed compact schedule list; real page screenshot must include bottom content.
+Keep established Geist font rather than adding an external font dependency.
+Default14-day view means up to14 total daily points centered at the reference;
+7/30 are equivalent local windows. Without historical points, show the requested
+number of future days. Full horizon and original30d/3m/6m/12m computation choices
+remain available separately. This supersedes the earlier per-side window default.
+The sample HTML's uncertainty band is visual reference data, not evidence of a
+calibrated model. Do not claim that decorative shading is an uncertainty range.
+
+
+2026-11-04 supplied projection-details image: use paired facts, conditional-status
+card, assumption bullets, compact full-width daily table and labeled outlined
+simulation fields with Rp placeholders. Remove repeated raw identifiers from the
+schedule display while retaining real source/date/uncertainty and due-item review.
+Formatting is exact: zero decimals hidden, nonzero cents retained, zero daily
+inflow/outflow shown as dash; no recalculated forecasts in Flutter. Explicit grouped
+IDR inputs are normalized reversibly to canonical strings; placeholders are not
+prefilled amounts. Unknown risk still says it cannot be concluded. No research
+finding, calibrated uncertainty or new financial assumption is implied by the UI.

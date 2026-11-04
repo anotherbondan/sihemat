@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'text_field.dart';
 import '../features/ledger/display_time.dart';
 
 /// Calendar dates stay date-only strings, without device timezone conversion.
@@ -11,10 +12,13 @@ class CalendarField extends StatelessWidget {
     this.enabled = true,
     this.optional = false,
     this.onChanged,
+    this.labelStyle,
+    this.compact = false,
   });
   final TextEditingController controller;
   final String label, timezone;
-  final bool enabled, optional;
+  final bool enabled, optional, compact;
+  final TextStyle? labelStyle;
   final ValueChanged<String>? onChanged;
 
   @override
@@ -45,34 +49,40 @@ class CalendarField extends StatelessWidget {
         onChanged?.call(date);
       }
 
-      return InputDecorator(
-        isEmpty: value.text.isEmpty,
-        decoration: InputDecoration(
-          floatingLabelBehavior: FloatingLabelBehavior.always,
-          labelText: label,
-          enabled: enabled,
-          suffixIcon: optional && value.text.isNotEmpty
-              ? IconButton(
-                  tooltip: 'Hapus $label',
-                  onPressed: !enabled
-                      ? null
-                      : () {
-                          controller.clear();
-                          onChanged?.call('');
-                        },
-                  icon: const Icon(Icons.close),
-                )
-              : null,
-        ),
-        child: TextButton.icon(
-          onPressed: enabled ? pick : null,
-          style: TextButton.styleFrom(
-            alignment: Alignment.centerLeft,
-            padding: EdgeInsets.zero,
+      return UiFieldLabel(
+        label: label,
+        style: labelStyle,
+        child: InputDecorator(
+          isEmpty: value.text.isEmpty,
+          decoration: InputDecoration(
+            enabled: enabled,
+            suffixIcon: optional && value.text.isNotEmpty
+                ? IconButton(
+                    tooltip: 'Hapus $label',
+                    onPressed: !enabled
+                        ? null
+                        : () {
+                            controller.clear();
+                            onChanged?.call('');
+                          },
+                    icon: const Icon(Icons.close),
+                  )
+                : null,
           ),
-          icon: const Icon(Icons.calendar_month_outlined),
-          label: Text(
-            value.text.isEmpty ? 'Pilih tanggal' : formatLedgerDay(value.text),
+          child: TextButton.icon(
+            onPressed: enabled ? pick : null,
+            style: TextButton.styleFrom(
+              alignment: Alignment.centerLeft,
+              padding: EdgeInsets.zero,
+              minimumSize: compact ? const Size(0, 24) : null,
+              tapTargetSize: compact ? MaterialTapTargetSize.shrinkWrap : null,
+            ),
+            icon: const Icon(Icons.calendar_month_outlined),
+            label: Text(
+              value.text.isEmpty
+                  ? 'Pilih tanggal'
+                  : formatLedgerDay(value.text),
+            ),
           ),
         ),
       );

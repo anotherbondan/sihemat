@@ -2266,6 +2266,108 @@
         }
       }
     },
+    "/api/v1/transaction-report": {
+      "get": {
+        "summary": "Transaction Report",
+        "operationId": "transaction_report_api_v1_transaction_report_get",
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/api/v1/transactions/{item_id}": {
       "patch": {
         "summary": "Update",
@@ -5040,6 +5142,17 @@
           "balance": {
             "type": "string",
             "title": "Balance"
+          },
+          "daily_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Change"
           }
         },
         "type": "object",
@@ -6214,6 +6327,30 @@
             "type": "string",
             "title": "Minimum Balance"
           },
+          "minimum_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum On"
+          },
+          "maximum_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum On"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -6256,6 +6393,13 @@
             },
             "type": "array",
             "title": "Timeline"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            },
+            "type": "array",
+            "title": "History"
           }
         },
         "type": "object",
@@ -6328,6 +6472,49 @@
           "dependencies"
         ],
         "title": "ReadyHealth"
+      },
+      "ReportMonth": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "income": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income"
+          },
+          "expense": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense"
+          },
+          "partial_coverage": {
+            "type": "boolean",
+            "title": "Partial Coverage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "income",
+          "expense",
+          "partial_coverage"
+        ],
+        "title": "ReportMonth"
       },
       "ResolutionInput": {
         "properties": {
@@ -7075,6 +7262,66 @@
           "financial_revision"
         ],
         "title": "TransactionPage"
+      },
+      "TransactionReport": {
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/Dashboard"
+          },
+          "net_cashflow": {
+            "type": "string",
+            "title": "Net Cashflow"
+          },
+          "cashflow_status": {
+            "type": "string",
+            "enum": [
+              "surplus",
+              "deficit",
+              "balanced"
+            ],
+            "title": "Cashflow Status"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/ReportMonth"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          },
+          "earliest_month": {
+            "type": "string",
+            "format": "date",
+            "title": "Earliest Month"
+          },
+          "latest_month": {
+            "type": "string",
+            "format": "date",
+            "title": "Latest Month"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "net_cashflow",
+          "cashflow_status",
+          "months",
+          "items",
+          "has_more",
+          "earliest_month",
+          "latest_month"
+        ],
+        "title": "TransactionReport"
       },
       "Warning": {
         "properties": {

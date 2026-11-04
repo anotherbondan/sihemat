@@ -1,4 +1,5 @@
 import '../features/ledger/ledger_repository.dart';
+import 'transaction_report_fixture.dart';
 
 /// Local-only data used by the laptop UI preview.
 ///
@@ -44,6 +45,13 @@ class DesignLedgerRepository implements LedgerRepository {
   @override
   Future<Map<String, dynamic>> read(String path) async {
     final clean = path.split('?').first;
+    if (clean == 'transaction-report') {
+      final selected = Uri.parse(path).queryParameters['month'];
+      if (selected != null && selected != '2026-10-01') {
+        throw LedgerFailure.unavailable;
+      }
+      return {...transactionReportFixture, 'is_example': true};
+    }
     if (clean == 'onboarding') {
       return _revisioned({
         'timezone': 'Asia/Jakarta',

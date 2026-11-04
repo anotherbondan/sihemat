@@ -131,16 +131,30 @@ final hebatMaterialTheme = ThemeData(
   ),
   inputDecorationTheme: InputDecorationTheme(
     filled: true,
-    fillColor: hebatSoft,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+    fillColor: hebatColors.background,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+    hintStyle: const TextStyle(color: Color(0xFF8B8185), fontSize: 14),
+    helperStyle: const TextStyle(fontSize: 12, color: Color(0xFF786B70)),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide(color: hebatColors.input),
+      borderRadius: BorderRadius.circular(6),
+      borderSide: const BorderSide(color: Color(0xFFCEC6C9)),
     ),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide(color: hebatColors.ring, width: 2),
+      borderRadius: BorderRadius.circular(6),
+      borderSide: BorderSide(color: hebatColors.ring, width: 1.5),
+    ),
+    disabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(6),
+      borderSide: const BorderSide(color: hebatBorder),
+    ),
+    errorBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(6),
+      borderSide: BorderSide(color: hebatColors.destructive),
+    ),
+    focusedErrorBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(6),
+      borderSide: BorderSide(color: hebatColors.destructive, width: 1.5),
     ),
   ),
   filledButtonTheme: FilledButtonThemeData(

@@ -18,6 +18,7 @@ from app.services.ledger import (
     TransactionInput,
     TransactionPage,
 )
+from app.services.transaction_report import TransactionReport
 
 
 def ledger_router(settings, current_identity):
@@ -61,6 +62,10 @@ def ledger_router(settings, current_identity):
         limit: Annotated[int, Query(ge=1, le=100)] = 50,
     ):
         return service.list(identity, start, end, category, cursor, limit)
+
+    @router.get("/transaction-report", response_model=TransactionReport)
+    def transaction_report(identity: owner, month: date | None = None):
+        return service.report(identity, month)
 
     @router.post("/transactions", response_model=Mutation)
     def create(body: TransactionInput, identity: owner, operation_key: key):

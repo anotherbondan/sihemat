@@ -1,3 +1,4 @@
+import '../../ui/text_field.dart';
 import '../../ui/calendar_field.dart';
 import '../ledger/transaction_time_field.dart';
 import 'package:flutter/material.dart';
@@ -375,7 +376,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     );
   }
 
-  Widget field(String key, String label) => TextField(
+  Widget field(String key, String label) => UiTextField(
     controller: fields[key],
     enabled: !busy && !unknown,
     decoration: InputDecoration(labelText: label),
@@ -457,7 +458,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.surface,
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: BorderRadius.circular(6),
           border: Border.all(color: colors.outlineVariant),
         ),
         child: Padding(
@@ -466,8 +467,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
-                child: TextField(
-                  key: const Key('assistant-message-input'),
+                child: UiTextField(
+                  inputKey: const Key('assistant-message-input'),
                   controller: text,
                   enabled: !blocked,
                   minLines: 1,

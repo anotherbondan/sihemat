@@ -268,6 +268,7 @@ class _HebatAppState extends State<HebatApp> with WidgetsBindingObserver {
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => LedgerScreen(
+            exampleData: widget.designMode,
             repository: _ledger!,
             logout: _logout,
             pushPermissions: widget.pushPermissions,

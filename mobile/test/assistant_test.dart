@@ -1,3 +1,4 @@
+import 'package:hebat/ui/text_field.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -333,9 +334,13 @@ void main() {
       final repo = AssistantFake();
       await open(t, repo);
       await tap(t, 'Koreksi dan review draft');
-      final input = find.widgetWithText(
-        TextField,
-        'Nominal draft IDR (500000.00)',
+      final input = find.descendant(
+        of: find.byWidgetPredicate(
+          (w) =>
+              w is UiTextField &&
+              w.decoration.labelText == 'Nominal draft IDR (500000.00)',
+        ),
+        matching: find.byType(TextField),
       );
       await t.ensureVisible(input);
       await t.enterText(input, '450000.00');
@@ -371,9 +376,13 @@ void main() {
     };
     await open(t, repo);
     await tap(t, 'Koreksi dan review draft');
-    final input = find.widgetWithText(
-      TextField,
-      'Nominal draft IDR (500000.00)',
+    final input = find.descendant(
+      of: find.byWidgetPredicate(
+        (w) =>
+            w is UiTextField &&
+            w.decoration.labelText == 'Nominal draft IDR (500000.00)',
+      ),
+      matching: find.byType(TextField),
     );
     await t.ensureVisible(input);
     expect(t.widget<TextField>(input).controller!.text, isEmpty);

@@ -308,6 +308,23 @@ class LedgerService:
     def write(self, identity, key, operation, body, item_id=None):
         return self.run(identity, self.financial_command(key, operation, body, item_id))
 
+    def report(self, identity, month=None):
+        from app.services.transaction_report import transaction_report
+
+        return self.run(
+            identity,
+            lambda c, p, o: transaction_report(
+                p,
+                c.execute(
+                    "SELECT * FROM ledger_transactions WHERE firebase_project_id=%s "
+                    "AND owner_uid=%s AND deleted_at IS NULL",
+                    o,
+                ).fetchall(),
+                datetime.now(UTC),
+                month,
+            ),
+        )
+
     def financial_command(self, key, operation, body, item_id=None, receipt_payload=None):
         """Compose an explicit ledger write into a caller's existing locked unit of work."""
         payload = body.model_dump(mode="json") if isinstance(body, BaseModel) else body

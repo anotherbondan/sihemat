@@ -111,6 +111,9 @@ def test_independent_reconciliation_simulation_and_risk_fixture():
     occ[0].due_on = date(2026, 2, 1)
     baseline = forecast(p, ledger, occ, planning, now, "3m")
     assert baseline.status == "complete"
+    assert baseline.minimum_on == min(baseline.timeline, key=lambda d: Decimal(d.balance)).on
+    assert baseline.maximum_on == max(baseline.timeline, key=lambda d: Decimal(d.balance)).on
+    assert baseline.timeline[0].daily_change == "-500000.00"
     for key, value in fixture["expected_baseline"].items():
         assert getattr(baseline, key) == value
     purchase = SimulationInput(
@@ -695,3 +698,69 @@ def test_final_inclusive_day_purchase_and_dst_calendar():
             date(9999, 12, 31),
         )
     ) == [date(9999, 12, 31)]
+
+
+@pytest.mark.parametrize(
+    "horizon,start",
+    [
+        ("30d", date(2026, 2, 28)),
+        ("3m", date(2025, 12, 30)),
+        ("6m", date(2025, 9, 30)),
+        ("12m", date(2025, 3, 30)),
+    ],
+)
+def test_history_calendar_window_and_exact_bridge(horizon, start):
+    p, _, occ, ledger, planning = pure_basis()
+    p["opening_at"] = datetime(2024, 1, 1, tzinfo=UTC)
+    now = datetime(2026, 3, 29, 17, 30, tzinfo=UTC)  # March30 Jakarta
+    ledger += [
+        dict(amount=Decimal("3000000.01"), kind="expense", occurred_at=now),
+        dict(amount=Decimal("999.99"), kind="income", occurred_at=now + timedelta(seconds=1)),
+        dict(amount=Decimal("999.99"), kind="income", occurred_at=p["opening_at"]),
+    ]
+    result = forecast(p, ledger, occ, planning, now, horizon)
+    assert result.history[0].on == start
+    assert result.history[-1].on == date(2026, 3, 30)
+    assert result.history[-1].balance == result.recorded_balance == "-1100000.01"
+    assert result.history[-1].expense == "3000000.01"
+    assert result.history[-1].daily_change == "-3000000.01"
+    assert result.history[-2].balance == "1900000.00"
+    scenario = forecast(
+        p,
+        ledger,
+        occ,
+        planning,
+        now,
+        horizon,
+        SimulationInput(
+            expected_revision=7,
+            horizon=horizon,
+            purchase_amount="1.00",
+            purchase_on=date(2026, 3, 31),
+        ),
+    )
+    assert scenario.history == result.history
+
+
+def test_history_starts_at_anchor_and_groups_by_account_date():
+    p, _, _, _, planning = pure_basis()
+    p["opening_at"] = datetime(2026, 3, 30, 16, tzinfo=UTC)
+    now = datetime(2026, 3, 30, 18, tzinfo=UTC)
+    ledger = [
+        dict(
+            amount=Decimal("0.01"),
+            kind="expense",
+            occurred_at=datetime(2026, 3, 30, 16, 59, tzinfo=UTC),
+        ),
+        dict(
+            amount=Decimal("0.02"), kind="income", occurred_at=datetime(2026, 3, 30, 17, tzinfo=UTC)
+        ),
+    ]
+    result = forecast(p, ledger, [], planning, now, "12m")
+    assert [(d.on, d.balance) for d in result.history] == [
+        (date(2026, 3, 30), "1999999.99"),
+        (date(2026, 3, 31), "2000000.01"),
+    ]
+    assert result.recorded_balance == result.history[-1].balance
+    assert result.history[0].daily_change is None
+    assert result.history[-1].daily_change == "0.02"

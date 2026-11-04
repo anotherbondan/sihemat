@@ -59,6 +59,7 @@ void main() {
               .text =
           '2026-01-01T00:00:00Z';
       await tester.ensureVisible(find.text('Tinjau'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Tinjau'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Konfirmasi simpan'));

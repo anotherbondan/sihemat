@@ -1,8 +1,64 @@
 # Status implementasi
 
-Updated: 2026-11-03
+Updated: 2026-11-04
 
 ## Current
+- Projection details reference4 Nov: conditional status card, paired facts,
+  assumption bullets, compact daily table and signed schedules; consistent period/
+  simulation inputs and paired footer. Exact grouped IDR entry, no prefilled facts.
+  Final43 focused Flutter/capture tests PASS; scoped9-target analysis and12-file
+  format clean. Expanded combined screenshot inspected; no APK/deployment.
+  Evidence: [PROJECTION_DETAILS_RESULTS_2026-11-04](PROJECTION_DETAILS_RESULTS_2026-11-04.md).
+- Projection page reference4 Nov: actual page now follows the supplied composition,
+  including maroon header/back, selected value first, right Y labels, joined
+  range control and signed schedule list. Basis/settings/simulation retained
+  below.26 focused Flutter/capture tests PASS; scoped analysis/format clean.
+  Real app widgets captured top, bottom and full height using synthetic data;
+  expanded details/table (both scroll positions), period and simulation captured
+  on follow-up;1 capture test passes, without production behavior changes.
+  whole-mobile analysis still has4 unrelated report-test errors. No APK/deployment.
+  Evidence: [PROJECTION_PAGE_RESULTS_2026-11-04](PROJECTION_PAGE_RESULTS_2026-11-04.md).
+- Report bar follow-up4 Nov: user-selected9px maroon/rose bars and subtle selected
+  month underline replace thick gray styling; scale, net summary and accessibility
+  retained.7 focused tests PASS; preview refreshed. No APK/deployment. Evidence:
+  [TRANSACTION_REPORT_RESULTS_2026-11-04](TRANSACTION_REPORT_RESULTS_2026-11-04.md).
+- Report refinement4 Nov: selected-month summary and deterministic net cashflow
+  precede the trend;20px bars/shared scale/highlight, maroon/warm-gray contrast,
+  sample badge,48px controls, zero-cent formatting and extra bottom spacing.
+  122 Flutter tests and18 focused backend tests PASS (4 DB tests skipped);
+  analyzer/scoped lint clean. Updated synthetic screenshots; no APK/deployment.
+  Evidence: [TRANSACTION_REPORT_RESULTS_2026-11-04](TRANSACTION_REPORT_RESULTS_2026-11-04.md).
+- Projection polish4 Nov: dynamic Y range, one maroon solid-history/dashed-future
+  line, labeled axes/reference, exact backend minimum/date/daily-change metadata,
+  view-window controls, scrub tooltip and schedule context.19 focused Flutter
+  checks and17 backend tests PASS (11 integration skipped); scoped analysis clean.
+  Whole-mobile analysis has4 unrelated in-progress transaction-report test errors.
+  Two synthetic previews inspected; no APK/deployment. Evidence:
+  [PROJECTION_POLISH_RESULTS_2026-11-04](PROJECTION_POLISH_RESULTS_2026-11-04.md).
+- Transaction report4 Nov: Transactions now has a monthly report with theme-colored
+  six-month cashflow chart, exact totals/closing balance and recent records.
+  Read-only authenticated backend snapshot; missing pre-anchor history stays null.
+  Final118 Flutter tests and17 focused backend tests PASS (4 DB tests skipped);
+  analysis and scoped lint/format clean. No APK/deployment; hosted route pending.
+  Evidence: [TRANSACTION_REPORT_RESULTS_2026-11-04](TRANSACTION_REPORT_RESULTS_2026-11-04.md).
+- Connected chart4 Nov: brick-red history and green projection in one line,
+  matching calendar horizons and capped by the opening anchor. Exact backend
+  daily history shares the forecast snapshot; scenarios preserve actual history.
+  18 focused Flutter/capture tests and17 backend tests PASS (11 integration
+  skipped); analysis/format/lint clean. Synthetic preview inspected; no APK or
+  deployment. Evidence: [PROJECTION_HISTORY_RESULTS_2026-11-04](PROJECTION_HISTORY_RESULTS_2026-11-04.md).
+- Input design4 Nov: shared external labels, white fields, thin6px outlines,
+  brick-red focus and aligned calendar controls, following the supplied reference.
+  All application text inputs migrated; helpers/errors/confirmation preserved.
+  113 Flutter tests and final52 focused tests PASS; analysis/format clean.
+  Synthetic screenshot delivered; no APK rebuild. Evidence:
+  [INPUT_DESIGN_RESULTS_2026-11-04](INPUT_DESIGN_RESULTS_2026-11-04.md).
+- Projection fixes4 Nov: hide obsolete baseline/scenario during refresh and
+  simulation failure; stopped schedules render safely. Reference balance/time and
+  unresolved-item exclusions now visible.16 focused Flutter tests and5 existing
+  backend arithmetic tests pass (6 DB tests skipped). No financial formula change,
+  APK/deployment or live-number verification. Evidence:
+  [PROJECTION_FIX_RESULTS_2026-11-04](PROJECTION_FIX_RESULTS_2026-11-04.md).
 - Calendar/clock/skeleton UI3 Nov: all editable date fields use calendars;
   timestamps use calendar plus24-hour dial, with text-entry paths removed.
   Unknown draft times remain empty when clock selection is cancelled. Jadwal has

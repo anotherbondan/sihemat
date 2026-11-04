@@ -98,6 +98,7 @@ class Day(BaseModel):
     income: str
     expense: str
     balance: str
+    daily_change: str | None = None
 
 
 class Projection(BaseModel):
@@ -115,12 +116,15 @@ class Projection(BaseModel):
     first_below_safe: date | None
     ending_balance: str
     minimum_balance: str
+    minimum_on: date | None = None
+    maximum_on: date | None = None
     status: Literal["complete", "needs_review"]
     issues: list[str]
     assumptions: list[str]
     occurrences: list[Occurrence]
     unresolved: list[Occurrence]
     timeline: list[Day]
+    history: list[Day] = Field(default_factory=list)
 
 
 class Simulation(BaseModel):
@@ -229,6 +233,46 @@ def deterioration(before, after):
     return "deteriorated" if new and (old is None or new < old) else "unchanged"
 
 
+def balance_history(profile, ledger, as_of, horizon):
+    """Daily ledger closes, capped by the confirmed anchor; today ends at as_of."""
+    zone = ZoneInfo(profile["timezone"])
+    today = as_of.astimezone(zone).date()
+    requested = (
+        today - timedelta(days=30) if horizon == "30d" else add_months(today, -int(horizon[:-1]))
+    )
+    start = max(requested, profile["opening_at"].astimezone(zone).date())
+    balance = profile["opening_balance"]
+    totals = {}
+    for row in ledger:
+        if not profile["opening_at"] < row["occurred_at"] <= as_of:
+            continue
+        day = row["occurred_at"].astimezone(zone).date()
+        amount = row["amount"]
+        if day < start:
+            balance += amount if row["kind"] == "income" else -amount
+        else:
+            daily = totals.setdefault(day, [Decimal(0), Decimal(0)])
+            daily[0 if row["kind"] == "income" else 1] += amount
+    result = []
+    day = start
+    while day <= today:
+        income, expense = totals.get(day, (Decimal(0), Decimal(0)))
+        balance += income - expense
+        result.append(
+            Day(
+                on=day,
+                income=money(income),
+                expense=money(expense),
+                balance=money(balance),
+                daily_change=money(income - expense)
+                if day > profile["opening_at"].astimezone(zone).date()
+                else None,
+            )
+        )
+        day += timedelta(days=1)
+    return result
+
+
 def forecast(profile, ledger, occurrences, planning, as_of, horizon, scenario=None):
     if profile["opening_at"] is None:
         raise ApiError(409, "OPENING_REQUIRED", "Konfirmasi saldo awal terlebih dahulu.")
@@ -282,7 +326,13 @@ def forecast(profile, ledger, occurrences, planning, as_of, horizon, scenario=No
             expense += Decimal(scenario.purchase_amount)
         balance += income - expense
         timeline.append(
-            Day(on=day, income=money(income), expense=money(expense), balance=money(balance))
+            Day(
+                on=day,
+                income=money(income),
+                expense=money(expense),
+                balance=money(balance),
+                daily_change=money(income - expense),
+            )
         )
         day += timedelta(days=1)
     threshold = profile["safe_balance"]
@@ -303,6 +353,8 @@ def forecast(profile, ledger, occurrences, planning, as_of, horizon, scenario=No
         first_below_safe=first,
         ending_balance=money(balance),
         minimum_balance=money(min(Decimal(d.balance) for d in timeline)),
+        minimum_on=min(timeline, key=lambda d: Decimal(d.balance)).on,
+        maximum_on=max(timeline, key=lambda d: Decimal(d.balance)).on,
         status="needs_review" if issues else "complete",
         issues=issues,
         assumptions=[
@@ -318,4 +370,5 @@ def forecast(profile, ledger, occurrences, planning, as_of, horizon, scenario=No
         occurrences=future,
         unresolved=unresolved,
         timeline=timeline,
+        history=balance_history(profile, ledger, as_of, horizon),
     )

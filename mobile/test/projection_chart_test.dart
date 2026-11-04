@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hebat/features/planning/projection_chart.dart';
 import 'package:hebat/features/planning/planning_screen.dart';
@@ -29,6 +30,102 @@ String? selected(WidgetTester t) =>
     t.widget<Text>(find.byKey(const Key('projection-selected-balance'))).data;
 
 void main() {
+  testWidgets('history joins forecast with exact values and date navigation', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ProjectionChart(
+              history: [
+                point('2026-01-01', '-10.01'),
+                point('2026-01-02', '20.02'),
+              ],
+              timeline: [point('2026-01-03', '15.01')],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.textContaining('Hari acuan'), findsNothing);
+    expect(find.textContaining('Proyeksi ·'), findsOneWidget);
+    expect(selected(t), 'Rp15,01');
+    t
+        .widget<Semantics>(find.byKey(const Key('projection-chart-semantics')))
+        .properties
+        .onDecrease!();
+    await t.pump();
+    expect(selected(t), 'Rp20,02');
+    expect(find.textContaining('History ·'), findsOneWidget);
+    t
+        .widget<Semantics>(find.byKey(const Key('projection-chart-semantics')))
+        .properties
+        .onDecrease!();
+    await t.pump();
+    expect(selected(t), '-Rp10,01');
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('zoom, scrub and information keep exact backend details', (
+    t,
+  ) async {
+    final days = List.generate(
+      30,
+      (i) => {
+        ...point('2026-01-${(i + 1).toString().padLeft(2, '0')}', '1000000.00'),
+        'daily_change': '-10.01',
+      },
+    );
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ProjectionChart(
+              timeline: days,
+              minimumBalance: '1000000.00',
+              minimumOn: '2026-01-01',
+              occurrences: const [
+                {
+                  'due_on': '2026-01-02',
+                  'remaining': '10.01',
+                  'source': 'Listrik',
+                  'kind': 'expense',
+                },
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(selected(t), 'Rp1.000.000');
+    expect(
+      find.textContaining('Saldo terendah Rp1 jt pada 1 Jan'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Rp10,01 dari 29 Jan'), findsOneWidget);
+    await t.tap(find.text('7 hari'));
+    await t.pump();
+    expect(find.text('Proyeksi · 7 Jan'), findsOneWidget);
+    final rect = t.getRect(find.byKey(const Key('projection-chart-plot')));
+    await t.dragFrom(
+      Offset(rect.left + 8, rect.center.dy),
+      Offset((rect.width - 70) / 2, 0),
+    );
+    await t.pump();
+    expect(find.text('Geser pada garis untuk memilih tanggal.'), findsNothing);
+    expect(find.text('Listrik'), findsWidgets);
+    await t.tapAt(Offset(rect.left + 8, rect.center.dy));
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await t.pump();
+    expect(find.text('Proyeksi · 2 Jan'), findsOneWidget);
+    await t.tap(find.byTooltip('Tentang grafik'));
+    await t.pumpAndSettle();
+    expect(find.text('Membaca proyeksi'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets(
     'tap and accessible date controls read exact negative and huge balances',
     (t) async {
@@ -39,26 +136,35 @@ void main() {
       ];
       await chart(t, days);
       expect(selected(t), '-Rp12.345,67');
-      await t.tap(find.byTooltip('Tanggal sebelumnya'));
+      t
+          .widget<Semantics>(
+            find.byKey(const Key('projection-chart-semantics')),
+          )
+          .properties
+          .onDecrease!();
       await t.pump();
-      expect(selected(t), 'Rp0,00');
+      expect(selected(t), 'Rp0');
       final plot = find.byKey(const Key('projection-chart-plot'));
       await t.tapAt(t.getTopLeft(plot) + const Offset(8, 80));
       await t.pump();
       expect(selected(t), 'Rp999.999.999.999.999.999,99');
       expect(
         t
-            .widget<IconButton>(
-              find.byWidgetPredicate(
-                (w) => w is IconButton && w.tooltip == 'Tanggal sebelumnya',
-              ),
+            .widget<Semantics>(
+              find.byKey(const Key('projection-chart-semantics')),
             )
-            .onPressed,
+            .properties
+            .onDecrease,
         isNull,
       );
-      await t.tap(find.byTooltip('Tanggal berikutnya'));
+      t
+          .widget<Semantics>(
+            find.byKey(const Key('projection-chart-semantics')),
+          )
+          .properties
+          .onIncrease!();
       await t.pump();
-      expect(selected(t), 'Rp0,00');
+      expect(selected(t), 'Rp0');
       expect(t.takeException(), isNull);
     },
   );
@@ -110,7 +216,7 @@ void main() {
       await chart(t, days);
       final rect = t.getRect(find.byKey(const Key('projection-chart-plot')));
       await t.tapAt(
-        Offset(rect.left + 8 + (rect.width - 16) * 180 / 365, rect.center.dy),
+        Offset(rect.left + 8 + (rect.width - 70) * 180 / 365, rect.center.dy),
       );
       await t.pump();
       expect(selected(t), '-Rp10,01');
@@ -144,7 +250,7 @@ void main() {
       expect(find.textContaining('Perlu ditinjau'), findsWidgets);
       expect(repo.operations.single.path, 'projections');
       await tap(t, 'Rincian dan asumsi');
-      expect(find.text('Asumsi: Hanya jadwal terkonfirmasi'), findsOneWidget);
+      expect(find.text('Hanya jadwal terkonfirmasi'), findsOneWidget);
       expect(repo.operations.length, 1);
     },
   );
