@@ -1,8 +1,12 @@
 # Status implementasi
 
-Updated: 2026-11-04
+Updated: 2026-11-05
 
 ## Current
+- Indonesian chat rollout5 Nov: application commit2856887 deployed to existing
+  hebat-uat production API/worker/one Beat, each SUCCESS /1 RUNNING. API migration
+  no-op and startup logs checked; PostgreSQL/Redis unchanged. No tests/smoke rerun
+  per user instruction. Evidence: [rollout](INDONESIAN_RAILWAY_RESULTS_2026-11-05.md).
 - Indonesian chat context5 Nov: student vocabulary, versioned HEBAT extraction
   prompt/examples and informal intent routing implemented locally.289 backend
   tests PASS,75 DB/emulator tests skipped; scoped Ruff and OpenAPI parity PASS.
