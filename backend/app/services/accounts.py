@@ -13,6 +13,7 @@ from app.core.database import database_connection
 from app.core.errors import ApiError
 from app.integrations.durable_budget import owner_hash
 from app.integrations.firebase_credentials import admin_credential
+from app.services.financial_explanation import NOTICE
 from app.services.ledger import LedgerService
 
 
@@ -175,7 +176,7 @@ class AccountService(LedgerService):
                 )
             return {
                 "version": self.settings.notice_version,
-                "notice": notice,
+                "notice": notice + NOTICE,
                 "contact": self.settings.study_contact,
                 "research_material_retention": self.settings.study_material_retention,
                 "operational_retention": "Data operasional dan backup tim dihapus maksimal 30 "

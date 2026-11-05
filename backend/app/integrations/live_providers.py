@@ -108,6 +108,9 @@ class OpenRouterLlm:
         self.budget = budget or DurableBudget(settings)
         self.transport = transport or post_json
 
+    def explain(self, text, snapshot, context):
+        return self.propose(text, {**context, "financial_snapshot": snapshot})
+
     def propose(self, text, context=None):
         try:
             result = self._propose(text, context)
@@ -145,6 +148,9 @@ class OpenRouterLlm:
         response_name = "DeepInfra" if fallback else settings.llm_provider_response_name
         retention_days = 0 if fallback else settings.llm_provider_retention_days
         context = context or {}
+        financial = context.get("financial_snapshot")
+        from app.services.financial_explanation import Selection, messages, render
+
         owner = context.get("budget_owner")
         if not owner or not isinstance(text, str) or not 1 <= len(text) <= 4000:
             raise ProviderUnavailable("Live request unavailable")
@@ -160,7 +166,9 @@ class OpenRouterLlm:
         )
         payload = {
             "model": model,
-            "messages": extraction_messages(text, context),
+            "messages": messages(text, financial)
+            if financial
+            else extraction_messages(text, context),
             "provider": {
                 "only": [provider],
                 "order": [provider],
@@ -173,9 +181,11 @@ class OpenRouterLlm:
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {
-                    "name": "transaction_draft",
+                    "name": "financial_explanation" if financial else "transaction_draft",
                     "strict": True,
-                    "schema": provider_draft_schema(),
+                    "schema": Selection.model_json_schema()
+                    if financial
+                    else provider_draft_schema(),
                 },
             },
             "usage": {"include": True},
@@ -214,13 +224,16 @@ class OpenRouterLlm:
                 raise DraftProviderError("incomplete_content", 200)
             stage = "invalid_draft"
             draft = json.loads(choice["message"]["content"])
-            validate_draft(draft)
+            if financial:
+                render(draft, financial)
+            else:
+                validate_draft(draft)
             return Proposal(
                 draft,
                 {
                     "provider": response_name,
                     "model": model,
-                    "prompt_version": PROMPT_VERSION,
+                    "prompt_version": "financial-evidence-v1" if financial else PROMPT_VERSION,
                     "language_version": LANGUAGE_VERSION,
                     "schema_version": "0.1",
                     "cost_usd": str(cost),

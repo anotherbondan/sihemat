@@ -488,3 +488,8 @@ state and revalidate schedules/dates on every answer; explicit revision conflict
 still require refresh. No automatic ledger, schedule or push write is introduced.
 No new endpoint/schema migration/provider/model is required. Fake fixture support
 for the original freelance task remains synthetic evidence, not NLP evaluation.
+# Financial explanation slice — 5 November 2026
+
+User approved minimum financial context to existing providers with renewed
+participant consent. Engineering default: model selects validated evidence IDs;
+backend renders claims. No new risk score, probability or financial policy.

@@ -35,7 +35,11 @@ def route(text):
         if "?" in text and re.search(r"\b(saldo|proyeksi|cukup)\b", text):
             return "clarify"
         return "transaction"
-    if re.search(r"\b(proyeksi|perkiraan|cukup|cukupkah|bertahan)\b|bulan depan|akhir bulan", text):
+    if re.search(
+        r"\b(proyeksi|perkiraan|cukup|cukupkah|bertahan|risiko|likuiditas)\b"
+        r"|bulan depan|akhir bulan|uang aman",
+        text,
+    ):
         return "projection"
     if re.search(
         r"paling banyak|terbesar|pola pengeluaran|kategori pengeluaran|\b(boros|bocor)\b", text
@@ -146,7 +150,9 @@ def projection_text(result, today):
     return "\n".join(lines)
 
 
-def answer(kind, text, profile, ledger, now, occurrences=(), planning=(), versions=()):
+def answer(
+    kind, text, profile, ledger, now, occurrences=(), planning=(), versions=(), evidence=None
+):
     """Return persisted display text and optional existing Dashboard DTO."""
     text = text.casefold()
     today = now.astimezone(ZoneInfo(profile["timezone"])).date()
@@ -268,11 +274,17 @@ def answer(kind, text, profile, ledger, now, occurrences=(), planning=(), versio
             )
     try:
         baseline = forecast(profile, ledger, occurrences, planning, now, horizon, through=end)
+        if evidence is not None:
+            from app.services.financial_explanation import collect
+
+            collect(baseline, evidence, "baseline")
         if scenario is None:
             return projection_text(baseline, today) + basis, None
         result = forecast(
             profile, ledger, occurrences, planning, now, horizon, scenario, through=end
         )
+        if evidence is not None:
+            collect(result, evidence, "scenario")
     except ApiError as error:
         if error.code != "INVALID_REDUCTION":
             raise
@@ -282,6 +294,14 @@ def answer(kind, text, profile, ledger, now, occurrences=(), planning=(), versio
             None,
         )
     delta = Decimal(result.ending_balance) - Decimal(baseline.ending_balance)
+    if evidence is not None:
+        minimum_delta = Decimal(result.minimum_balance) - Decimal(baseline.minimum_balance)
+        evidence["facts"]["comparison.impact"] = (
+            f"Tindakan mengubah saldo akhir sebesar {rupiah(delta)} dan saldo minimum "
+            f"sebesar {rupiah(minimum_delta)}. "
+            f"Tanggal pertama di bawah batas aman: baseline {baseline.first_below_safe}, "
+            f"skenario {result.first_below_safe}. Perbandingan bersyarat pada data yang sama."
+        )
     content = (
         f"Simulasi sementara; transaksi dan jadwal tidak berubah.\n"
         f"Saldo akhir sebelum simulasi: {rupiah(baseline.ending_balance)}.\n"

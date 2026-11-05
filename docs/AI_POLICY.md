@@ -1,5 +1,11 @@
 # Kontrak AI dan biaya
 
+5 November financial explanations: projection/simulation queries send a minimum
+computed snapshot to configured primary/bounded fallback after renewed consent.
+The model selects evidence IDs; backend validates and renders financial claims.
+Provider failure retains deterministic answers. No identity, full ledger or full
+history is sent. See [evidence](FINANCIAL_REASONING_RESULTS_2026-11-05.md).
+
 3 November later user override: primary model stays Gemini Flash Lite; an
 explicitly enabled DeepSeek V4 Flash fallback through pinned DeepInfra is now
 allowed for availability failures only, bounded to one extra attempt. This

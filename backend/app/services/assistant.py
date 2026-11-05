@@ -276,6 +276,7 @@ class AssistantService(LedgerService):
             else:
                 kind = body.intent
             if kind != "transaction":
+                evidence = {}
                 ledger = c.execute(
                     "SELECT * FROM ledger_transactions WHERE firebase_project_id=%s "
                     "AND owner_uid=%s AND deleted_at IS NULL",
@@ -302,9 +303,9 @@ class AssistantService(LedgerService):
                             o,
                         ).fetchall()
                     content, insight = answer(
-                        kind, query_text, p, ledger, now, occurrences, planning, versions
+                        kind, query_text, p, ledger, now, occurrences, planning, versions, evidence
                     )
-                self.insert_message(
+                reply = self.insert_message(
                     c,
                     o,
                     convo.id,
@@ -335,6 +336,16 @@ class AssistantService(LedgerService):
                     (user["id"], *o),
                 )
                 work = None
+                if evidence.get("facts"):
+                    work = {
+                        "explanation": evidence,
+                        "content": content,
+                        "message_id": reply["id"],
+                        "text": query_text,
+                        "kind": kind,
+                        "revision": p["financial_revision"],
+                        "owner": owner_hash(*o),
+                    }
             else:
                 local = now.astimezone(ZoneInfo(p["timezone"])).date()
                 work = {
@@ -352,6 +363,79 @@ class AssistantService(LedgerService):
             return ref, work
 
         ref, work = self.run(identity, prepare)
+        if work is not None and "explanation" in work:
+            from app.services.accounts import AccountService
+            from app.services.financial_explanation import VERSION, render
+
+            AccountService(self.settings).require_consent(identity)
+
+            extra = None
+            metadata = {"explanation_version": VERSION, "explanation_outcome": "fallback"}
+            try:
+                output = self.adapter.explain(
+                    work["text"], work["explanation"], {"budget_owner": work["owner"]}
+                )
+                extra = render(output, work["explanation"])
+                metadata.update(getattr(output, "metadata", {}))
+                metadata["explanation_outcome"] = "validated_evidence"
+            except Exception:
+                pass  # Deterministic answer remains available; no raw provider error logging.
+
+            def finish_explanation(c, p, o):
+                self.active(c, o, ref["conversation_id"])
+                if (
+                    self.settings.app_env == "participant"
+                    and c.execute(
+                        "SELECT 1 FROM participant_consents WHERE firebase_project_id=%s "
+                        "AND owner_uid=%s AND notice_version=%s",
+                        (*o, self.settings.notice_version),
+                    ).fetchone()
+                    is None
+                ):
+                    raise ApiError(403, "CONSENT_REQUIRED", "Tinjau pemberitahuan terbaru.")
+                if p["financial_revision"] != work["revision"]:
+                    current = datetime.now(UTC)
+                    today = current.astimezone(ZoneInfo(p["timezone"])).date()
+                    horizon = horizon_in(work["text"].casefold()) or "3m"
+                    end = (
+                        today + timedelta(days=30)
+                        if horizon == "30d"
+                        else add_months(today, int(horizon[:-1]))
+                    )
+                    ledger = c.execute(
+                        "SELECT * FROM ledger_transactions WHERE firebase_project_id=%s "
+                        "AND owner_uid=%s AND deleted_at IS NULL",
+                        o,
+                    ).fetchall()
+                    versions, _, _ = snapshot(c, o)
+                    planning = c.execute(
+                        "SELECT * FROM planning_status WHERE firebase_project_id=%s "
+                        "AND owner_uid=%s",
+                        o,
+                    ).fetchall()
+                    text, _ = answer(
+                        work["kind"],
+                        work["text"],
+                        p,
+                        ledger,
+                        current,
+                        all_occurrences(c, o, end),
+                        planning,
+                        versions,
+                    )
+                    text = "Data berubah; penilaian berikut diperbarui oleh backend.\n" + text
+                    metadata["explanation_outcome"] = "stale"
+                else:
+                    text = work["content"] + ("\n\n" + extra if extra else "")
+                c.execute(
+                    "UPDATE assistant_messages SET content=%s, "
+                    "provider_metadata=provider_metadata || %s WHERE id=%s "
+                    "AND firebase_project_id=%s AND owner_uid=%s",
+                    (text, Jsonb(metadata), work["message_id"], *o),
+                )
+
+            self.run(identity, finish_explanation)
+            return self.messages(identity, ref["conversation_id"])
         if work is not None:
             started = perf_counter_ns()
             provider_metadata = {}

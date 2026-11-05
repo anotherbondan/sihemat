@@ -9,6 +9,8 @@ from app.integrations.fake_drafts import fake_extraction
 class LlmAdapter(Protocol):
     def propose(self, text: str, context: dict | None = None) -> dict: ...
 
+    def explain(self, text: str, snapshot: dict, context: dict) -> dict: ...
+
 
 class SttAdapter(Protocol):
     def transcribe(self, audio: bytes) -> str: ...
@@ -25,6 +27,9 @@ class PushAdapter(Protocol):
 
 
 class FakeLlm:
+    def explain(self, text, snapshot, context):
+        return {"schema_version": "1", "evidence_ids": list(snapshot["facts"])[:6]}
+
     def propose(self, text: str, context: dict | None = None) -> dict:
         return fake_extraction(text, context)
 

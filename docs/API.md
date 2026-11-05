@@ -1,5 +1,11 @@
 # Kontrak API draft v0.2
 
+5 November financial explanations preserve existing endpoint/message shapes.
+Projection/simulation reply metadata adds explanation_version and
+explanation_outcome (validated_evidence/fallback/stale), alongside actual provider
+usage metadata when available. Consent content/fingerprint now includes minimum
+financial snapshot processing. No migration or mobile rebuild is required.
+
 ## 4 November lightweight conversation selection
 
 `GET /api/v1/conversations?latest_only=true` returns zero or one active conversation

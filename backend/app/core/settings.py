@@ -79,8 +79,12 @@ class Settings(BaseSettings):
 
     @property
     def notice_version(self):
+        from app.services.financial_explanation import NOTICE, VERSION
+
         # Configuration changes cannot silently reuse old participant consent.
         notice = (
+            NOTICE,
+            VERSION,
             self.study_notice,
             self.study_contact,
             self.study_material_retention,
