@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from app.core.errors import ApiError
 from app.integrations.draft_validation import validate_draft
 from app.integrations.durable_budget import owner_hash
+from app.integrations.indonesian import LANGUAGE_VERSION, PROMPT_VERSION
 from app.integrations.live_providers import DraftProviderError
 from app.services.assistant_models import (
     AssistantResponse,
@@ -444,7 +445,10 @@ class AssistantService(LedgerService):
                         else "synthetic-fixtures-v1",
                         "input_kind": body.input_kind,
                         "schema_version": "0.1",
-                        "prompt_version": "m3-advisory-v1",
+                        "prompt_version": PROMPT_VERSION
+                        if self.settings.llm_adapter == "openrouter"
+                        else "m3-advisory-v1",
+                        "language_version": LANGUAGE_VERSION,
                         "rule_version": "m3-draft-v1",
                         "latency_ms": latency_ms,
                         "outcome": "valid_proposal" if extraction else "unavailable",

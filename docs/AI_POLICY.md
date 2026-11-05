@@ -29,6 +29,12 @@ be accepted explicitly before participant domain routes. See
 [configuration and live gates](../deploy/README.md).
 
 ## Tugas LLM
+5 November local language update: versioned static Indonesian student vocabulary,
+HEBAT context and structured examples now guide primary/fallback extraction.
+No account history or identity is added. Informal chat intents remain bounded
+deterministic routing. See [language evidence](INDONESIAN_LANGUAGE_RESULTS_2026-11-05.md);
+local fake checks do not establish real-model semantic accuracy.
+
 Ekstraksi transaksi bahasa Indonesia, usulan kategori/wajib-fleksibel/estimasi,
 penjelasan hasil hitung backend dan pilihan tindakan. Angka yang ditampilkan
 berasal dari snapshot; model tidak menjadi calculator atau database authority.

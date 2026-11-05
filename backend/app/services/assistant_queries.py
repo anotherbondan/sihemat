@@ -7,28 +7,45 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from app.core.errors import ApiError
+from app.integrations.indonesian import normalize
 from app.services.ledger import reconcile
 from app.services.planning_domain import SimulationInput, add_months, forecast
 
 
 def route(text):
-    text = text.casefold()
+    text = normalize(text)
+    if re.search(r"\b(belum|bukan|jangan|tidak jadi|gak jadi|nggak jadi|ga jadi)\b", text):
+        return "clarify"
     hypothetical = bool(
-        re.search(r"\b(kalau|jika|simulasi|seandainya|andai)\b|ingin membeli", text)
+        re.search(
+            r"\b(kalau|kalo|jika|simulasi|seandainya|andai|misal|rencana)\b|ingin membeli|mau beli",
+            text,
+        )
     )
     if hypothetical:
-        if re.search(r"kurang|mengurang|pengurang|hemat", text):
+        if re.search(r"\b(kurang\w*|mengurang\w*|pengurang\w*|ngurangin|hemat|menghemat)\b", text):
             return "reduction"
-        if re.search(r"beli|belanja|mengeluarkan|pengeluaran", text):
+        if re.search(r"\b(beli|membeli|belanja|mengeluarkan|pengeluaran|jajan|ngopi)\b", text):
             return "purchase"
         return "clarify"
-    if re.search(r"\b(catat|mencatat|catatkan|terima|menerima|bayar|membayar)\b", text):
+    if re.search(
+        r"\b(catat|mencatat|catatkan|terima|menerima|bayar|membayar|dapet|dapat|jajan|ngopi)\b",
+        text,
+    ):
+        if "?" in text and re.search(r"\b(saldo|proyeksi|cukup)\b", text):
+            return "clarify"
         return "transaction"
-    if re.search(r"proyeksi|perkiraan|cukup|bulan depan|akhir bulan", text):
+    if re.search(r"\b(proyeksi|perkiraan|cukup|cukupkah|bertahan)\b|bulan depan|akhir bulan", text):
         return "projection"
-    if re.search(r"paling banyak|terbesar|pola pengeluaran|kategori pengeluaran", text):
+    if re.search(
+        r"paling banyak|terbesar|pola pengeluaran|kategori pengeluaran|\b(boros|bocor)\b", text
+    ):
         return "categories"
-    if re.search(r"ringkasan|kondisi keuangan|saldo|total pemasukan|total pengeluaran", text):
+    if re.search(
+        r"\b(ringkasan|saldo)\b|kondisi keuangan|total pemasukan|total pengeluaran|"
+        r"(?:duit|uang) (?:gue|gua|aku|saya) (?:sisa|tinggal)",
+        text,
+    ):
         return "summary"
     return "transaction"
 
@@ -287,6 +304,8 @@ def continue_query(text, metadata, now):
     if text.strip().casefold() == "batal":
         return "clarify", "", None
     if not pending:
+        return route(text), text, None
+    if route(text) != "transaction":
         return route(text), text, None
     # Explicit new questions/transactions supersede a pending clarification.
     if re.search(

@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from app.core.settings import ROOT, Settings
 from app.integrations.draft_validation import validate_draft
 from app.integrations.durable_budget import owner_hash
+from app.integrations.indonesian import LANGUAGE_VERSION, PROMPT_VERSION
 from app.integrations.providers import FakeLlm, configured_providers
 
 DISCLAIMER = "Synthetic fixture/FakeLlm evaluation only; not live model accuracy."
@@ -77,6 +78,9 @@ def evaluate(adapter=None, fixture=None):
         "adapter": type(adapter).__name__,
         "fixture_version": fixture["fixture_version"],
         "schema_version": "0.1",
+        "prompt_version": PROMPT_VERSION,
+        "prompt_applied": type(adapter) is not FakeLlm,
+        "language_version": LANGUAGE_VERSION,
         "cases": results,
     }
 

@@ -3,6 +3,11 @@
 Updated: 2026-11-04
 
 ## Current
+- Indonesian chat context5 Nov: student vocabulary, versioned HEBAT extraction
+  prompt/examples and informal intent routing implemented locally.289 backend
+  tests PASS,75 DB/emulator tests skipped; scoped Ruff and OpenAPI parity PASS.
+  No live accuracy claim/provider call/deployment/APK. Evidence:
+  [INDONESIAN_LANGUAGE_RESULTS_2026-11-05](INDONESIAN_LANGUAGE_RESULTS_2026-11-05.md).
 - Chat polish APK rebuild4 Nov: split release PASS (Gradle47.4s), main
   build/releases/hebat-release.apk ARM64,21255550 bytes, signature v2 verified;
   version0.1.2/code2003 retained. Dated chat ABI copies/checksums saved.

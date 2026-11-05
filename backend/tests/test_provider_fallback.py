@@ -75,6 +75,9 @@ def test_only_availability_failures_use_one_pinned_zdr_fallback(category, status
     assert result.metadata["fallback_used"] is True
     assert result.metadata["model"] == settings.llm_fallback_model
     assert result.metadata["provider"] == "DeepInfra"
+    assert calls[0]["messages"] == calls[1]["messages"]
+    assert "HEBAT" in calls[0]["messages"][0]["content"]
+    assert result.metadata["prompt_version"] == "hebat-id-v2"
 
 
 @pytest.mark.parametrize(

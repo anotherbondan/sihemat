@@ -1,5 +1,12 @@
 # Keputusan dan asumsi
 
+2026-11-05 CONFIRMED user choice: improve all existing chat intents using prompts
+and examples, not fine-tuning. DEFAULT engineering implementation: static versioned
+student vocabulary and bounded intent patterns; unclear negation/mixed intents
+ask clarification. Preserve existing model/routing and confirmation boundaries.
+No new personal context, dependency, live evaluation or deployment authorized by
+this slice. Evidence: [Indonesian language](INDONESIAN_LANGUAGE_RESULTS_2026-11-05.md).
+
 2026-11-03 CONFIRMED user override to D03: enable a fallback when primary is
 unavailable; user selected DeepSeek V4 Flash after comparing cheap alternatives.
 Primary remains google/gemini-2.5-flash-lite / Google AI Studio. Engineering

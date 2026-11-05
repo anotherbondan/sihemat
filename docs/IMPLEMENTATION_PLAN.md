@@ -1,5 +1,10 @@
 # Urutan implementasi - satu slice per tugas
 
+5 Nov Indonesian chat context implemented locally: versioned vocabulary/prompt,
+structured examples and informal routing. See
+[language evidence](INDONESIAN_LANGUAGE_RESULTS_2026-11-05.md).
+Next: PostgreSQL acceptance and separately authorized synthetic live evaluation.
+
 4 Nov chat room presentation slice complete locally: hide confirmed/expired drafts,
 format replies and focus newest answer. See
 [CHAT_ROOM_POLISH_RESULTS_2026-11-04](CHAT_ROOM_POLISH_RESULTS_2026-11-04.md).
