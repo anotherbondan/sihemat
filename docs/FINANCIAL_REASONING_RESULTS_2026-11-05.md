@@ -31,3 +31,27 @@ Next: physical-device synthetic UAT after renewed consent and measured live-mode
 evidence-selection evaluation.
 
 Final focused checks: 49 passed, 9 skipped; scoped Ruff PASS. OpenRouter structured-output wire format verified against official documentation: https://openrouter.ai/docs/guides/features/structured-outputs .
+
+## Rollout
+
+Application commit `14e8a95` uploaded from the unchanged repository checkout to
+existing hebat-uat production using Railway CLI. No Git push, IaC apply, variable
+change, database reset, paid provider evaluation or APK build.
+
+| Service | Deployment | Verified state |
+| --- | --- | --- |
+| api | 01d0eb86-1b3d-4930-8d23-6bc40f9d1bed | SUCCESS / 1 RUNNING |
+| worker | af28be65-913b-4596-afd9-c4391960528e | SUCCESS / 1 RUNNING |
+| beat | 05d103ed-c81d-4c3e-ad7a-68058d20f7b8 | SUCCESS / 1 RUNNING |
+
+Deployed API, then worker, stopped old Beat and verified no active deployment,
+then uploaded replacement Beat. Final status confirms one instance per service.
+PostgreSQL/Redis deployment IDs unchanged. API startup: migrations already current,
+application startup complete. Beat configuration/schema check passed.
+
+`backend/.venv/Scripts/python.exe scripts/smoke_deployment.py --base-url
+https://api-production-fc736.up.railway.app`: PASS liveness, readiness, profile auth,
+ledger auth. Hosted `/openapi.json` compared exactly with versioned runtime
+contract: PASS. `git diff --check`: PASS (line-ending normalization notice only).
+No physical-device or renewed-consent participant test was run. No new managed
+backup/restore protection is claimed; existing operational limitation remains.

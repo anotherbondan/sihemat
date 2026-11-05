@@ -5,7 +5,10 @@ Updated: 2026-11-05
 ## Current
 - Financial explanations5 Nov: evidence selection, minimal computed snapshots,
   deterministic fallback, renewed consent and synthetic evaluator implemented.
-  Deployment and check evidence: [results](FINANCIAL_REASONING_RESULTS_2026-11-05.md).
+  Commit14e8a95 deployed: API/worker/one Beat SUCCESS /1 RUNNING each;
+  HTTPS/auth smoke and hosted OpenAPI parity PASS.299 backend tests passed before
+  final evaluator addition; final focused49 PASS. Local DB integration blocked;
+  no live-model/device accuracy claim. [Evidence](FINANCIAL_REASONING_RESULTS_2026-11-05.md).
 - Indonesian chat rollout5 Nov: application commit2856887 deployed to existing
   hebat-uat production API/worker/one Beat, each SUCCESS /1 RUNNING. API migration
   no-op and startup logs checked; PostgreSQL/Redis unchanged. No tests/smoke rerun
