@@ -3,6 +3,7 @@ import '../../ui/theme.dart';
 import 'package:flutter/material.dart';
 import 'display_time.dart';
 import 'ledger_repository.dart';
+import '../warnings/balance_warning.dart';
 
 const setupFieldLabels = {
   'opening_balance': 'Saldo awal',
@@ -33,9 +34,11 @@ class DashboardView extends StatelessWidget {
     required this.anchor,
     required this.schedules,
     required this.warnings,
+    this.statusAvailable = true,
   });
   final Map<String, dynamic> snapshot, setup;
   final VoidCallback? add, anchor, schedules, warnings;
+  final bool statusAvailable;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +50,12 @@ class DashboardView extends StatelessWidget {
         : formatLedgerTime(value, timezone);
     final missing = missingSetupFields(setup);
     final safe = snapshot['safe_balance'] as String?;
-    final below = snapshot['current_below_safe'];
+    final below = statusAvailable && safe != null
+        ? snapshot['current_below_safe']
+        : null;
+    final balanceGradient = below == true
+        ? balanceWarningGradient
+        : hebatHeaderGradient;
     final balance = formatIdr(snapshot['recorded_balance'] as String);
     final riskText = safe == null
         ? 'Batas aman belum diatur'
@@ -74,7 +82,8 @@ class DashboardView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          decoration: const BoxDecoration(gradient: hebatHeaderGradient),
+          key: const Key('balance-status-surface'),
+          decoration: BoxDecoration(gradient: balanceGradient),
           padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -119,45 +128,48 @@ class DashboardView extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 20),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Icon(
-                    below == true
-                        ? Icons.warning_amber_rounded
-                        : Icons.info_outline,
-                    size: 20,
-                    color: riskColor,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(riskText, style: TextStyle(color: riskColor)),
-                  ),
-                  if (safe == null)
-                    TextButton(
-                      onPressed: anchor,
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.white,
+              if (below == true)
+                BalanceWarning(
+                  key: const Key('balance-warning-banner'),
+                  recordedBalance: snapshot['recorded_balance'] as String,
+                  safeBalance: safe!,
+                  open: warnings,
+                )
+              else ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Icon(Icons.info_outline, size: 20, color: riskColor),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(riskText, style: TextStyle(color: riskColor)),
+                    ),
+                    if (safe == null)
+                      TextButton(
+                        onPressed: anchor,
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.white,
+                        ),
+                        child: const Text('Atur'),
                       ),
-                      child: const Text('Atur'),
-                    ),
-                ],
-              ),
-              if (safe != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4, left: 28),
-                  child: Text(
-                    'Batas aman ${formatIdr(safe)}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.8),
+                  ],
+                ),
+                if (safe != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, left: 28),
+                    child: Text(
+                      'Batas aman ${formatIdr(safe)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.8),
+                      ),
                     ),
                   ),
-                ),
+              ],
             ],
           ),
         ),
         DecoratedBox(
-          decoration: const BoxDecoration(gradient: hebatHeaderGradient),
+          decoration: BoxDecoration(gradient: balanceGradient),
           child: Container(
             padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
             decoration: const BoxDecoration(

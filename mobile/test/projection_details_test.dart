@@ -94,11 +94,11 @@ void main() {
         ),
       ),
     );
-    await t.tap(find.text('Rincian dan asumsi'));
+    await t.tap(find.text('Dasar perhitungan'));
     await t.pumpAndSettle();
     expect(find.text('-Rp999.999.999.999.999.999,99'), findsNWidgets(3));
-    await t.ensureVisible(find.text('Tabel harian'));
-    await t.tap(find.text('Tabel harian'));
+    await t.ensureVisible(find.text('Rincian tanggal'));
+    await t.tap(find.text('Rincian tanggal'));
     await t.pumpAndSettle();
     expect(find.text('Dalam rupiah'), findsOneWidget);
     expect(t.takeException(), isNull);

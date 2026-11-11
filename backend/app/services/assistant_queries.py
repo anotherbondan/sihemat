@@ -151,7 +151,16 @@ def projection_text(result, today):
 
 
 def answer(
-    kind, text, profile, ledger, now, occurrences=(), planning=(), versions=(), evidence=None
+    kind,
+    text,
+    profile,
+    ledger,
+    now,
+    occurrences=(),
+    planning=(),
+    versions=(),
+    evidence=None,
+    presentation=None,
 ):
     """Return persisted display text and optional existing Dashboard DTO."""
     text = text.casefold()
@@ -195,6 +204,12 @@ def answer(
             content += "\nKategori dengan nilai sama memiliki peringkat yang sama."
         if result.partial_coverage:
             content += "\nData parsial: hanya sejak saldo awal, bukan seluruh bulan."
+        if presentation is not None:
+            from app.services.assistant_presentation import summary
+
+            presentation.update(
+                summary(result, now, profile["timezone"], categories=kind == "categories")
+            )
         return content + basis, result
 
     horizon = horizon_in(text)
@@ -279,6 +294,10 @@ def answer(
 
             collect(baseline, evidence, "baseline")
         if scenario is None:
+            if presentation is not None:
+                from app.services.assistant_presentation import projection
+
+                presentation.update(projection(baseline))
             return projection_text(baseline, today) + basis, None
         result = forecast(
             profile, ledger, occurrences, planning, now, horizon, scenario, through=end
@@ -314,6 +333,23 @@ def answer(
         content += (
             f"Asumsi pengurangan {rupiah(amount)} pada setiap sisa kejadian bulanan "
             f"jadwal {selected[0]['rule']['source'][:120]}.\n"
+        )
+    if presentation is not None:
+        from app.services.assistant_presentation import day_label, money_label, projection
+
+        assumption = (
+            f"Pembelian sekali {money_label(amount)} pada {day_label(scenario.purchase_on)}."
+            if kind == "purchase"
+            else f"Pengurangan {money_label(amount)} pada setiap sisa kejadian bulanan "
+            f"jadwal {selected[0]['rule']['source'][:120]}."
+        )
+        presentation.update(
+            projection(
+                result,
+                baseline=baseline,
+                assumption=assumption,
+                comparison_columns=["Tanpa beli", "Setelah beli"] if kind == "purchase" else None,
+            )
         )
     return content + projection_text(result, today) + basis, None
 

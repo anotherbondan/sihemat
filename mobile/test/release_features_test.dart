@@ -295,7 +295,7 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      await planning.tap(t, 'Simulasi pengeluaran');
+      await planning.tap(t, 'Coba simulasi pembelian');
       await planning.fill(t, 'Pembelian sekali', '500000.00');
       await planning.fill(t, 'Tanggal pembelian YYYY-MM-DD', '2026-11-03');
       expect(repo.operations, isEmpty);
@@ -368,7 +368,7 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      await planning.tap(t, 'Simulasi pengeluaran');
+      await planning.tap(t, 'Coba simulasi pembelian');
       final select = find.widgetWithText(
         DropdownButton<String>,
         'Pilih jadwal',

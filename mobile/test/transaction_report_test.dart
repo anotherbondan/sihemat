@@ -7,11 +7,13 @@ import 'package:hebat/design/transaction_report_fixture.dart';
 import 'package:hebat/features/ledger/ledger_repository.dart';
 import 'package:hebat/features/ledger/ledger_screen.dart';
 import 'package:hebat/features/ledger/transaction_report_screen.dart';
+import 'package:hebat/features/ledger/monthly_transactions_view.dart';
 import 'package:hebat/ui/theme.dart';
 
 class ReportFake extends DesignLedgerRepository {
   final reads = <String>[];
   bool fail = false;
+  int reportRevision = 7;
   Completer<Map<String, dynamic>>? pending;
   @override
   Future<Map<String, dynamic>> read(String path) async {
@@ -24,6 +26,7 @@ class ReportFake extends DesignLedgerRepository {
             as Map<String, dynamic>;
     final month = Uri.parse(path).queryParameters['month'];
     if (month != null) out['summary']['period_start'] = month;
+    out['summary']['financial_revision'] = reportRevision;
     return out;
   }
 
@@ -56,6 +59,10 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+    expect(find.text('Arus kas tercatat'), findsOneWidget);
+    expect(find.byKey(const Key('monthly-net-cashflow')), findsOneWidget);
+    await t.ensureVisible(find.text('Laporan transaksi'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Laporan transaksi'));
     await t.pumpAndSettle();
     expect(find.text('Tambah transaksi'), findsNothing);
@@ -75,7 +82,8 @@ void main() {
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
     expect(find.byType(TransactionReportScreen), findsNothing);
-    expect(find.text('Tambah transaksi'), findsOneWidget);
+    expect(find.text('Catat transaksi'), findsOneWidget);
+    expect(find.byType(MonthlyTransactionsView), findsOneWidget);
   });
 
   testWidgets(

@@ -37,7 +37,7 @@ class ProjectionStatus extends StatelessWidget {
       margin: const EdgeInsets.only(top: 12, bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: hebatSoft,
+        color: complete && risk == true ? const Color(0xFFFCEAEC) : hebatSoft,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -68,7 +68,7 @@ class ProjectionStatus extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  risk == null
+                  !complete || risk == null
                       ? 'Status batas aman belum dapat disimpulkan'
                       : risk == true
                       ? 'Ada hari di bawah batas aman'
@@ -143,84 +143,162 @@ class _ProjectionDetailsState extends State<ProjectionDetails> {
   @override
   Widget build(BuildContext context) {
     final p = widget.data;
-    return ExpansionTile(
-      key: const PageStorageKey('projection-details'),
-      tilePadding: EdgeInsets.zero,
-      childrenPadding: const EdgeInsets.only(bottom: 16),
-      shape: const Border(top: BorderSide(color: hebatBorder)),
-      collapsedShape: const Border(top: BorderSide(color: hebatBorder)),
-      title: const Text(
-        'Rincian dan asumsi',
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-      ),
-      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 8),
-        fact('Saldo acuan', chartMoney(p['recorded_balance'] as String)),
-        fact('Saldo akhir', chartMoney(p['ending_balance'] as String)),
-        fact('Saldo terendah', chartMoney(p['minimum_balance'] as String)),
-        fact(
-          'Hari pertama di bawah batas',
-          p['forecast_below_safe'] == null
-              ? 'Belum dapat disimpulkan'
-              : p['first_below_safe'] == null
-              ? 'Tidak ada'
-              : formatLedgerDay(p['first_below_safe'] as String),
-        ),
-        fact(
-          'Diperbarui',
-          formatLedgerTime(
-            p['as_of'] as String?,
-            p['timezone'] as String? ?? 'UTC',
-            time: true,
+        ExpansionTile(
+          key: const PageStorageKey('projection-details'),
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: 16),
+          shape: const Border(top: BorderSide(color: hebatBorder)),
+          collapsedShape: const Border(top: BorderSide(color: hebatBorder)),
+          title: const Text(
+            'Dasar perhitungan',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
-        ),
-        const SizedBox(height: 22),
-        const Text('Asumsi', style: TextStyle(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 8),
-        for (final a in p['assumptions'] as List)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('•  '),
-                Expanded(
-                  child: Text(
-                    readableAssumption(a as String),
-                    style: const TextStyle(
-                      color: Color(0xFF58494E),
-                      height: 1.5,
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 8),
+            for (final issue in p['issues'] as List? ?? const [])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  const {
+                        'income_coverage_missing':
+                            'Kelengkapan pemasukan belum mencakup periode ini.',
+                        'expense_coverage_missing':
+                            'Kelengkapan pengeluaran belum mencakup periode ini.',
+                        'unresolved_due_occurrences':
+                            'Ada jadwal jatuh tempo yang perlu ditinjau.',
+                      }[issue] ??
+                      issue
+                          .toString()
+                          .replaceFirst(
+                            'income_unknown:',
+                            'Pemasukan belum diketahui: ',
+                          )
+                          .replaceFirst(
+                            'expense_unknown:',
+                            'Pengeluaran belum diketahui: ',
+                          ),
+                ),
+              ),
+            fact('Saldo acuan', chartMoney(p['recorded_balance'] as String)),
+            fact('Saldo akhir', chartMoney(p['ending_balance'] as String)),
+            fact('Saldo terendah', chartMoney(p['minimum_balance'] as String)),
+            fact(
+              'Hari pertama di bawah batas',
+              p['forecast_below_safe'] == null
+                  ? 'Belum dapat disimpulkan'
+                  : p['first_below_safe'] == null
+                  ? 'Tidak ada'
+                  : formatLedgerDay(p['first_below_safe'] as String),
+            ),
+            fact(
+              'Diperbarui',
+              formatLedgerTime(
+                p['as_of'] as String?,
+                p['timezone'] as String? ?? 'UTC',
+                time: true,
+              ),
+            ),
+            const SizedBox(height: 22),
+            const Text('Asumsi', style: TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            for (final a in p['assumptions'] as List)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('•  '),
+                    Expanded(
+                      child: Text(
+                        readableAssumption(a as String),
+                        style: const TextStyle(
+                          color: Color(0xFF58494E),
+                          height: 1.5,
+                        ),
+                      ),
                     ),
+                  ],
+                ),
+              ),
+            if ((p['unresolved'] as List).isNotEmpty) ...[
+              const Text(
+                'Jadwal hari ini atau yang sudah lewat belum masuk grafik. Tinjau realisasi atau ubah jatuh temponya agar perkiraan tidak menyesatkan.',
+              ),
+              for (final raw in p['unresolved'] as List)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    raw['source'] as String? ?? 'Jadwal belum selesai',
+                  ),
+                  subtitle: Text(
+                    '${formatLedgerDay(raw['due_on'] as String)} · sisa ${chartMoney(raw['remaining'] as String)}',
+                  ),
+                  trailing: TextButton(
+                    onPressed: widget.onReview == null
+                        ? null
+                        : () => widget.onReview!(raw as Map<String, dynamic>),
+                    child: const Text('Tinjau occurrence jatuh tempo'),
                   ),
                 ),
-              ],
+            ],
+            const SizedBox(height: 16),
+            const Text(
+              'Sisa rencana jadwal',
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
-          ),
-        if ((p['unresolved'] as List).isNotEmpty) ...[
-          const Text(
-            'Jadwal hari ini atau yang sudah lewat belum masuk grafik. Tinjau realisasi atau ubah jatuh temponya agar perkiraan tidak menyesatkan.',
-          ),
-          for (final raw in p['unresolved'] as List)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(raw['source'] as String? ?? 'Jadwal belum selesai'),
-              subtitle: Text(
-                '${formatLedgerDay(raw['due_on'] as String)} · sisa ${chartMoney(raw['remaining'] as String)}',
+            const SizedBox(height: 8),
+            for (final raw in p['occurrences'] as List)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: const BoxDecoration(
+                  border: Border(top: BorderSide(color: hebatBorder)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(raw['source'] as String? ?? 'Jadwal'),
+                          Text(
+                            shortProjectionDay(raw['due_on'] as String),
+                            style: const TextStyle(
+                              color: Color(0xFF786B70),
+                              fontSize: 12,
+                            ),
+                          ),
+                          if (raw['uncertainty'] != null)
+                            Text(
+                              raw['uncertainty'] as String,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      fit: FlexFit.tight,
+                      child: Text(
+                        '${raw['kind'] == 'income' ? '+' : '−'}${chartMoney(raw['remaining'] as String)}',
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              trailing: TextButton(
-                onPressed: widget.onReview == null
-                    ? null
-                    : () => widget.onReview!(raw as Map<String, dynamic>),
-                child: const Text('Tinjau occurrence jatuh tempo'),
-              ),
-            ),
-        ],
+          ],
+        ),
         const SizedBox(height: 16),
         ExpansionTile(
           key: const PageStorageKey('projection-daily-table'),
           title: const Text(
-            'Tabel harian',
+            'Rincian tanggal',
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           ),
           tilePadding: EdgeInsets.zero,
@@ -246,53 +324,6 @@ class _ProjectionDetailsState extends State<ProjectionDetails> {
               ),
           ],
         ),
-        const SizedBox(height: 16),
-        const Text(
-          'Sisa rencana jadwal',
-          style: TextStyle(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 8),
-        for (final raw in p['occurrences'] as List)
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: hebatBorder)),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(raw['source'] as String? ?? 'Jadwal'),
-                      Text(
-                        shortProjectionDay(raw['due_on'] as String),
-                        style: const TextStyle(
-                          color: Color(0xFF786B70),
-                          fontSize: 12,
-                        ),
-                      ),
-                      if (raw['uncertainty'] != null)
-                        Text(
-                          raw['uncertainty'] as String,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Flexible(
-                  fit: FlexFit.tight,
-                  child: Text(
-                    '${raw['kind'] == 'income' ? '+' : '−'}${chartMoney(raw['remaining'] as String)}',
-                    textAlign: TextAlign.end,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
-            ),
-          ),
       ],
     );
   }

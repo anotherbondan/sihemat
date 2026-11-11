@@ -3,18 +3,7 @@ import '../../ui/theme.dart';
 import '../ledger/ledger_repository.dart';
 
 /// Exact input normalization only; preserves the previous decimal wire format.
-String? projectionMoneyInput(String value) {
-  var text = value.trim();
-  if (RegExp(r'^[1-9][0-9]{0,2}(\.[0-9]{3})+(,[0-9]{1,2})?$').hasMatch(text)) {
-    text = text.replaceAll('.', '').replaceFirst(',', '.');
-  } else {
-    text = text.replaceFirst(',', '.');
-  }
-  final canonical = canonicalMoneyInput(text);
-  return canonical == null || canonical.startsWith('-') || canonical == '0.00'
-      ? null
-      : canonical;
-}
+String? projectionMoneyInput(String value) => positiveIdrInput(value);
 
 class ProjectionForm extends StatelessWidget {
   const ProjectionForm({super.key, required this.children});

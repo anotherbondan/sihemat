@@ -7,6 +7,7 @@ import '../../ui/panels.dart';
 import 'projection_chart.dart';
 import 'projection_details.dart';
 import 'projection_form.dart';
+import 'projection_summary.dart';
 
 /// Account-scoped child of LedgerScreen; no cached financial arithmetic.
 class PlanningScreen extends StatefulWidget {
@@ -73,6 +74,12 @@ class _PlanningScreenState extends State<PlanningScreen> {
     for (final e in values.entries) {
       fields[e.key] = TextEditingController(text: e.value?.toString() ?? '');
     }
+  }
+
+  void showFormStart() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && scroll.hasClients) scroll.jumpTo(0);
+    });
   }
 
   Future<void> _load() async {
@@ -195,6 +202,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
         'uncertainty': rule?['uncertainty'],
       });
     });
+    showFormStart();
   }
 
   void begin(String type, Map<String, dynamic> values) {
@@ -205,6 +213,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
       error = null;
       resetFields(values);
     });
+    showFormStart();
   }
 
   void prepare(String method, String path, Map<String, dynamic> body) {
@@ -216,16 +225,41 @@ class _PlanningScreenState extends State<PlanningScreen> {
       review = true;
       error = null;
     });
+    showFormStart();
   }
 
   void reviewForm() {
     if (form == 'schedule') {
+      final amount = projectionMoneyInput(value('amount'));
+      final first = DateTime.tryParse(value('first_on'));
+      final end = DateTime.tryParse(value('end_on'));
+      String? validation;
+      if (amount == null) {
+        validation =
+            'Isi nominal lebih dari nol, misalnya 600000 atau 600.000.';
+      } else if (first == null || day(first) != value('first_on')) {
+        validation = 'Pilih tanggal pertama jadwal.';
+      } else if (value('end_on').isNotEmpty &&
+          (end == null || day(end) != value('end_on') || end.isBefore(first))) {
+        validation = 'Tanggal akhir harus sama atau setelah tanggal pertama.';
+      } else if (value('source').isEmpty || value('source').length > 500) {
+        validation = 'Isi sumber / uraian, maksimal 500 karakter.';
+      } else if (value('category').length > 80 ||
+          value('uncertainty').length > 500) {
+        validation =
+            'Kategori maksimal 80 karakter dan ketidakpastian maksimal 500 karakter.';
+      }
+      if (validation != null) {
+        setState(() => error = validation);
+        if (scroll.hasClients) scroll.jumpTo(0);
+        return;
+      }
       prepare(
         editingSchedule == null ? 'POST' : 'PATCH',
         'schedules${editingSchedule == null ? '' : '/${editingSchedule!['id']}'}',
         {
           'kind': kind,
-          'amount': value('amount'),
+          'amount': amount!,
           'first_on': value('first_on'),
           'repeat': repeat,
           'end_on': value('end_on').isEmpty ? null : value('end_on'),
@@ -277,8 +311,14 @@ class _PlanningScreenState extends State<PlanningScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        if (e == LedgerFailure.stale ||
-            e == LedgerFailure.invalid ||
+        if (e == LedgerFailure.invalid) {
+          // A rejected write is known not to have committed. Keep the input for
+          // correction; the next review creates a new operation and key.
+          pending = null;
+          review = false;
+          unknownResult = false;
+          error = 'Input ditolak. Periksa isian lalu tinjau kembali.';
+        } else if (e == LedgerFailure.stale ||
             e == LedgerFailure.unauthorized) {
           stale = true;
           pending = null;
@@ -292,7 +332,10 @@ class _PlanningScreenState extends State<PlanningScreen> {
         }
       });
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+        if (error != null && scroll.hasClients) scroll.jumpTo(0);
+      }
     }
   }
 
@@ -372,7 +415,14 @@ class _PlanningScreenState extends State<PlanningScreen> {
         )
       : UiTextField(
           controller: fields[key],
-          decoration: InputDecoration(labelText: label),
+          enabled: !busy && !unknownResult,
+          keyboardType: key == 'amount'
+              ? const TextInputType.numberWithOptions(decimal: true)
+              : TextInputType.text,
+          decoration: InputDecoration(
+            labelText: label,
+            hintText: key == 'amount' ? '600.000' : null,
+          ),
         );
   Widget choice(
     String value,
@@ -450,46 +500,64 @@ class _PlanningScreenState extends State<PlanningScreen> {
     );
   }
 
-  Widget periodControls() => ProjectionForm(
+  Widget periodControls() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text(
-        'Dihitung dari jadwal yang Anda konfirmasi. Hasilnya bersyarat jika data belum lengkap.',
-        style: TextStyle(height: 1.5),
+      const Text('Lihat sampai'),
+      const SizedBox(height: 8),
+      LayoutBuilder(
+        builder: (context, c) {
+          final narrow =
+              c.maxWidth < 300 ||
+              MediaQuery.textScalerOf(context).scale(14) > 20;
+          return Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final period in const {
+                '30d': '30 hari',
+                '3m': '3 bulan',
+                '6m': '6 bulan',
+                '12m': '12 bulan',
+              }.entries)
+                SizedBox(
+                  width: (c.maxWidth - (narrow ? 6 : 18)) / (narrow ? 2 : 4),
+                  child: TextButton(
+                    key: ValueKey('projection-period-${period.key}'),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      backgroundColor: horizon == period.key
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.surfaceContainerLow,
+                      foregroundColor: horizon == period.key
+                          ? Theme.of(context).colorScheme.onPrimary
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                    ),
+                    onPressed: busy || stale
+                        ? null
+                        : () {
+                            setState(() => horizon = period.key);
+                            calculate();
+                          },
+                    child: Text(period.value),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
-      UiFieldLabel(
-        label: 'Hitung sampai',
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: Color(0xFF291E21),
+      if (projection == null) ...[
+        const SizedBox(height: 12),
+        UiButton(
+          onPressed: busy || stale ? null : () => calculate(),
+          child: const Text('Hitung proyeksi'),
         ),
-        child: DropdownButtonFormField<String>(
-          initialValue: horizon,
-          isExpanded: true,
-          icon: const Icon(Icons.expand_more),
-          decoration: const InputDecoration(),
-          items: const [
-            DropdownMenuItem(value: '30d', child: Text('30 hari')),
-            DropdownMenuItem(value: '3m', child: Text('3 bulan')),
-            DropdownMenuItem(value: '6m', child: Text('6 bulan')),
-            DropdownMenuItem(value: '12m', child: Text('12 bulan')),
-          ],
-          onChanged: busy || stale
-              ? null
-              : (v) => setState(() {
-                  horizon = v!;
-                  projection = null;
-                  simulation = null;
-                }),
-        ),
-      ),
-      UiButton(
-        onPressed: busy || stale ? null : () => calculate(),
-        child: const Text(
-          'Hitung proyeksi',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-        ),
-      ),
+      ],
+      const SizedBox(height: 12),
     ],
   );
 
@@ -600,57 +668,26 @@ class _PlanningScreenState extends State<PlanningScreen> {
     ],
   );
 
-  Widget projectionView(Map<String, dynamic> p, String title) => Column(
-    key: ValueKey('projection-result-$title'),
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (title == 'Skenario sementara')
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-      if (p['status'] != 'complete')
-        const Padding(
-          padding: EdgeInsets.only(bottom: 12),
-          child: Text('Perlu ditinjau, angka proyeksi bersyarat.'),
-        ),
-      ProjectionChart(
-        key: ValueKey(p['as_of']),
-        initialWindow: 14,
-        timeline: (p['timeline'] as List).cast<Map<String, dynamic>>(),
-        minimumBalance: p['minimum_balance'] as String?,
-        minimumOn: p['minimum_on'] as String?,
-        maximumOn: p['maximum_on'] as String?,
-        safeBalance: p['safe_balance'] as String?,
-        occurrences: (p['occurrences'] as List).cast<Map<String, dynamic>>(),
-        history: (p['history'] as List? ?? const [])
-            .cast<Map<String, dynamic>>(),
-      ),
-      const SizedBox(height: 16),
-
-      ProjectionStatus(data: p),
-      for (final issue in p['issues'] as List)
-        Text(
-          'Perlu ditinjau: ${issue == 'income_coverage_missing'
-              ? 'Cakupan pemasukan belum mencakup horizon.'
-              : issue == 'expense_coverage_missing'
-              ? 'Cakupan pengeluaran belum mencakup horizon.'
-              : issue == 'unresolved_due_occurrences'
-              ? 'Ada jadwal jatuh tempo yang belum diselesaikan.'
-              : issue.toString().replaceFirst('income_unknown:', 'Pemasukan belum diketahui:').replaceFirst('expense_unknown:', 'Pengeluaran belum diketahui:')}',
-        ),
-      ProjectionDetails(
+  Widget projectionView(Map<String, dynamic> p, String title) =>
+      ProjectionSummary(
+        key: ValueKey('projection-result-$title'),
         data: p,
-        onReview: busy || stale
-            ? null
-            : (o) {
-                closed = o['closed'] as bool;
-                begin('resolution', {
-                  'schedule_id': o['schedule_id'],
-                  'occurrence_on': o['occurrence_on'],
-                  'due_on': o['due_on'],
-                  'reason': o['reason'],
-                });
-              },
-      ),
-    ],
+        baseline: simulation == null ? null : projection,
+      );
+
+  Widget projectionDetails(Map<String, dynamic> p) => ProjectionDetails(
+    data: p,
+    onReview: busy || stale
+        ? null
+        : (o) {
+            closed = o['closed'] as bool;
+            begin('resolution', {
+              'schedule_id': o['schedule_id'],
+              'occurrence_on': o['occurrence_on'],
+              'due_on': o['due_on'],
+              'reason': o['reason'],
+            });
+          },
   );
 
   @override
@@ -674,8 +711,6 @@ class _PlanningScreenState extends State<PlanningScreen> {
             child: const Text('Kembali ke beranda'),
           ),
         if (setup != null) ...[
-          if (!showProjection)
-            const Align(alignment: Alignment.centerLeft, child: UiComingSoon()),
           if (!showProjection || projection == null || form != null)
             Text(
               'Zona waktu: ${setup!['timezone']}',
@@ -773,37 +808,42 @@ class _PlanningScreenState extends State<PlanningScreen> {
               ),
             ],
           ] else ...[
-            if (!showProjection || projection == null)
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<bool>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('Jadwal')),
-                    ButtonSegment(
-                      value: true,
-                      label: Text(
-                        'Proyeksi',
-                        key: Key('planning-projection-tab'),
-                      ),
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(
+                    value: true,
+                    label: Text(
+                      'Proyeksi',
+                      key: Key('planning-projection-tab'),
                     ),
-                  ],
-                  selected: {showProjection},
-                  onSelectionChanged: busy || unknownResult
-                      ? null
-                      : (selection) {
-                          setState(() => showProjection = selection.single);
-                          widget.onProjectionChanged?.call(showProjection);
-                        },
-                ),
+                  ),
+                  ButtonSegment(value: false, label: Text('Jadwal')),
+                ],
+                selected: {showProjection},
+                onSelectionChanged: busy || unknownResult
+                    ? null
+                    : (selection) {
+                        setState(() => showProjection = selection.single);
+                        widget.onProjectionChanged?.call(showProjection);
+                      },
               ),
-            if (!showProjection || projection == null)
-              const SizedBox(height: 20),
+            ),
+            const SizedBox(height: 20),
             if (!showProjection) ...[
               UiButton(
                 onPressed: busy || stale ? null : scheduleForm,
                 child: const Text('Tambah jadwal'),
               ),
+              if (schedules.isEmpty && !busy && !stale)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    'Belum ada jadwal. Tambahkan rencana pemasukan atau pengeluaran. Jadwal tidak langsung menjadi transaksi.',
+                  ),
+                ),
               TextButton(
                 onPressed: busy || stale
                     ? null
@@ -914,25 +954,13 @@ class _PlanningScreenState extends State<PlanningScreen> {
                   child: const Text('Jatuh tempo berikutnya'),
                 ),
             ] else ...[
+              periodControls(),
               if (projection != null)
-                projectionView(projection!, 'Perkiraan saldo'),
-              if (projection == null)
-                periodControls()
-              else
-                ExpansionTile(
-                  key: const PageStorageKey('projection-period'),
-                  title: const Text(
-                    'Periode proyeksi',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
-                  tilePadding: EdgeInsets.zero,
-                  shape: const Border(
-                    top: BorderSide(color: Color(0xFFEFE4E7)),
-                  ),
-                  collapsedShape: const Border(
-                    top: BorderSide(color: Color(0xFFEFE4E7)),
-                  ),
-                  children: [periodControls()],
+                projectionView(
+                  simulation == null
+                      ? projection!
+                      : simulation!['scenario'] as Map<String, dynamic>,
+                  'Perkiraan saldo',
                 ),
               if (projection == null)
                 const UiPanel(
@@ -944,10 +972,17 @@ class _PlanningScreenState extends State<PlanningScreen> {
                   ],
                 ),
 
+              if (simulation != null)
+                TextButton(
+                  onPressed: busy || stale
+                      ? null
+                      : () => setState(() => simulation = null),
+                  child: const Text('Batalkan simulasi'),
+                ),
               ExpansionTile(
                 key: const PageStorageKey('projection-simulation'),
                 title: const Text(
-                  'Simulasi pengeluaran',
+                  'Coba simulasi pembelian',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
                 subtitle: const Text('Coba skenario tanpa mengubah data'),
@@ -963,11 +998,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                   'Selisih saldo akhir: ${formatIdr(simulation!['ending_delta'] as String)}',
                 ),
                 Text(
-                  'Selisih minimum: ${formatIdr(simulation!['minimum_delta'] as String)} · D07: ${simulation!['deterioration']}',
-                ),
-                projectionView(
-                  simulation!['scenario'] as Map<String, dynamic>,
-                  'Skenario sementara',
+                  'Selisih saldo terendah: ${formatIdr(simulation!['minimum_delta'] as String)}',
                 ),
                 if (selectedSchedule != null &&
                     simulation!['schedule_edit'] != null)
@@ -984,6 +1015,35 @@ class _PlanningScreenState extends State<PlanningScreen> {
                           ),
                     child: const Text('Buka edit jadwal untuk review terpisah'),
                   ),
+              ],
+              if (projection != null) ...[
+                projectionDetails(
+                  simulation == null
+                      ? projection!
+                      : simulation!['scenario'] as Map<String, dynamic>,
+                ),
+                ExpansionTile(
+                  title: const Text('Riwayat dan proyeksi'),
+                  tilePadding: EdgeInsets.zero,
+                  children: [
+                    ProjectionChart(
+                      timeline:
+                          ((simulation == null
+                                      ? projection!
+                                      : simulation!['scenario'])['timeline']
+                                  as List)
+                              .cast<Map<String, dynamic>>(),
+                      history: (projection!['history'] as List? ?? const [])
+                          .cast<Map<String, dynamic>>(),
+                      safeBalance: projection!['safe_balance'] as String?,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Perkiraan dan simulasi tidak mencatat transaksi atau mengubah jadwal.',
+                  style: TextStyle(fontSize: 12),
+                ),
               ],
             ],
           ],

@@ -8,6 +8,7 @@ import 'package:hebat/app.dart';
 import 'package:hebat/features/assistant/assistant_screen.dart';
 import 'package:hebat/features/assistant/draft.dart';
 import 'package:hebat/features/assistant/assistant_reply.dart';
+import 'package:hebat/features/assistant/structured_reply.dart';
 import 'package:hebat/features/health/health_repository.dart';
 import 'package:hebat/features/ledger/ledger_repository.dart';
 import 'support/auth_fakes.dart';
@@ -194,6 +195,7 @@ Future<void> open(
 class QueryAssistantFake extends AssistantFake {
   bool answered = false;
   String? queryReply;
+  Object? presentation;
   int answerRevision = 1;
 
   @override
@@ -218,6 +220,7 @@ class QueryAssistantFake extends AssistantFake {
                       'Saldo akhir bulan depan: Rp300.000,00. Simulasi sementara.',
                   'state': 'ready',
                   'base_financial_revision': answerRevision,
+                  'provider_metadata': {'presentation': presentation},
                   'insight': null,
                 },
               ]
@@ -291,6 +294,58 @@ class PagedReplyFake extends LongReplyFake {
 }
 
 void main() {
+  testWidgets(
+    'new structured replies suppress repeated legacy text and remain read only',
+    (t) async {
+      final data = jsonDecode(
+        File(
+          '../contracts/examples/assistant-presentation-v1.json',
+        ).readAsStringSync(),
+      );
+      final repo = QueryAssistantFake()
+        ..answered = true
+        ..answerRevision = 0
+        ..queryReply = 'Legacy repeated financial paragraphs'
+        ..presentation = data;
+      await open(t, repo);
+      expect(find.byType(StructuredAssistantReply), findsOneWidget);
+      expect(
+        find.textContaining('Legacy repeated financial paragraphs'),
+        findsNothing,
+      );
+      expect(
+        find.text('Perkiraan saldo berada di bawah batas aman.'),
+        findsOneWidget,
+      );
+      expect(
+        t.getTopLeft(find.textContaining('Data keuangan telah berubah.')).dy,
+        lessThan(
+          t
+              .getTopLeft(
+                find.text('Perkiraan saldo berada di bawah batas aman.'),
+              )
+              .dy,
+        ),
+      );
+      expect(repo.operations, isEmpty);
+      expect(find.text('Konfirmasi simpan'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'unknown structured payload falls back to readable legacy answer',
+    (t) async {
+      final repo = QueryAssistantFake()
+        ..answered = true
+        ..queryReply = 'Jawaban lama tetap terbaca.'
+        ..presentation = {'schema_version': 'future'};
+      await open(t, repo);
+      expect(find.text('Jawaban lama tetap terbaca.'), findsOneWidget);
+      expect(find.byType(StructuredAssistantReply), findsNothing);
+      expect(repo.operations, isEmpty);
+    },
+  );
+
   testWidgets('older pagination retains visible message position', (t) async {
     await open(t, PagedReplyFake());
     final button = find.text('Pesan sebelumnya');
@@ -596,7 +651,7 @@ void main() {
         of: find.byWidgetPredicate(
           (w) =>
               w is UiTextField &&
-              w.decoration.labelText == 'Nominal draft IDR (500000.00)',
+              w.decoration.labelText == 'Nominal (Rp)',
         ),
         matching: find.byType(TextField),
       );
@@ -604,11 +659,11 @@ void main() {
       await t.enterText(input, '450000.00');
       t.testTextInput.hide();
       await t.pumpAndSettle();
-      await tap(t, 'Tinjau koreksi draft');
+      await tap(t, 'Tinjau kembali');
       expect(repo.operations.single.method, 'PATCH');
       expect(repo.operations.single.body['item']['amount'], '450000.00');
-      expect(find.text('Review transaksi sebelum konfirmasi'), findsOneWidget);
-      await tap(t, 'Konfirmasi transaksi');
+      expect(find.text('Periksa transaksi'), findsOneWidget);
+      await tap(t, 'Konfirmasi simpan');
       expect(repo.operations.last.path, endsWith('/confirm'));
       expect(repo.operations.last.body, {
         'expected_revision': 1,
@@ -638,7 +693,7 @@ void main() {
       of: find.byWidgetPredicate(
         (w) =>
             w is UiTextField &&
-            w.decoration.labelText == 'Nominal draft IDR (500000.00)',
+            w.decoration.labelText == 'Nominal (Rp)',
       ),
       matching: find.byType(TextField),
     );
@@ -660,9 +715,9 @@ void main() {
     final repo = AssistantFake();
     await open(t, repo);
     await tap(t, 'Koreksi dan review draft');
-    await tap(t, 'Tinjau koreksi draft');
+    await tap(t, 'Tinjau kembali');
     repo.fail = true;
-    await tap(t, 'Konfirmasi transaksi');
+    await tap(t, 'Konfirmasi simpan');
     final op = repo.operations.last;
     expect(find.text('Coba operasi yang sama'), findsOneWidget);
     await tap(t, 'Coba operasi yang sama');
@@ -687,7 +742,7 @@ void main() {
       await open(t, repo);
       await tap(t, 'Koreksi dan review draft');
       repo.conflict = true;
-      await tap(t, 'Tinjau koreksi draft');
+      await tap(t, 'Tinjau kembali');
       await t.pump();
       if (find
           .textContaining('Data berubah atau input ditolak')
@@ -750,7 +805,7 @@ void main() {
       await tap(t, 'Asisten');
       await tap(t, 'Koreksi dan review draft');
       repo.delayed = Completer();
-      final button = find.text('Tinjau koreksi draft');
+      final button = find.text('Tinjau kembali');
       await t.scrollUntilVisible(
         button,
         150,
@@ -772,7 +827,7 @@ void main() {
         'draft': repo.data['reviewed_draft'],
       });
       await t.pumpAndSettle();
-      expect(find.text('Konfirmasi transaksi'), findsNothing);
+      expect(find.text('Konfirmasi simpan'), findsNothing);
       await t.pumpWidget(const SizedBox());
       await auth.dispose();
     },

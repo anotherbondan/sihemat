@@ -277,6 +277,7 @@ class AssistantService(LedgerService):
                 kind = body.intent
             if kind != "transaction":
                 evidence = {}
+                presentation = {}
                 ledger = c.execute(
                     "SELECT * FROM ledger_transactions WHERE firebase_project_id=%s "
                     "AND owner_uid=%s AND deleted_at IS NULL",
@@ -303,7 +304,16 @@ class AssistantService(LedgerService):
                             o,
                         ).fetchall()
                     content, insight = answer(
-                        kind, query_text, p, ledger, now, occurrences, planning, versions, evidence
+                        kind,
+                        query_text,
+                        p,
+                        ledger,
+                        now,
+                        occurrences,
+                        planning,
+                        versions,
+                        evidence,
+                        presentation,
                     )
                 reply = self.insert_message(
                     c,
@@ -319,6 +329,7 @@ class AssistantService(LedgerService):
                         "provider": "backend",
                         "rule_version": "chat-queries-v2",
                         "intent": kind,
+                        "presentation": presentation or None,
                         "query_context": pending_query(
                             kind,
                             previous["provider_metadata"]["query_context"]["text"]
@@ -422,8 +433,12 @@ class AssistantService(LedgerService):
                         all_occurrences(c, o, end),
                         planning,
                         versions,
+                        presentation=(fresh_presentation := {}),
                     )
                     text = "Data berubah; penilaian berikut diperbarui oleh backend.\n" + text
+                    # Never retain the old structured numbers when recomputing
+                    # the legacy content after an intervening financial write.
+                    metadata["presentation"] = fresh_presentation or None
                     metadata["explanation_outcome"] = "stale"
                 else:
                     text = work["content"] + ("\n\n" + extra if extra else "")

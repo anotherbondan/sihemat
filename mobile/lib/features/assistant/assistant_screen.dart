@@ -4,7 +4,10 @@ import '../ledger/transaction_time_field.dart';
 import 'package:flutter/material.dart';
 import '../ledger/ledger_repository.dart';
 import 'draft.dart';
+import '../ledger/transaction_review.dart';
+import '../ledger/display_time.dart';
 import 'assistant_reply.dart';
+import 'structured_reply.dart';
 import 'voice_input.dart';
 import '../../ui/panels.dart';
 
@@ -458,9 +461,18 @@ class _AssistantScreenState extends State<AssistantScreen> {
   String? optional(String key) =>
       fields[key]!.text.isEmpty ? null : fields[key]!.text;
   void prepareReview() {
+    final amountInput = optional('amount');
+    final amount = amountInput == null ? null : positiveIdrInput(amountInput);
+    if (amountInput != null && amount == null) {
+      setState(
+        () => error = 'Isi nominal positif, misalnya 25.000 atau 25.000,50.',
+      );
+      if (scroll.hasClients) scroll.jumpTo(0);
+      return;
+    }
     final item = <String, dynamic>{
       'kind': kind,
-      'amount': optional('amount'),
+      'amount': amount,
       'currency': 'IDR',
       'occurred_on': optional('occurred_on'),
       'description': fields['description']!.text,
@@ -484,52 +496,6 @@ class _AssistantScreenState extends State<AssistantScreen> {
     controller: fields[key],
     enabled: !busy && !unknown,
     decoration: InputDecoration(labelText: label),
-  );
-  Widget summary(DraftView d) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      if (d.status == 'confirmed')
-        const Text(
-          'Draft historis saat konfirmasi. Periksa data terbaru di daftar Transaksi.',
-        ),
-      Text(
-        'Status draft: ${const {'confirmed': 'Transaksi dikonfirmasi', 'stale': 'Acuan berubah; tinjau ulang', 'expired': 'Kedaluwarsa; kirim permintaan baru', 'needs_confirmation': 'Menunggu review / konfirmasi', 'needs_clarification': 'Perlu dilengkapi'}[d.status]}',
-      ),
-      Text(
-        'Nominal: ${d.item['amount'] == null ? 'Belum diketahui' : formatIdr(d.item['amount'] as String)}',
-      ),
-      Text(
-        'Arah: ${d.item['kind'] == 'income'
-            ? 'Pemasukan'
-            : d.item['kind'] == 'expense'
-            ? 'Pengeluaran'
-            : 'Belum diketahui'}',
-      ),
-      Text('Tanggal: ${d.item['occurred_on'] ?? 'Belum diketahui'}'),
-      Text(
-        'Waktu efektif: ${d.data['occurred_at'] ?? 'Harus ditentukan'} / ${d.data['timezone']}',
-      ),
-      Text('Kategori: ${d.item['category'] ?? 'Belum ditentukan'}'),
-      Text('Sumber: ${d.item['income_source'] ?? 'Belum diketahui'}'),
-      Text(
-        'Penandaan: ${const {'mandatory': 'Wajib', 'flexible': 'Fleksibel', 'unspecified': 'Tidak ditentukan'}[d.item['essentiality']] ?? 'Belum ditentukan'}',
-      ),
-      Text('Uraian: ${d.item['description']}'),
-      Text(
-        'Usulan yang diinferensi: ${(d.item['inferred_fields'] as List).join(', ')}',
-      ),
-      Text(
-        'Acuan ${d.data['reference_at']} / revisi ${d.data['base_financial_revision']}; berlaku sampai ${d.data['expires_at']}',
-      ),
-      if (d.data['time_source'] == 'date_proposal')
-        const Text(
-          'Waktu adalah usulan dari tanggal: 12:00 lokal untuk tanggal lampau atau waktu acuan server untuk hari ini. Periksa sebelum konfirmasi.',
-        ),
-      if ((d.data['issues'] as List).isNotEmpty)
-        const Text(
-          'Lengkapi arah, nominal, tanggal dan waktu setelah saldo awal, tanpa waktu masa depan.',
-        ),
-    ],
   );
   Widget insight(Map<String, dynamic> d) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -707,10 +673,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ],
           ),
         ),
-      Text(
-        'AI dapat keliru. Periksa draf sebelum konfirmasi.',
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
+      if (editing == null && review == null)
+        Text(
+          'AI dapat keliru. Periksa draf sebelum konfirmasi.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       const SizedBox(height: 8),
       if (busy) const UiSkeleton(),
       if (error != null)
@@ -723,35 +690,38 @@ class _AssistantScreenState extends State<AssistantScreen> {
           onPressed: busy ? null : () => act(pendingKind!, pending!),
           child: const Text('Coba operasi yang sama'),
         ),
-      Wrap(
-        spacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          TextButton.icon(
-            onPressed: busy || unknown ? null : widget.manual,
-            icon: const Icon(Icons.edit_note),
-            label: const Text('Gunakan transaksi manual'),
-          ),
-          if (!unknown)
-            IconButton(
-              tooltip: 'Muat ulang asisten',
-              onPressed: busy ? null : _load,
-              icon: const Icon(Icons.refresh),
+      if (editing == null && review == null)
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            TextButton.icon(
+              onPressed: busy || unknown ? null : widget.manual,
+              icon: const Icon(Icons.edit_note),
+              label: const Text('Gunakan transaksi manual'),
             ),
-          if (widget.navigationLock == null)
-            IconButton(
-              tooltip: 'Kembali ke beranda',
-              onPressed: busy || unknown ? null : widget.close,
-              icon: const Icon(Icons.home_outlined),
-            ),
-        ],
-      ),
+            if (!unknown)
+              IconButton(
+                tooltip: 'Muat ulang asisten',
+                onPressed: busy ? null : _load,
+                icon: const Icon(Icons.refresh),
+              ),
+            if (widget.navigationLock == null)
+              IconButton(
+                tooltip: 'Kembali ke beranda',
+                onPressed: busy || unknown ? null : widget.close,
+                icon: const Icon(Icons.home_outlined),
+              ),
+          ],
+        ),
       const SizedBox(height: 12),
       if (editing != null) ...[
         UiPanel(
           children: [
             const Text('Koreksi draft'),
-            summary(editing!),
+            const Text(
+              'Perbaiki detail, lalu tinjau kembali sebelum menyimpan.',
+            ),
             DropdownButton<String>(
               isExpanded: true,
               value: kind,
@@ -762,7 +732,17 @@ class _AssistantScreenState extends State<AssistantScreen> {
               ],
               onChanged: blocked ? null : (v) => setState(() => kind = v),
             ),
-            field('amount', 'Nominal draft IDR (500000.00)'),
+            UiTextField(
+              controller: fields['amount'],
+              enabled: !blocked,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Nominal (Rp)',
+                hintText: '25.000',
+              ),
+            ),
             CalendarField(
               controller: fields['occurred_on']!,
               label: 'Tanggal draft',
@@ -776,8 +756,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
               timezone: timezone,
               enabled: !busy && !unknown,
             ),
-            field('description', 'Uraian draft'),
-            field('category', 'Kategori draft opsional'),
+            field('description', 'Catatan'),
+            field('category', 'Kategori'),
             field('income_source', 'Sumber pemasukan draft opsional'),
             DropdownButton<String>(
               isExpanded: true,
@@ -803,7 +783,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ),
             UiButton(
               onPressed: blocked ? null : prepareReview,
-              child: const Text('Tinjau koreksi draft'),
+              child: const Text('Tinjau kembali'),
             ),
             TextButton(
               onPressed: busy || unknown
@@ -814,15 +794,58 @@ class _AssistantScreenState extends State<AssistantScreen> {
           ],
         ),
       ] else if (review != null) ...[
-        UiPanel(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Review transaksi sebelum konfirmasi'),
-            summary(review!),
-            const Text(
-              'Konfirmasi berikut membuat satu transaksi dan menjadikan kategori/sumber/penandaan yang terlihat sebagai data terkonfirmasi.',
+            Text(
+              'Periksa transaksi',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 20),
+            TransactionReview(
+              amount: review!.item['amount'] as String?,
+              kind: review!.item['kind'] as String?,
+              description: review!.item['description'] as String,
+              occurredAt: review!.data['occurred_at'] as String?,
+              occurredOn: review!.item['occurred_on'] as String?,
+              timezone: review!.data['timezone'] as String,
+              category: review!.item['category'] as String?,
+              origin: 'Draft dari Asisten',
+              essentiality: review!.item['essentiality'] as String?,
+              incomeSource: review!.item['income_source'] as String?,
+              edit: busy || unknown ? null : () => form(review!),
+              notice: review!.status != 'needs_confirmation'
+                  ? 'Detail belum lengkap atau acuan berubah. Koreksi dan tinjau kembali sebelum menyimpan.'
+                  : null,
+              original:
+                  messages
+                          .where((m) => m['id'] == review!.data['message_id'])
+                          .firstOrNull?['content']
+                      as String?,
+              originalLabel: 'Pesan Asisten',
+              additional: [
+                const Text('Keterkaitan jadwal: tidak ada.'),
+                if ((review!.item['inferred_fields'] as List).isNotEmpty)
+                  Text(
+                    'Usulan Asisten: ${(review!.item['inferred_fields'] as List).map((v) => const {'kind': 'jenis', 'amount': 'nominal', 'occurred_on': 'tanggal', 'category': 'kategori', 'income_source': 'sumber', 'essentiality': 'penandaan'}[v] ?? v).join(', ')}',
+                  ),
+                if (review!.data['time_source'] == 'date_proposal')
+                  const Text(
+                    'Waktu adalah usulan dari tanggal. Periksa sebelum konfirmasi.',
+                  ),
+                Text(
+                  'Acuan: ${formatLedgerTime(review!.data['reference_at'] as String?, timezone, time: true)}',
+                ),
+                Text(
+                  'Berlaku sampai: ${formatLedgerTime(review!.data['expires_at'] as String?, timezone, time: true)}',
+                ),
+              ],
             ),
             UiButton(
-              onPressed: blocked || review!.status != 'needs_confirmation'
+              onPressed:
+                  blocked ||
+                      review!.status != 'needs_confirmation' ||
+                      review!.data['reviewed'] != true
                   ? null
                   : () => act(
                       'confirm',
@@ -835,17 +858,13 @@ class _AssistantScreenState extends State<AssistantScreen> {
                         },
                       ),
                     ),
-              child: const Text('Konfirmasi transaksi'),
-            ),
-            TextButton(
-              onPressed: busy || unknown ? null : () => form(review!),
-              child: const Text('Koreksi lagi'),
+              child: Text(busy ? 'Menyimpan…' : 'Konfirmasi simpan'),
             ),
             TextButton(
               onPressed: busy || unknown
                   ? null
                   : () => setState(() => review = null),
-              child: const Text('Batal konfirmasi draft'),
+              child: const Text('Batal'),
             ),
           ],
         ),
@@ -876,19 +895,13 @@ class _AssistantScreenState extends State<AssistantScreen> {
     ],
   );
 
-  Widget _historyMessage(
-    BuildContext context,
-    Map<String, dynamic> m,
-  ) => UiSurface(
-    margin: EdgeInsets.only(
-      left: m['role'] == 'user' ? 24 : 0,
-      right: m['role'] == 'user' ? 0 : 24,
-      bottom: 12,
-    ),
-    color: m['role'] == 'user'
-        ? Theme.of(context).colorScheme.primaryContainer
-        : Theme.of(context).colorScheme.surface,
-    child: Padding(
+  Widget _historyMessage(BuildContext context, Map<String, dynamic> m) {
+    final metadata = m['provider_metadata'];
+    final structured =
+        m['role'] == 'assistant' && m['state'] == 'ready' && metadata is Map
+        ? StructuredReply.tryParse(metadata['presentation'])
+        : null;
+    final content = Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -898,7 +911,21 @@ class _AssistantScreenState extends State<AssistantScreen> {
             style: Theme.of(context).textTheme.labelMedium,
           ),
           const SizedBox(height: 8),
-          if (m['role'] == 'assistant')
+          if (m['role'] == 'assistant' &&
+              m['base_financial_revision'] != null &&
+              m['base_financial_revision'] != revision)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Data keuangan telah berubah. Kirim pertanyaan lagi untuk jawaban terbaru.',
+              ),
+            ),
+          if (structured != null)
+            StructuredAssistantReply(
+              reply: structured,
+              messageId: m['id'] as String,
+            )
+          else if (m['role'] == 'assistant')
             AssistantReply(text: m['content'] as String)
           else
             Text(
@@ -907,22 +934,33 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 context,
               ).textTheme.bodyLarge?.copyWith(height: 1.5),
             ),
-          if (m['role'] == 'assistant' &&
-              m['base_financial_revision'] != null &&
-              m['base_financial_revision'] != revision)
-            const Text(
-              'Data keuangan telah berubah. Kirim pertanyaan lagi untuk jawaban terbaru.',
-            ),
           if (m['state'] == 'processing')
             const Text('Masih diproses. Muat ulang; transaksi belum disimpan.'),
           if (m['state'] == 'unavailable')
             const Text('Gunakan transaksi manual saat draft tidak tersedia.'),
-          if (m['insight'] != null)
+          if (m['insight'] != null && structured == null)
             insight(m['insight'] as Map<String, dynamic>),
         ],
       ),
-    ),
-  );
+    );
+    if (structured != null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: content,
+      );
+    }
+    return UiSurface(
+      margin: EdgeInsets.only(
+        left: m['role'] == 'user' ? 24 : 0,
+        right: m['role'] == 'user' ? 0 : 24,
+        bottom: 12,
+      ),
+      color: m['role'] == 'user'
+          ? Theme.of(context).colorScheme.primaryContainer
+          : Theme.of(context).colorScheme.surface,
+      child: content,
+    );
+  }
 
   Widget _historyDraft(BuildContext context, DraftView d) => UiSurface(
     child: Padding(

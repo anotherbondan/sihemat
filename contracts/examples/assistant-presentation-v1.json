@@ -1,0 +1,58 @@
+{
+  "schema_version": "1",
+  "kind": "simulation",
+  "title": "Perkiraan saldo berada di bawah batas aman.",
+  "subtitle": "Perkiraan sampai 28 Februari 2026.",
+  "status": "complete",
+  "columns": [
+    "Tanpa beli",
+    "Setelah beli"
+  ],
+  "rows": [
+    {
+      "label": "Saldo akhir periode",
+      "values": [
+        "Rp800.000",
+        "Rp300.000"
+      ]
+    },
+    {
+      "label": "Saldo terendah",
+      "values": [
+        "Rp800.000",
+        "Rp300.000"
+      ]
+    },
+    {
+      "label": "Tanggal saldo terendah",
+      "values": [
+        "28 Februari 2026",
+        "28 Februari 2026"
+      ]
+    },
+    {
+      "label": "Mulai di bawah batas aman",
+      "values": [
+        "28 Februari 2026",
+        "31 Januari 2026"
+      ]
+    },
+    {
+      "label": "Akhir Januari 2026",
+      "values": [
+        "Rp1.400.000",
+        "Rp900.000"
+      ]
+    }
+  ],
+  "explanation": "Saldo terendah diperkirakan Rp300.000 pada 28 Februari 2026. Batas aman Anda Rp1.000.000.",
+  "next_step": "Tinjau pengeluaran menjelang 31 Januari 2026 atau coba simulasi rencana lain.",
+  "assumptions": [
+    "Pembelian sekali Rp500.000 pada 11 Januari 2026.",
+    "Hanya jadwal terkonfirmasi dan sisa setelah realisasi yang digunakan.",
+    "Perkiraan memakai net harian, bukan jaminan saldo sepanjang hari.",
+    "Pengeluaran atau pemasukan di luar jadwal dapat mengubah hasil."
+  ],
+  "basis": "Acuan 10 Januari 2026, 12.00 (Asia/Jakarta).",
+  "notice": "Simulasi sementara; transaksi dan jadwal tidak berubah."
+}

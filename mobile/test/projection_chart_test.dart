@@ -247,9 +247,9 @@ void main() {
       await t.pumpAndSettle();
       await tap(t, 'Hitung proyeksi');
       expect(find.byType(ProjectionChart), findsOneWidget);
-      expect(find.textContaining('Perlu ditinjau'), findsWidgets);
+      expect(find.textContaining('perlu ditinjau'), findsWidgets);
       expect(repo.operations.single.path, 'projections');
-      await tap(t, 'Rincian dan asumsi');
+      await tap(t, 'Dasar perhitungan');
       expect(find.text('Hanya jadwal terkonfirmasi'), findsOneWidget);
       expect(repo.operations.length, 1);
     },

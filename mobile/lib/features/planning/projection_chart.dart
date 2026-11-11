@@ -46,10 +46,14 @@ class ProjectionChart extends StatefulWidget {
     this.safeBalance,
     this.occurrences = const [],
     this.initialWindow,
+    this.compact = false,
+    this.comparison = const [],
   });
   final List<Map<String, dynamic>> timeline, history, occurrences;
   final String? minimumBalance, minimumOn, maximumOn, safeBalance;
   final int? initialWindow;
+  final bool compact;
+  final List<Map<String, dynamic>> comparison;
   @override
   State<ProjectionChart> createState() => _ProjectionChartState();
 }
@@ -143,6 +147,10 @@ class _ProjectionChartState extends State<ProjectionChart> {
           }).toList();
     final index = (selected ?? days.length - 1).clamp(0, days.length - 1);
     final current = days[index];
+    final comparisonByDate = {
+      for (final d in widget.comparison) d['on'] as String: d,
+    };
+    final comparisonDays = days.map((d) => comparisonByDate[d['on']]).toList();
     final boundary = days.lastIndexWhere(
       (d) => DateTime.parse(
         d['on'] as String,
@@ -232,6 +240,12 @@ class _ProjectionChartState extends State<ProjectionChart> {
                   '${change.startsWith('-') ? '−' : '+'}${chartMoney(change.replaceFirst('-', ''))} ${current['on'] == widget.history.lastOrNull?['on'] ? 'sampai waktu acuan' : 'dari ${_day(DateTime.parse(current['on'] as String).subtract(const Duration(days: 1)).toIso8601String().substring(0, 10))}'}',
                   style: const TextStyle(fontSize: 13),
                 ),
+              if (widget.comparison.isNotEmpty &&
+                  comparisonByDate[current['on']] != null)
+                Text(
+                  'Jadwal saat ini: ${chartMoney(comparisonByDate[current['on']]!['balance'] as String)}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
             ],
           ),
         ),
@@ -258,7 +272,9 @@ class _ProjectionChartState extends State<ProjectionChart> {
               },
               child: Semantics(
                 key: const Key('projection-chart-semantics'),
-                label: 'Grafik saldo, solid history, putus-putus proyeksi',
+                label: widget.comparison.isEmpty
+                    ? 'Grafik saldo, solid history, putus-putus proyeksi'
+                    : 'Grafik perbandingan, abu-abu jadwal saat ini, marun putus-putus skenario',
                 value:
                     '${_day(current['on'] as String)}, ${chartMoney(current['balance'] as String)}',
                 increasedValue: index < days.length - 1
@@ -315,6 +331,8 @@ class _ProjectionChartState extends State<ProjectionChart> {
                           if (eventOn(widget.maximumOn) case final String label)
                             widget.maximumOn!: label,
                         },
+                        comparison: comparisonDays,
+                        stepped: widget.compact,
                       ),
                     ),
                   ),
@@ -323,118 +341,140 @@ class _ProjectionChartState extends State<ProjectionChart> {
             );
           },
         ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Text(
-                widget.minimumBalance == null
-                    ? 'Garis putus-putus adalah proyeksi bersyarat.'
-                    : 'Saldo terendah ${_compact(_cents(widget.minimumBalance!))}${widget.minimumOn == null ? '' : ' pada ${_day(widget.minimumOn!)}'}. Garis putus-putus adalah proyeksi bersyarat.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-            IconButton(
-              tooltip: 'Tentang grafik',
-              onPressed: info,
-              icon: const Icon(Icons.info_outline, size: 20),
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF4EFF1),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
+        if (widget.compact)
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
             children: [
-              for (final option in [7, 14, 30])
-                Expanded(
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      backgroundColor: window == option
-                          ? colors.surface
-                          : Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                    ),
-                    onPressed: () => setState(() {
-                      window = option;
-                      selected = null;
-                      interacted = false;
-                    }),
-                    child: Text(
-                      '$option hari',
-                      style: TextStyle(
-                        fontWeight: window == option
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                      ),
-                    ),
-                  ),
+              _ProjectionLegend(
+                label: 'Jadwal saat ini',
+                dashed: widget.comparison.isEmpty,
+                color: widget.comparison.isEmpty
+                    ? hebatPrimary
+                    : colors.onSurfaceVariant,
+              ),
+              if (widget.comparison.isNotEmpty)
+                const _ProjectionLegend(
+                  label: 'Dengan simulasi',
+                  dashed: true,
+                  color: hebatPrimary,
                 ),
             ],
           ),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              flex: 3,
+        if (!widget.compact) ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  widget.minimumBalance == null
+                      ? 'Garis putus-putus adalah proyeksi bersyarat.'
+                      : 'Saldo terendah ${_compact(_cents(widget.minimumBalance!))}${widget.minimumOn == null ? '' : ' pada ${_day(widget.minimumOn!)}'}. Garis putus-putus adalah proyeksi bersyarat.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Tentang grafik',
+                onPressed: info,
+                icon: const Icon(Icons.info_outline, size: 20),
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF4EFF1),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                for (final option in [7, 14, 30])
+                  Expanded(
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        backgroundColor: window == option
+                            ? colors.surface
+                            : Colors.transparent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                      ),
+                      onPressed: () => setState(() {
+                        window = option;
+                        selected = null;
+                        interacted = false;
+                      }),
+                      child: Text(
+                        '$option hari',
+                        style: TextStyle(
+                          fontWeight: window == option
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: Text(
+                  'Terjadwal sampai ${_day(days.last['on'] as String)}',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              Flexible(
+                flex: 2,
+                child: TextButton(
+                  onPressed: events.isEmpty
+                      ? null
+                      : () => setState(() => showAllEvents = !showAllEvents),
+                  child: Text(showAllEvents ? 'Ringkas' : 'Lihat semua'),
+                ),
+              ),
+            ],
+          ),
+          for (final event
+              in events
+                  .where(
+                    (e) =>
+                        showAllEvents ||
+                        (e['due_on'] as String).compareTo(
+                              days.last['on'] as String,
+                            ) <=
+                            0,
+                  )
+                  .take(showAllEvents ? events.length : 3))
+            eventTile(event),
+          if (events.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
               child: Text(
-                'Terjadwal sampai ${_day(days.last['on'] as String)}',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                'Belum ada jadwal bernominal yang menjelaskan perubahan proyeksi.',
               ),
             ),
-            Flexible(
-              flex: 2,
-              child: TextButton(
-                onPressed: events.isEmpty
-                    ? null
-                    : () => setState(() => showAllEvents = !showAllEvents),
-                child: Text(showAllEvents ? 'Ringkas' : 'Lihat semua'),
-              ),
-            ),
-          ],
-        ),
-        for (final event
-            in events
-                .where(
-                  (e) =>
-                      showAllEvents ||
-                      (e['due_on'] as String).compareTo(
-                            days.last['on'] as String,
-                          ) <=
-                          0,
-                )
-                .take(showAllEvents ? events.length : 3))
-          eventTile(event),
-        if (events.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Text(
-              'Belum ada jadwal bernominal yang menjelaskan perubahan proyeksi.',
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => setState(() {
+                window = null;
+                selected = null;
+                interacted = false;
+              }),
+              child: const Text('Lihat seluruh horizon'),
             ),
           ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: () => setState(() {
-              window = null;
-              selected = null;
-              interacted = false;
-            }),
-            child: const Text('Lihat seluruh horizon'),
-          ),
-        ),
+        ],
       ],
     );
   }
@@ -453,6 +493,8 @@ class _BalancePainter extends CustomPainter {
     required this.safe,
     required this.textDirection,
     required this.annotations,
+    this.comparison = const [],
+    this.stepped = false,
   });
   final List<Map<String, dynamic>> days;
   final int selected, boundary;
@@ -461,13 +503,20 @@ class _BalancePainter extends CustomPainter {
   final String? safe;
   final TextDirection textDirection;
   final Map<String, String> annotations;
+  final List<Map<String, dynamic>?> comparison;
+  final bool stepped;
 
   @override
   void paint(Canvas canvas, Size size) {
     final plot = Rect.fromLTRB(8, 20, size.width - 62, size.height - 36);
     final values = days.map((d) => _cents(d['balance'] as String)).toList();
-    final min = values.reduce((a, b) => a < b ? a : b),
-        max = values.reduce((a, b) => a > b ? a : b);
+    final scaleValues = [
+      ...values,
+      for (final d in comparison)
+        if (d != null) _cents(d['balance'] as String),
+    ];
+    final min = scaleValues.reduce((a, b) => a < b ? a : b),
+        max = scaleValues.reduce((a, b) => a > b ? a : b);
     final span = max - min;
     var pad = span == BigInt.zero
         ? max.abs() ~/ BigInt.from(10)
@@ -551,6 +600,7 @@ class _BalancePainter extends CustomPainter {
     }
     final path = Path()..moveTo(x(0), y(values.first));
     for (var i = 1; i < values.length; i++) {
+      if (stepped) path.lineTo(x(i), y(values[i - 1]));
       path.lineTo(x(i), y(values[i]));
     }
     final area = Path.from(path)
@@ -574,10 +624,42 @@ class _BalancePainter extends CustomPainter {
       ..strokeWidth = 3
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
+    if (comparison.isNotEmpty) {
+      final baseline = Path();
+      var connected = false;
+      for (var i = 0; i < comparison.length; i++) {
+        final d = comparison[i];
+        if (d == null) {
+          connected = false;
+          continue;
+        }
+        final dy = y(_cents(d['balance'] as String));
+        if (connected) {
+          if (stepped) {
+            baseline.lineTo(
+              x(i),
+              y(_cents(comparison[i - 1]!['balance'] as String)),
+            );
+          }
+          baseline.lineTo(x(i), dy);
+        } else {
+          baseline.moveTo(x(i), dy);
+        }
+        connected = true;
+      }
+      canvas.drawPath(
+        baseline,
+        Paint()
+          ..color = ink.withValues(alpha: 0.65)
+          ..strokeWidth = 2
+          ..style = PaintingStyle.stroke,
+      );
+    }
     // Dash the entire future path continuously, including across daily vertices.
     if (boundary >= 0) {
       final history = Path()..moveTo(x(0), y(values.first));
       for (var i = 1; i <= boundary; i++) {
+        if (stepped) history.lineTo(x(i), y(values[i - 1]));
         history.lineTo(x(i), y(values[i]));
       }
       canvas.drawPath(history, stroke..style = PaintingStyle.stroke);
@@ -585,6 +667,7 @@ class _BalancePainter extends CustomPainter {
     final futureStart = math.max(boundary, 0);
     final future = Path()..moveTo(x(futureStart), y(values[futureStart]));
     for (var i = futureStart + 1; i < values.length; i++) {
+      if (stepped) future.lineTo(x(i), y(values[i - 1]));
       future.lineTo(x(i), y(values[i]));
     }
     for (final metric in future.computeMetrics()) {
@@ -688,6 +771,16 @@ class _BalancePainter extends CustomPainter {
       );
       t.paint(canvas, Offset(dx, dy));
     }
+    if (selected < comparison.length && comparison[selected] != null) {
+      canvas.drawCircle(
+        Offset(
+          x(selected),
+          y(_cents(comparison[selected]!['balance'] as String)),
+        ),
+        4,
+        Paint()..color = ink,
+      );
+    }
     for (final i in {
       selected,
       if (boundary >= 0) boundary,
@@ -712,4 +805,40 @@ class _BalancePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BalancePainter old) => true;
+}
+
+class _ProjectionLegend extends StatelessWidget {
+  const _ProjectionLegend({
+    required this.label,
+    required this.dashed,
+    required this.color,
+  });
+  final String label;
+  final bool dashed;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ExcludeSemantics(
+        child: SizedBox(
+          width: 18,
+          child: Row(
+            children: [
+              for (var i = 0; i < (dashed ? 3 : 1); i++)
+                Expanded(
+                  child: Container(
+                    height: 2,
+                    margin: EdgeInsets.only(right: dashed ? 2 : 0),
+                    color: color,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Text(label, style: Theme.of(context).textTheme.bodySmall),
+    ],
+  );
 }

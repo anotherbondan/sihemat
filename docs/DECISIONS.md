@@ -493,3 +493,47 @@ for the original freelance task remains synthetic evidence, not NLP evaluation.
 User approved minimum financial context to existing providers with renewed
 participant consent. Engineering default: model selects validated evidence IDs;
 backend renders claims. No new risk score, probability or financial policy.
+
+2026-11-11 structured assistant display: user selected the Terstruktur mockup.
+Use a conclusion, comparison for simulations, explanation, optional next step and
+collapsed calculation basis. Engineering default: additive versioned display data
+in existing message provider_metadata, with the original content retained for older
+clients/history. The backend builds display values from the same confirmed snapshot;
+Flutter does no financial arithmetic or financial-prose extraction. Data-incomplete,
+missing-threshold and current/forecast-breach cases remain distinct. This changes
+presentation, not financial policy, model routing, provider data, or confirmation.
+
+2026-11-11 Transactions UI: user selected the Ringkasan Bulanan mockup and
+authorized implementation. The Transaksi destination opens a monthly cashflow
+summary, collapsible expense categories and compact records. Engineering default:
+reuse the existing transaction-report snapshot at the same financial revision as
+the parent ledger state. Never compute totals from the latest20 visible records.
+Retain the complete paginated list, detailed report/chart and explicit transaction
+review/confirmation. If the monthly report fails or its revision differs, hide its
+totals and offer reload/full list while keeping manual entry available from a valid
+ledger snapshot. No endpoint, financial rule or provider/deployment choice changed.
+
+2026-11-11 ambient balance warning: user approved a persistent soft-red banner by
+the recorded balance, a warning color treatment and a bell badge. Render current
+risk only from the confirmed backend current_below_safe flag with a known threshold;
+do not calculate a client shortfall or introduce a near-threshold policy. The bell
+dot means active/reviewable warnings, not unread messages or a delivery count. Use
+matching-revision backend warning episodes, with current dashboard risk as a fallback
+if the warning service is unavailable. Hide stale emphasis while refreshing or
+after a failed financial reload. Refresh visible ledger pages on app resume only
+when no edit/review/pending operation is active. Push permission/preferences and
+FCM delivery policy remain unchanged; visual warnings never depend on push or AI.
+
+
+2026-11-11 projection and transaction review UI: user approved the two mockups.
+Keep horizons visible, use a compact future chart with a date-aligned baseline
+comparison for simulations, and disclose basis/daily details separately. Existing
+history/zoom remains available. Only backend snapshots determine risk, minima,
+thresholds and deltas; canceling simulation changes display state only. Manual and
+assistant reviews share amount-first details with classification visible before
+final confirmation. Exact positive IDR grouping normalization is shared input
+formatting, not financial calculation. Retain draft PATCH review then separate
+confirm, revision/idempotency guards and dedicated delete/opening-anchor paths.
+Engineering choice: source disclosure says Pesan Asisten because existing draft
+message_id identifies the assistant reply; do not invent an original-user link.
+No financial policy, external provider, data-sharing or release decision changed.

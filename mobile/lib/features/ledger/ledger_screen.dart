@@ -1,11 +1,13 @@
 import '../../ui/text_field.dart';
 import 'transaction_report_screen.dart';
+import 'monthly_transactions_view.dart';
 import 'package:flutter/material.dart';
 
 import 'ledger_repository.dart' hide canonicalMoneyInput;
 import 'effective_time.dart';
 import 'dashboard_view.dart';
 import 'transaction_card.dart';
+import 'transaction_review.dart';
 import 'display_time.dart';
 import 'money_input.dart';
 import 'transaction_time_field.dart';
@@ -50,6 +52,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
   bool planningTab = false, projectionTab = false, assistantTab = false;
   bool warningsTab = false, profileTab = false;
   bool reportTab = false;
+  bool showTransactionList = false;
+  Map<String, dynamic>? monthlyReport;
+  String? transactionMonth, monthlyError;
   bool? displayedProjection;
   final expandedTransactions = <String>{};
   final transactionDetails = <String, Map<String, dynamic>>{};
@@ -91,6 +96,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
     super.didUpdateWidget(old);
     if (old.resume != widget.resume && !leaving) {
       _syncPush();
+      if (!busy && pending == null && !focusedPage && !profileTab) _load();
     }
   }
 
@@ -128,12 +134,40 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
   bool get anchored => setup?['opening_at'] != null;
   int get revision => setup!['financial_revision'] as int;
+  bool get hasActiveWarning {
+    if (busy || needsReload || setup == null) return false;
+    if (dashboard?['financial_revision'] == revision &&
+        dashboard?['safe_balance'] != null &&
+        dashboard?['current_below_safe'] == true) {
+      return true;
+    }
+    final snapshot = warnings;
+    if (snapshot?['financial_revision'] != revision ||
+        snapshot?['items'] is! List) {
+      return false;
+    }
+    return (snapshot!['items'] as List).any(
+      (item) =>
+          item is Map &&
+          item['resolved_at'] == null &&
+          const [
+            'CURRENT_BELOW_SAFE',
+            'FORECAST_BELOW_SAFE',
+            'CASHFLOW_DETERIORATED',
+          ].contains(item['rule']),
+    );
+  }
+
   Future<void> _load() async {
     if (leaving) return;
     setState(() {
       busy = true;
       error = null;
+      monthlyReport = null;
+      monthlyError = null;
     });
+    final loadMonthly =
+        transactions && !showTransactionList && !reportTab && !editing;
     try {
       final s = await widget.repository.read('onboarding');
       // Authentication is serialized by AuthRepository; independent HTTP reads overlap.
@@ -149,10 +183,23 @@ class _LedgerScreenState extends State<LedgerScreen> {
               // Warnings remain optional for displaying the dashboard.
               onError: (Object _) => null,
             ),
+        loadMonthly
+            ? widget.repository
+                  .read(
+                    transactionMonth == null
+                        ? 'transaction-report'
+                        : 'transaction-report?month=$transactionMonth',
+                  )
+                  .then<Map<String, dynamic>?>(
+                    (value) => value,
+                    onError: (Object _) => null,
+                  )
+            : Future<Map<String, dynamic>?>.value(),
       ]);
       final d = values[0];
       final page = values[1]!;
       final warningSnapshot = values[2];
+      final monthly = values[3];
       if (!mounted || leaving) return;
       if ((d != null && d['financial_revision'] != s['financial_revision']) ||
           (page['financial_revision'] != null &&
@@ -167,6 +214,20 @@ class _LedgerScreenState extends State<LedgerScreen> {
         setup = s;
         dashboard = d;
         warnings = warningSnapshot;
+        if (loadMonthly) {
+          final summary = monthly?['summary'];
+          if (summary is Map<String, dynamic> &&
+              summary['financial_revision'] == s['financial_revision'] &&
+              summary['categories'] is List &&
+              monthly?['items'] is List &&
+              monthly?['net_cashflow'] is String) {
+            monthlyReport = monthly;
+            transactionMonth = summary['period_start'] as String;
+          } else {
+            monthlyError =
+                'Ringkasan belum tersedia atau data berubah. Muat ulang untuk mencoba lagi.';
+          }
+        }
         if (s['opening_at'] == null && when.text.isEmpty) {
           when.text = effectiveTimeIso(DateTime.now());
         }
@@ -486,7 +547,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
           if (!busy && (!review || error == null))
             TextButton(
               onPressed: () => setState(() {
-                if (!review || pending?.method == 'DELETE') editing = false;
+                editing = false;
                 review = false;
                 pending = null;
               }),
@@ -494,7 +555,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 review
                     ? pending?.method == 'DELETE'
                           ? 'Batal hapus'
-                          : 'Koreksi'
+                          : 'Batal'
                     : 'Batal',
               ),
             ),
@@ -608,12 +669,18 @@ class _LedgerScreenState extends State<LedgerScreen> {
     if (busy || leaving || pending != null || activeNavigationLock.value) {
       return;
     }
-    if (!profileTab && !reportTab && selectedSection == index) return;
+    if (!profileTab &&
+        !reportTab &&
+        selectedSection == index &&
+        !(index == 1 && showTransactionList)) {
+      return;
+    }
     final leavingChild = planningTab || assistantTab;
     if (index == 2) assistantLock.value = true;
     if (index == 3) planningLock.value = true;
     setState(() {
       reportTab = false;
+      if (index == 1) showTransactionList = false;
       transactions = index == 1;
       assistantTab = index == 2;
       planningTab = index == 3;
@@ -622,7 +689,17 @@ class _LedgerScreenState extends State<LedgerScreen> {
       profileTab = false;
       warningsTab = false;
     });
-    if (leavingChild) _load();
+    if (leavingChild || index == 1) _load();
+    if (index == 1) _transactionTop();
+  }
+
+  void _transactionTop() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted && contentScroll.hasClients) contentScroll.jumpTo(0);
+  });
+
+  void _allTransactions() {
+    setState(() => showTransactionList = true);
+    _transactionTop();
   }
 
   void _showSchedules() {
@@ -652,6 +729,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
       leaving = true;
       setup = null;
       dashboard = null;
+      warnings = null;
+      monthlyReport = null;
+      transactionMonth = null;
+      monthlyError = null;
       items.clear();
       linkedDetails.clear();
       transactionDetails.clear();
@@ -721,11 +802,20 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         : 'Transaksi'
                   : 'Beranda',
             ),
-            leading: (reportTab || profileTab || planningTab) && !editing
+            leading:
+                (reportTab ||
+                        profileTab ||
+                        planningTab ||
+                        transactions && showTransactionList) &&
+                    !editing
                 ? BackButton(
                     onPressed: busy
                         ? null
-                        : () => _selectSection(reportTab ? 1 : 0),
+                        : () => _selectSection(
+                            reportTab || transactions && showTransactionList
+                                ? 1
+                                : 0,
+                          ),
                   )
                 : null,
             actions: [
@@ -772,7 +862,22 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 IconButton(
                   tooltip: 'Peringatan',
                   onPressed: busy ? null : _showWarnings,
-                  icon: const Icon(Icons.notifications_none_rounded),
+                  icon: Semantics(
+                    label: hasActiveWarning
+                        ? 'Ada peringatan aktif'
+                        : 'Peringatan',
+                    excludeSemantics: true,
+                    child: Badge(
+                      key: const Key('active-warning-badge'),
+                      isLabelVisible: hasActiveWarning,
+                      backgroundColor: const Color(0xFFFFD3DD),
+                      child: Icon(
+                        hasActiveWarning
+                            ? Icons.notifications_active_outlined
+                            : Icons.notifications_none_rounded,
+                      ),
+                    ),
+                  ),
                 ),
                 IconButton(
                   tooltip: 'Profil akun',
@@ -826,7 +931,11 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         child: UiButton.icon(
                           onPressed: busy || needsReload ? null : () => _form(),
                           icon: const Icon(Icons.add),
-                          label: const Text('Tambah transaksi'),
+                          label: Text(
+                            showTransactionList
+                                ? 'Tambah transaksi'
+                                : 'Catat transaksi',
+                          ),
                         ),
                       ),
                     ),
@@ -843,8 +952,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         label: 'Beranda',
                       ),
                       NavigationDestination(
-                        icon: Icon(Icons.receipt_long_outlined),
-                        selectedIcon: Icon(Icons.receipt_long_rounded),
+                        icon: Icon(Icons.swap_horiz_outlined),
+                        selectedIcon: Icon(Icons.swap_horiz_rounded),
                         enabled: !busy && !locked,
                         label: 'Transaksi',
                       ),
@@ -1235,66 +1344,96 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           child: const Text('Tinjau'),
                         ),
                     ] else ...[
-                      UiPanel(
-                        title: pending?.method == 'DELETE'
-                            ? 'Tinjau penghapusan'
-                            : 'Periksa sebelum menyimpan',
-                        icon: Icons.fact_check_outlined,
-                        children: [
-                          Text(
-                            '${anchorForm ? 'Tinjau' : 'Nominal'}: ${formatIdr(amount.text)}',
-                            style: Theme.of(context).textTheme.headlineSmall
-                                ?.copyWith(fontWeight: FontWeight.w600),
-                          ),
-                          if (!anchorForm)
-                            Text(
-                              kind == 'income' ? 'Pemasukan' : 'Pengeluaran',
-                            ),
-                          Text(
-                            anchorForm
-                                ? 'Tanggal saldo awal: ${formatLedgerTime(when.text, setup!['timezone'] as String)}'
-                                : 'Waktu: ${formatLedgerTime(when.text, setup!['timezone'] as String, time: true)}',
-                          ),
-                          if (anchorForm)
-                            Text(
-                              'Batas aman: ${safe.text.isEmpty ? 'Belum diatur' : formatIdr(safe.text)}',
-                            )
-                          else ...[
-                            Text(
-                              'Kategori: ${category.text.isEmpty ? 'Tanpa kategori' : category.text}',
-                            ),
-                            Text(
-                              'Catatan: ${note.text.isEmpty ? 'Tidak ada' : note.text}',
-                            ),
-                            Text(
-                              'Sumber: ${incomeSource.text.isEmpty ? 'Belum diketahui' : incomeSource.text}',
-                            ),
-                            Text(
-                              'Penandaan: ${const {'mandatory': 'Wajib', 'flexible': 'Fleksibel', 'unspecified': 'Tidak ditentukan'}[essentiality] ?? 'Belum ditentukan'}',
-                            ),
+                      if (!anchorForm && pending?.method != 'DELETE')
+                        TransactionReview(
+                          amount: amount.text,
+                          kind: kind,
+                          description: note.text,
+                          occurredAt: when.text,
+                          timezone: setup!['timezone'] as String,
+                          category: category.text,
+                          essentiality: essentiality,
+                          incomeSource: incomeSource.text,
+                          updating: editingId != null,
+                          origin: editingId == null
+                              ? 'Transaksi manual'
+                              : 'Perubahan transaksi',
+                          edit: busy || error != null
+                              ? null
+                              : () {
+                                  setState(() {
+                                    review = false;
+                                    pending = null;
+                                  });
+                                  _transactionTop();
+                                },
+                          additional: [
+                            if (allocations.isEmpty)
+                              const Text('Keterkaitan jadwal: tidak ada.'),
                             for (final a in allocations)
                               Text(
                                 'Realisasi: ${a['schedule_id']}/${a['occurrence_on']} / ${formatIdr(a['amount'] as String)}',
                               ),
-                            if (pending?.method == 'DELETE')
+                            Text('Waktu lengkap: ${when.text}'),
+                          ],
+                        )
+                      else
+                        UiPanel(
+                          title: pending?.method == 'DELETE'
+                              ? 'Tinjau penghapusan'
+                              : 'Periksa sebelum menyimpan',
+                          icon: Icons.fact_check_outlined,
+                          children: [
+                            Text(
+                              '${anchorForm ? 'Tinjau' : 'Nominal'}: ${formatIdr(amount.text)}',
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                            if (!anchorForm)
+                              Text(
+                                kind == 'income' ? 'Pemasukan' : 'Pengeluaran',
+                              ),
+                            Text(
+                              anchorForm
+                                  ? 'Tanggal saldo awal: ${formatLedgerTime(when.text, setup!['timezone'] as String)}'
+                                  : 'Waktu: ${formatLedgerTime(when.text, setup!['timezone'] as String, time: true)}',
+                            ),
+                            if (anchorForm)
+                              Text(
+                                'Batas aman: ${safe.text.isEmpty ? 'Belum diatur' : formatIdr(safe.text)}',
+                              )
+                            else ...[
+                              Text(
+                                'Kategori: ${category.text.isEmpty ? 'Tanpa kategori' : category.text}',
+                              ),
+                              Text(
+                                'Catatan: ${note.text.isEmpty ? 'Tidak ada' : note.text}',
+                              ),
+                              Text(
+                                'Sumber: ${incomeSource.text.isEmpty ? 'Belum diketahui' : incomeSource.text}',
+                              ),
+                              Text(
+                                'Penandaan: ${const {'mandatory': 'Wajib', 'flexible': 'Fleksibel', 'unspecified': 'Tidak ditentukan'}[essentiality] ?? 'Belum ditentukan'}',
+                              ),
+                              for (final a in allocations)
+                                Text(
+                                  'Realisasi: ${a['schedule_id']}/${a['occurrence_on']} / ${formatIdr(a['amount'] as String)}',
+                                ),
+                              if (pending?.method == 'DELETE')
+                                const Text(
+                                  'Menghapus transaksi melepas seluruh realisasinya dan memulihkan sisa rencana yang belum ditutup.',
+                                ),
+                            ],
+                            if (correction)
                               const Text(
-                                'Menghapus transaksi melepas seluruh realisasinya dan memulihkan sisa rencana yang belum ditutup.',
+                                'Konfirmasi ini mengoreksi saldo/waktu acuan.',
+                              ),
+                            if (!anchorForm)
+                              ExpansionTile(
+                                title: const Text('Waktu lengkap'),
+                                children: [SelectableText(when.text)],
                               ),
                           ],
-                          if (correction)
-                            const Text(
-                              'Konfirmasi ini mengoreksi saldo/waktu acuan.',
-                            ),
-                          if (!anchorForm)
-                            ExpansionTile(
-                              title: const Text('Waktu lengkap'),
-                              children: [SelectableText(when.text)],
-                            ),
-                        ],
-                      ),
-                      if (!anchorForm && pending?.method != 'DELETE')
-                        const Text(
-                          'Transaksi baru tersimpan setelah Anda menekan Konfirmasi simpan.',
                         ),
                       if (anchorForm)
                         UiButton(
@@ -1366,10 +1505,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                             contentPadding: EdgeInsets.zero,
                             leading: const Icon(Icons.event_note_outlined),
                             title: const Text('Jadwal'),
-                            trailing: const Tooltip(
-                              message: 'To Be Soon',
-                              child: Icon(Icons.upcoming_outlined),
-                            ),
+                            trailing: const Icon(Icons.chevron_right),
                             subtitle: const Text(
                               'Pemasukan dan pengeluaran terencana',
                             ),
@@ -1405,50 +1541,104 @@ class _LedgerScreenState extends State<LedgerScreen> {
                             : () => _form(anchor: true),
                         schedules: busy ? null : _showSchedules,
                         warnings: busy ? null : _showWarnings,
+                        statusAvailable:
+                            !busy &&
+                            !needsReload &&
+                            dashboard!['financial_revision'] == revision,
                       ),
                     if (transactions) ...[
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.bar_chart_rounded),
-                        title: const Text('Laporan transaksi'),
-                        subtitle: const Text('Ringkasan bulanan dan arus kas'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: busy || needsReload
-                            ? null
-                            : () => setState(() => reportTab = true),
-                      ),
-                      const SizedBox(height: 16),
-                      if (items.isEmpty) const Text('Belum ada transaksi.'),
-                      if (!ledgerZoneSupported(setup!['timezone'] as String))
-                        Text(
-                          'Waktu ditampilkan dalam UTC. Zona akun: ${setup!['timezone']}.',
-                        ),
-                      for (final item in items)
-                        TransactionCard(
-                          key: ValueKey(item['id']),
-                          item: item,
-                          timezone: setup!['timezone'] as String,
-                          expanded: expandedTransactions.contains(item['id']),
-                          loading:
-                              busy &&
-                              !transactionDetails.containsKey(item['id']),
-                          details: transactionDetails[item['id']],
-                          links: linkedDetails[item['id']],
-                          open: busy || needsReload
+                      if (!showTransactionList) ...[
+                        if (monthlyReport != null)
+                          MonthlyTransactionsView(
+                            report: monthlyReport!,
+                            enabled: !busy && !needsReload,
+                            selectMonth: (value) {
+                              transactionMonth = value;
+                              _load();
+                            },
+                            allTransactions: _allTransactions,
+                            fullReport: () => setState(() => reportTab = true),
+                            transaction: (item) => TransactionCard(
+                              key: ValueKey(item['id']),
+                              compact: true,
+                              item: item,
+                              timezone: setup!['timezone'] as String,
+                              expanded: expandedTransactions.contains(
+                                item['id'],
+                              ),
+                              loading:
+                                  busy &&
+                                  !transactionDetails.containsKey(item['id']),
+                              details: transactionDetails[item['id']],
+                              links: linkedDetails[item['id']],
+                              open: busy || needsReload
+                                  ? null
+                                  : () => _toggleTransaction(item),
+                              edit: busy || needsReload
+                                  ? null
+                                  : () => _existing(item),
+                              delete: busy || needsReload
+                                  ? null
+                                  : () => _existing(item, deleting: true),
+                            ),
+                          ),
+                        if (monthlyError != null) ...[
+                          Text(monthlyError!),
+                          TextButton(
+                            onPressed: busy ? null : _load,
+                            child: const Text('Muat ulang ringkasan'),
+                          ),
+                          TextButton(
+                            onPressed: busy ? null : _allTransactions,
+                            child: const Text('Semua transaksi'),
+                          ),
+                        ],
+                      ] else ...[
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.bar_chart_rounded),
+                          title: const Text('Laporan transaksi'),
+                          subtitle: const Text(
+                            'Ringkasan bulanan dan arus kas',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: busy || needsReload
                               ? null
-                              : () => _toggleTransaction(item),
-                          edit: busy || needsReload
-                              ? null
-                              : () => _existing(item),
-                          delete: busy || needsReload
-                              ? null
-                              : () => _existing(item, deleting: true),
+                              : () => setState(() => reportTab = true),
                         ),
-                      if (cursor != null)
-                        TextButton(
-                          onPressed: busy ? null : _more,
-                          child: const Text('Muat berikutnya'),
-                        ),
+                        const SizedBox(height: 16),
+                        if (items.isEmpty) const Text('Belum ada transaksi.'),
+                        if (!ledgerZoneSupported(setup!['timezone'] as String))
+                          Text(
+                            'Waktu ditampilkan dalam UTC. Zona akun: ${setup!['timezone']}.',
+                          ),
+                        for (final item in items)
+                          TransactionCard(
+                            key: ValueKey(item['id']),
+                            item: item,
+                            timezone: setup!['timezone'] as String,
+                            expanded: expandedTransactions.contains(item['id']),
+                            loading:
+                                busy &&
+                                !transactionDetails.containsKey(item['id']),
+                            details: transactionDetails[item['id']],
+                            links: linkedDetails[item['id']],
+                            open: busy || needsReload
+                                ? null
+                                : () => _toggleTransaction(item),
+                            edit: busy || needsReload
+                                ? null
+                                : () => _existing(item),
+                            delete: busy || needsReload
+                                ? null
+                                : () => _existing(item, deleting: true),
+                          ),
+                        if (cursor != null)
+                          TextButton(
+                            onPressed: busy ? null : _more,
+                            child: const Text('Muat berikutnya'),
+                          ),
+                      ],
                     ],
                   ],
                 ],

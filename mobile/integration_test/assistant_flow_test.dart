@@ -99,7 +99,7 @@ void main() {
       expect((await repo.read('transactions'))['items'], isEmpty);
       expect((await repo.read('onboarding'))['financial_revision'], 1);
       await tapText(t, 'Koreksi dan review draft');
-      await fill(t, 'Nominal draft IDR (500000.00)', '450000.00');
+      await fill(t, 'Nominal (Rp)', '450000.00');
       await fill(t, 'Kategori draft opsional', 'Proyek');
       final classification = find.byType(DropdownButton<String>).last;
       await t.ensureVisible(classification);
@@ -108,10 +108,10 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Tidak ditentukan').last);
       await t.pumpAndSettle();
-      await tapText(t, 'Tinjau koreksi draft');
-      await visibleText(t, 'Konfirmasi transaksi');
+      await tapText(t, 'Tinjau kembali');
+      await visibleText(t, 'Konfirmasi simpan');
       expect((await repo.read('transactions'))['items'], isEmpty);
-      await tapText(t, 'Konfirmasi transaksi');
+      await tapText(t, 'Konfirmasi simpan');
       await t.pump(const Duration(seconds: 1));
       final transactions = ((await repo.read('transactions'))['items'] as List);
       expect(transactions.length, 1);

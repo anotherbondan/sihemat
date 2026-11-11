@@ -1,8 +1,45 @@
 # Status implementasi
 
-Updated: 2026-11-05
+Updated: 2026-11-11
 
 ## Current
+- Transaction icons11 Nov: mockup category symbols now appear in monthly/full
+  records, with green income and maroon expense backgrounds; Transaksi navigation
+  uses two-way arrows.19 focused/capture tests PASS, analyzer clean; actual Flutter
+  synthetic screenshot inspected. No APK rebuild or deployment. Evidence:
+  [TRANSACTION_ICONS_RESULTS_2026-11-11](TRANSACTION_ICONS_RESULTS_2026-11-11.md).
+- Projection/review redesign11 Nov: approved mockups implemented with persistent
+  horizons, shared-scale simulation comparison, visible minimum/threshold and
+  separate calculation/date disclosures. Manual/assistant review share amount-first
+  rows and explicit classification; correction and final save remain separate.
+  164 Flutter tests PASS; final5 focused PASS, analyzer clean; synthetic captures
+  inspected. No backend change, APK
+  rebuild, deployment or physical-device acceptance. Evidence:
+  [PROJECTION_REVIEW_RESULTS_2026-11-11](PROJECTION_REVIEW_RESULTS_2026-11-11.md).
+- Ambient warning11 Nov: below-threshold dashboard now shows a persistent
+  soft-red banner, balance color treatment and active-warning bell dot. Backend
+  risk/revisions remain authoritative; resume refresh preserves edits.159 Flutter
+  tests PASS, analyzer clean; warning/recovery captures inspected with synthetic push-denied data.
+  No backend/FCM change, APK rebuild, deployment or live delivery verification.
+  Evidence: [AMBIENT_WARNING_RESULTS_2026-11-11](AMBIENT_WARNING_RESULTS_2026-11-11.md).
+- Monthly Transactions11 Nov: selected monthly summary is now the default
+  Transaksi destination, with exact backend totals, collapsible categories and
+  compact expandable records. Full list/report, explicit review and manual entry
+  during report failure retained.150 Flutter tests PASS; final25 focused checks
+  PASS, analyzer clean; synthetic UI captures inspected. No backend change,
+  APK rebuild, rollout or device acceptance.
+  Evidence: [MONTHLY_TRANSACTIONS_RESULTS_2026-11-11](MONTHLY_TRANSACTIONS_RESULTS_2026-11-11.md).
+- Structured assistant11 Nov: selected Terstruktur display implemented for new
+  summaries/categories/projections/simulations, with comparison, collapsed basis,
+  literal backend values and legacy fallback.308 backend tests PASS (75 DB/emulator
+  skipped);143 Flutter tests PASS; analyzer and runtime OpenAPI parity clean.
+  No migration, live provider, rollout, APK rebuild or device acceptance.
+  Evidence: [STRUCTURED_ASSISTANT_RESULTS_2026-11-11](STRUCTURED_ASSISTANT_RESULTS_2026-11-11.md).
+- Schedule repair11 Nov: schedule amounts normalize to the existing exact-money
+  API contract, invalid fields remain editable, and edit/review opens at the top.
+  Removed obsolete To Be Soon labels.138 Flutter tests PASS (14 focused schedule
+  tests); full-mobile analyzer clean. No backend change, APK rebuild, deployment or device acceptance.
+  Evidence: [SCHEDULE_FIX_RESULTS_2026-11-11](SCHEDULE_FIX_RESULTS_2026-11-11.md).
 - Financial explanations5 Nov: evidence selection, minimal computed snapshots,
   deterministic fallback, renewed consent and synthetic evaluator implemented.
   Commit14e8a95 deployed: API/worker/one Beat SUCCESS /1 RUNNING each;

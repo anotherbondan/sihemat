@@ -574,3 +574,29 @@ and expiry. Replies recompute with current confirmed financial data, still requi
 expected_revision, and do not change ledger/schedules/warnings/outbox. Simulation
 text includes baseline and scenario calendar month ends through the requested
 horizon. No migration or endpoint change.
+
+## Structured assistant presentation (11 November)
+
+New auto summary/category/projection/simulation replies may include
+`messages[].provider_metadata.presentation`, or null when no structured result is
+available (for example, a clarification). The existing `content` and `insight`
+remain backward compatible. This additive dictionary metadata requires no schema
+migration or OpenAPI shape change.
+
+Presentation schema_version `1` has `kind` (summary/categories/projection/simulation),
+`title`, `subtitle`, `status` (recorded/complete/needs_review), `columns` (one display
+column, or two for simulation), `rows` (label and display-string values matching
+the columns), `explanation`, `next_step`, `assumptions`, `basis` and `notice`.
+[Shared synthetic example](../contracts/examples/assistant-presentation-v1.json).
+All display amounts, dates and conclusions come from the deterministic backend
+snapshot. Flutter validates the display shape, renders literal text and never
+extracts/recalculates financial facts from prose. Unknown/malformed versions fall
+back to `content`; historical messages are not rewritten.
+
+The new renderer shows one structured result instead of repeating `content` plus
+`insight`. It keeps intermediate calendar month ends, collapses assumptions/basis,
+and places revision-stale warnings before the result. If data changes while a
+provider explanation is in flight, both legacy text and presentation are recomputed
+from confirmed state; a new clarification clears the previous presentation.
+Provider outages retain the prepared deterministic presentation. Existing advisory
+provider selection, consent, ownership, receipt and confirmation rules are unchanged.

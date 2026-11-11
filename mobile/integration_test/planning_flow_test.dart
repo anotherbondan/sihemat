@@ -195,7 +195,7 @@ void main() {
       await t.pumpAndSettle();
       await select(t, '3 bulan');
       await tapText(t, 'Hitung proyeksi');
-      await tapText(t, 'Rincian dan asumsi');
+      await tapText(t, 'Dasar perhitungan');
       await waitText(t, 'Rp200.000');
       await tapText(t, 'Kembali ke beranda');
       await waitText(t, 'Tambah transaksi');
@@ -234,10 +234,10 @@ void main() {
       await t.pumpAndSettle();
       await select(t, '3 bulan');
       await tapText(t, 'Hitung proyeksi');
-      await tapText(t, 'Rincian dan asumsi');
+      await tapText(t, 'Dasar perhitungan');
       await waitText(t, 'Rp150.000');
       final revision = (await repo.read('onboarding'))['financial_revision'];
-      await tapText(t, 'Simulasi pengeluaran');
+      await tapText(t, 'Coba simulasi pembelian');
       await fill(t, 'Pembelian sekali', '500000.00');
       await fill(t, 'Tanggal pembelian YYYY-MM-DD', tomorrow);
       await tapText(t, 'Coba simulasi');

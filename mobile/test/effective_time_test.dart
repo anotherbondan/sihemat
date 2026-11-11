@@ -292,7 +292,8 @@ void main() {
       await tap(t, 'Tinjau');
       expect(find.byType(TransactionTimeField), findsNothing);
       expect(find.byType(TextField), findsNothing);
-      expect(find.text('Waktu: 2 Nov 2026, 03.45 WIB'), findsOneWidget);
+      expect(find.text('2 Nov 2026'), findsOneWidget);
+      expect(find.text('03.45 WIB'), findsOneWidget);
       expect(repo.operations, isEmpty);
       await tap(t, 'Konfirmasi simpan');
       expect(repo.operations.single.body['amount'], '25000.00');

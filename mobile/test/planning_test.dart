@@ -6,6 +6,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:hebat/app.dart';
 import 'package:hebat/features/health/health_repository.dart';
 import 'package:hebat/features/ledger/ledger_repository.dart';
@@ -19,7 +21,7 @@ class PlanningFake implements LedgerRepository {
   List<Map<String, dynamic>> timeline = [];
   List<Map<String, dynamic>> scheduleItems = [];
   bool readFailure = false;
-  bool fail = false, conflict = false;
+  bool fail = false, conflict = false, invalid = false;
   Completer<Map<String, dynamic>>? delayed;
   final setup = <String, dynamic>{
     'financial_revision': 1,
@@ -81,6 +83,7 @@ class PlanningFake implements LedgerRepository {
   @override
   Future<Map<String, dynamic>> save(LedgerOperation op) async {
     operations.add(op);
+    if (invalid) throw LedgerFailure.invalid;
     if (conflict) throw LedgerFailure.stale;
     if (fail) throw LedgerFailure.unavailable;
     if (delayed != null) return delayed!.future;
@@ -169,6 +172,161 @@ Future<void> fill(WidgetTester t, String label, String text) async {
 }
 
 void main() {
+  for (final input in ['600000', '600.000', '600.000,50']) {
+    testWidgets('schedule $input survives HTTP save and reload from profile', (
+      t,
+    ) async {
+      final auth = TestAuth(uid: 'schedule-owner');
+      addTearDown(auth.dispose);
+      final data = PlanningFake();
+      var revision = 1;
+      final writes = <Map<String, dynamic>>[];
+      final expected = input.endsWith(',50') ? '600000.50' : '600000.00';
+      final repository = HttpLedgerRepository(
+        baseUrl: Uri.parse('http://localhost'),
+        auth: auth,
+        client: MockClient((request) async {
+          final path = request.url.path.replaceFirst('/api/v1/', '');
+          if (request.method == 'GET') {
+            final result = await data.read(path);
+            return http.Response(
+              jsonEncode({...result, 'financial_revision': revision}),
+              200,
+            );
+          }
+          expect(request.method, 'POST');
+          expect(path, 'schedules');
+          expect(request.headers['Idempotency-Key'], isNotEmpty);
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          writes.add(body);
+          // Match the backend's exact-money contract rather than accepting any
+          // string as the in-memory planning fake does.
+          if (body['amount'] != expected) return http.Response('{}', 422);
+          expect(body['expected_revision'], revision);
+          expect(body.containsKey('user_id'), isFalse);
+          final schedule = {
+            'id': 'saved-schedule',
+            'versions': [
+              {
+                'effective_from': '2026-01-31',
+                'effective_until': null,
+                'rule': {...body}..remove('expected_revision'),
+              },
+            ],
+          };
+          data.scheduleItems.add(schedule);
+          revision++;
+          return http.Response(
+            jsonEncode({'financial_revision': revision, 'schedule': schedule}),
+            200,
+          );
+        }),
+      );
+      addTearDown(repository.close);
+      await t.pumpWidget(
+        MaterialApp(
+          home: LedgerScreen(repository: repository, logout: () async {}),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Profil akun'));
+      await t.pumpAndSettle();
+      await tap(t, 'Jadwal');
+      expect(find.text('To Be Soon'), findsNothing);
+      await tap(t, 'Tambah jadwal');
+      await fill(t, 'Nominal estimasi IDR (600000.00)', input);
+      await fill(t, 'Tanggal pertama YYYY-MM-DD', '2026-01-31');
+      await fill(t, 'Sumber / uraian', 'Sewa terencana');
+      await tap(t, 'Tinjau jadwal');
+      expect(writes, isEmpty);
+      expect(find.text('Nominal estimasi: $expected'), findsOneWidget);
+      await tap(t, 'Konfirmasi simpan jadwal');
+      expect(writes, hasLength(1));
+      expect(find.text('Konfirmasi simpan jadwal'), findsNothing);
+      await tap(t, 'Edit jadwal');
+      final amount = t.widget<UiTextField>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is UiTextField &&
+              w.decoration.labelText == 'Nominal estimasi IDR (600000.00)',
+        ),
+      );
+      expect(amount.controller!.text, expected);
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'invalid schedule stays editable and never reaches confirmation',
+    (t) async {
+      final repo = PlanningFake();
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlanningScreen(repository: repo, close: () {}),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await tap(t, 'Tambah jadwal');
+      for (final amount in ['', '0', '-100', '1,234', 'abc']) {
+        await fill(t, 'Nominal estimasi IDR (600000.00)', amount);
+        await tap(t, 'Tinjau jadwal');
+        expect(find.text('Konfirmasi simpan jadwal'), findsNothing);
+        expect(
+          find.textContaining('Isi nominal lebih dari nol'),
+          findsOneWidget,
+        );
+      }
+      await fill(t, 'Nominal estimasi IDR (600000.00)', '600000');
+      await tap(t, 'Tinjau jadwal');
+      expect(find.text('Pilih tanggal pertama jadwal.'), findsOneWidget);
+      await fill(t, 'Tanggal pertama YYYY-MM-DD', '2026-01-31');
+      await fill(t, 'Tanggal akhir opsional YYYY-MM-DD', '2026-01-30');
+      await tap(t, 'Tinjau jadwal');
+      expect(find.textContaining('Tanggal akhir harus'), findsOneWidget);
+      await fill(t, 'Tanggal akhir opsional YYYY-MM-DD', '2026-02-28');
+      await tap(t, 'Tinjau jadwal');
+      expect(
+        find.text('Isi sumber / uraian, maksimal 500 karakter.'),
+        findsOneWidget,
+      );
+      expect(repo.operations, isEmpty);
+    },
+  );
+
+  testWidgets('server rejection preserves schedule fields for correction', (
+    t,
+  ) async {
+    final repo = PlanningFake()..invalid = true;
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PlanningScreen(repository: repo, close: () {}),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await tap(t, 'Tambah jadwal');
+    await fill(t, 'Nominal estimasi IDR (600000.00)', '600000');
+    await fill(t, 'Tanggal pertama YYYY-MM-DD', '2026-01-31');
+    await fill(t, 'Sumber / uraian', 'Sewa');
+    await tap(t, 'Tinjau jadwal');
+    await tap(t, 'Konfirmasi simpan jadwal');
+    expect(
+      find.text('Input ditolak. Periksa isian lalu tinjau kembali.'),
+      findsOneWidget,
+    );
+    expect(find.text('Sewa'), findsOneWidget);
+    await fill(t, 'Nominal estimasi IDR (600000.00)', '650000');
+    await tap(t, 'Tinjau jadwal');
+    expect(repo.operations, hasLength(1));
+    repo.invalid = false;
+    await tap(t, 'Konfirmasi simpan jadwal');
+    expect(repo.operations.last.body['amount'], '650000.00');
+    expect(repo.operations.last.key, isNot(repo.operations.first.key));
+  });
+
   for (final simulationFailure in [false, true]) {
     testWidgets(
       'old projection is removed after ${simulationFailure ? 'stale simulation' : 'failed refresh'}',
@@ -187,14 +345,14 @@ void main() {
         );
         await t.pumpAndSettle();
         await tap(t, 'Hitung proyeksi');
-        await tap(t, 'Rincian dan asumsi');
+        await tap(t, 'Dasar perhitungan');
         expect(find.text('Rp1.900.000'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('projection-result-Perkiraan saldo')),
           findsOneWidget,
         );
         if (simulationFailure) {
-          await tap(t, 'Simulasi pengeluaran');
+          await tap(t, 'Coba simulasi pembelian');
           await fill(t, 'Pembelian sekali', '500.000');
           await fill(t, 'Tanggal pembelian', '2026-02-01');
           repo.conflict = true;
@@ -352,17 +510,21 @@ void main() {
       );
       await t.pumpAndSettle();
       await tap(t, 'Hitung proyeksi');
-      expect(find.textContaining('Perlu ditinjau'), findsWidgets);
+      expect(find.textContaining('perlu ditinjau'), findsWidgets);
       expect(
         find.text('Status batas aman belum dapat disimpulkan'),
         findsOneWidget,
       );
-      await tap(t, 'Rincian dan asumsi');
-      expect(find.text('-Rp400.000'), findsNWidgets(2));
+      await tap(t, 'Dasar perhitungan');
+      expect(find.text('-Rp400.000'), findsNWidgets(3));
       expect(find.text('Belum dapat disimpulkan'), findsOneWidget);
       repo.conflict = true;
-      await tap(t, 'Periode proyeksi');
-      await tap(t, 'Hitung proyeksi');
+      t
+          .widget<ListView>(find.byKey(const Key('planning-page')))
+          .controller!
+          .jumpTo(0);
+      await t.pumpAndSettle();
+      await tap(t, '3 bulan');
       expect(
         find.text('Proyeksi kedaluwarsa. Muat ulang dan tinjau.'),
         findsOneWidget,
@@ -468,7 +630,7 @@ void main() {
       );
       await t.pumpAndSettle();
       await tap(t, 'Hitung proyeksi');
-      await tap(t, 'Simulasi pengeluaran');
+      await tap(t, 'Coba simulasi pembelian');
       await fill(t, 'Pembelian sekali', '500.000');
       expect(repo.operations.single.path, 'projections');
       expect(t.takeException(), isNull);

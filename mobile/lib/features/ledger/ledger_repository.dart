@@ -281,6 +281,20 @@ String? canonicalMoneyInput(String input) {
   return '${parts.first}.${parts.length == 1 ? '00' : parts[1].padRight(2, '0')}';
 }
 
+/// Positive IDR entry, including explicit Indonesian grouping, without rounding.
+String? positiveIdrInput(String input) {
+  var text = input.trim();
+  if (RegExp(r'^[1-9][0-9]{0,2}(\.[0-9]{3})+(,[0-9]{1,2})?$').hasMatch(text)) {
+    text = text.replaceAll('.', '').replaceFirst(',', '.');
+  } else {
+    text = text.replaceFirst(',', '.');
+  }
+  final value = canonicalMoneyInput(text);
+  return value == null || value.startsWith('-') || value == '0.00'
+      ? null
+      : value;
+}
+
 String formatIdr(String amount) {
   final parts = amount.split('.');
   final digits = parts.first.replaceAll('-', '');

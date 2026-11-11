@@ -90,6 +90,13 @@ Future<void> show(
 }
 
 Future<void> tap(WidgetTester t, Finder target) async {
+  if (target.evaluate().isEmpty) {
+    await t.scrollUntilVisible(
+      target,
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
   await t.ensureVisible(target);
   await t.pumpAndSettle();
   await t.tap(target);
@@ -181,6 +188,7 @@ void main() {
           matching: find.text('Transaksi'),
         ),
       );
+      await tap(t, find.text('Semua transaksi'));
       expect(find.text('Belum ada transaksi.'), findsOneWidget);
       expect(
         t.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
@@ -239,13 +247,16 @@ void main() {
     'category': 'Makan',
     'note': 'Makan siang dengan catatan yang cukup panjang untuk layar kecil',
   };
-  Future<void> transactionsTab(WidgetTester t) => tap(
-    t,
-    find.descendant(
-      of: find.byType(NavigationBar),
-      matching: find.text('Transaksi'),
-    ),
-  );
+  Future<void> transactionsTab(WidgetTester t) async {
+    await tap(
+      t,
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Transaksi'),
+      ),
+    );
+    await tap(t, find.text('Semua transaksi'));
+  }
 
   testWidgets(
     'details read only; delete menu needs confirmation and retry keeps identity',
@@ -337,10 +348,11 @@ void main() {
       );
       await tap(t, find.text('Tinjau'));
       expect(repo.operations, isEmpty);
-      expect(find.text('Nominal: Rp25.000,50'), findsOneWidget);
-      expect(find.text('Waktu: 3 Jan 2026, 07.00 WIB'), findsOneWidget);
-      expect(find.text('Penandaan: Fleksibel'), findsOneWidget);
-      await tap(t, find.text('Koreksi'));
+      expect(find.text('Rp25.000,50'), findsOneWidget);
+      expect(find.text('3 Jan 2026'), findsOneWidget);
+      expect(find.text('07.00 WIB'), findsOneWidget);
+      expect(find.text('Fleksibel'), findsOneWidget);
+      await tap(t, find.text('Ubah detail'));
       expect(
         t
             .widget<TextField>(find.byKey(const Key('transaction-amount')))
@@ -358,7 +370,12 @@ void main() {
       expect(repo.operations.single.body.containsKey('essentiality'), isFalse);
       await tap(t, find.text('Konfirmasi simpan'));
       expect(repo.operations.last, same(repo.operations.first));
-      expect(find.text('Koreksi'), findsNothing);
+      expect(
+        t
+            .widget<TextButton>(find.widgetWithText(TextButton, 'Ubah detail'))
+            .onPressed,
+        isNull,
+      );
     },
   );
 
