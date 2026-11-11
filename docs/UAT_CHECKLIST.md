@@ -20,7 +20,7 @@ in technical logs/evidence. Research owner reviews consent/contact/withdrawal fi
 | R13 | Deny then grant/revoke push, resume/restart, token refresh, foreground/background/cold-start notification and tap; core features work throughout | Pending |
 | R14 | View/delete chat with confirmation; confirmed transactions remain; delayed responses cannot resurrect chat | Pending |
 | R15 | Notice acceptance/version change, withdrawal/self account deletion, pending identity cleanup; another account unaffected; isolated backup restore/deletion replay | Pending |
-| R16/E03 | Selected live model's synthetic evaluation recorded; malformed output/outage/budget exhaustion falls back to manual without another provider | Pending |
+| R16/E03 | Selected live model's synthetic evaluation recorded; malformed output/outage uses deterministic/manual recovery; only reviewed bounded fallback is allowed, never missing-key switching or legacy budget blocking | Pending |
 | Release | Signed APK install/update, certificate/checksum, HTTPS readiness/schema, one Beat, worker/outbox, large text/TalkBack, cost dashboard | Pending |
 
 Correctness expectations come from deterministic backend fixtures. Do not infer

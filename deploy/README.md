@@ -1,10 +1,10 @@
 # Railway deployment and Android pilot
 
-The local feature implementation is described in [release evidence](../docs/MVP_RELEASE_RESULTS.md).
+The local feature implementation is described in [release evidence](../docs/archive/MVP_RELEASE_RESULTS.md).
 Current UAT API: **https://api-production-fc736.up.railway.app**.
 API, worker, one Beat, PostgreSQL and Redis are running in the dedicated
 [hebat-uat](https://railway.com/project/26b88864-de1b-4c20-920d-4e9404714282) project.
-HTTPS/schema/Firebase/worker checks: [Railway results](../docs/RAILWAY_RESULTS.md).
+HTTPS/schema/Firebase/worker checks: [Railway results](../docs/archive/RAILWAY_RESULTS.md).
 The local `.env` API_BASE_URL and existing `tmp/hebat-firebase-client.json` public
 build config use this origin. Only configured pilot UIDs can log in. LLM/push
 remain fake; signed APK, actual device UAT and backup restore are separate gates.

@@ -127,4 +127,5 @@ Simulation Rp500000 is one extra future expense. Rp200000/month reduces each
 selected monthly occurrence, including an explicitly moved occurrence, without
 reducing allocated money. Baseline/scenario are evaluated with identical basis;
 D07 compares their 30-day projections independently of the display horizon.
-Persistence, event/episode lifecycle and push remain M5.
+Persisted event/episode lifecycle and optional push are implemented in warning/notification
+services; see API and STATUS for contracts and evidence.

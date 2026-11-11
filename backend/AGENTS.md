@@ -1,7 +1,7 @@
 # Backend scope
 Read root AGENTS plus financial rules/API/security before relevant work.
 Target FastAPI modular monolith shared with Celery. M0 health, M1 auth/profile and
-M2 manual ledger/dashboard exist; Celery remains unimplemented. Read STATUS for evidence.
+M2 manual ledger/dashboard exist; Celery and later planning/assistant/warning slices exist. Read STATUS for evidence.
 
 - Keep routes thin, domain arithmetic pure, services transactional, adapters
   replaceable. One unit-of-work/session per request/task; no shared mutable ORM
@@ -17,9 +17,8 @@ M2 manual ledger/dashboard exist; Celery remains unimplemented. Read STATUS for 
   Persist warning before push. Domain alerts must work without LLM responses.
 - Cache keys include owner+scope+revision and are invalidated after commit.
 - Use request metadata logs without raw transcripts/transactions/secrets.
-- Introduce pytest/Ruff and locked dependencies during M0. Document the actual
-  working test/lint/migration commands in QUALITY and STATUS; target commands
-  listed there are not runnable until scaffold is installed.
+- Use installed pytest/Ruff and locked dependencies. Document the actual
+  working test/lint/migration commands in QUALITY and STATUS; device/live acceptance is separate from installed application checks.
 - Tests prioritize calculation edge cases, unauthorized access, state transitions,
   duplicate/concurrent confirms, provider failures, revoked permission and purge
   resurrection. Use real PostgreSQL integration checks for DB constraints; SQLite

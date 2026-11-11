@@ -1,6 +1,5 @@
 # Flutter scope
-Read root AGENTS plus PRODUCT/API before relevant work. M0 Flutter health screen
-exists; preserve this file when regenerating platform scaffold. Consult STATUS.
+Read root AGENTS plus PRODUCT/API before relevant work. Flutter application slices already exist; preserve scoped instructions. Consult STATUS.
 
 - Android and iOS; feature-oriented modules. Use one consistent state/navigation
   approach chosen at M0, not multiple frameworks for different screens.

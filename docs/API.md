@@ -1,4 +1,4 @@
-# Kontrak API draft v0.2
+# Kontrak API v0.2 — runtime dan desain
 
 5 November financial explanations preserve existing endpoint/message shapes.
 Projection/simulation reply metadata adds explanation_version and
@@ -135,7 +135,7 @@ Android-only; there is no server audio ingestion/transcription endpoint.
 Participant readiness additionally checks migration versions/checksums while
 retaining the existing health response shape. These additions supersede historical
 absence statements in the milestone descriptions below. Evidence:
-[MVP release features](MVP_RELEASE_RESULTS.md).
+[MVP release features](archive/MVP_RELEASE_RESULTS.md).
 
 Authenticated `POST /session/logout` with `{}` is identity-only, so a participant
 can decline a changed notice and still revoke their delivery bindings. It revokes
@@ -146,10 +146,10 @@ is rejected for missing current consent, then clears the local binding/session.
 Notice refresh hides private routes rather than discarding uncertain operations;
 their original retry key/body remain available after renewed consent.
 
-Health (M0), authenticated GET /profile (M1), and the M2 ledger routes described
-below, M4 planning and M3 local advisory/history routes are implemented; remaining
-domain routes are design targets. M5/M6
-menghasilkan DTO typed dan OpenAPI aktual dari FastAPI, lalu menyelaraskan klien.
+Runtime mencakup health, identity/consent/account, ledger, planning, advisory/history,
+warnings/preferences/devices. Authoritative wire shape ada pada
+[runtime OpenAPI](../contracts/openapi-runtime-v0.2.json), diverifikasi melalui
+`python -m app.export_openapi --check`; kontrak desain bukan runtime parity.
 Base `/api/v1`; semua domain route terautentikasi. Owner hanya dari verified
 current_user. Amount strings dua pecahan, currency IDR; timestamps offset-aware.
 Dates schedule memakai timezone profil; ID opaque server-generated. Listing
@@ -291,45 +291,16 @@ expected_revision menghindari apply usulan berdasarkan state yang kedaluwarsa.
 | GET/POST /conversations/{id}/messages | Owner-only, bounded context, server action classification, message pagination |
 | DELETE /conversations/{id} | Remove chat/pending sources; do not delete confirmed ledger |
 
-## Delivery extensions (design, not runtime)
+## Kontrak desain terdahulu
 
-Versioned [OpenAPI extension contract](../contracts/openapi-v0.2.json) and
-[synthetic examples](../contracts/examples/delivery-v0.2.json) cover this handoff.
-This is a partial design contract; domain endpoints above must gain typed runtime
-schemas/examples before each feature starts. Backend owns changes; Flutter reviews
-and uses identical DTOs for fixed mocks and HTTP repositories.
-
-| Method/path (under /api/v1) | Contract |
-| --- | --- |
-| GET /profile | Firebase ID token in Authorization Bearer, owner from verified UID; auth smoke, not token exchange |
-| GET /consent | Current disclosure version/link, acknowledgement and voice choice |
-| PUT /consent | Explicit version acknowledgement/voice_processing choice, key, server timestamp; stale -> 409 |
-| POST /transcriptions | Authenticated multipart audio <=55s and <=5 MiB (size default); id-ID; editable transcript only |
-| DELETE /account | Recent Firebase authentication (default <=5 minutes), key; accepted deletion receipt, not completed claim |
-
-Google/Firebase SDK sign-in produces the ID token; backend verifies issuer,
-audience, signature, expiry and revoked/disabled identity. Non-pilot identities are
-denied. Logout unbinds device, clears local state and signs out Firebase. Token
-refresh/failure must not leak credentials. No application password endpoint.
-
-Consent is a visible action; voice requires current acknowledgement and explicit
-voice-processing choice, separately from OS microphone permission. PUT can withdraw
-voice choice. Writes replay same key+body and conflict for changed body. STT reserves
-budget before dispatch, validates actual duration/encoding rather than claimed
-client metadata, cleans temp audio on every exit/crash recovery, never auto-sends
-or creates an AI draft. 403 absent consent; 413 oversized audio; 422 invalid
-duration/format; 429 allowance/rate; 503 provider/config unavailable.
-
-Account deletion immediately tombstones owner, blocks domain work, revokes sessions/
-handles Firebase identity and queues owner purge of DB/devices/cache/jobs/outbox/
-managed backups. In-flight jobs and later sign-in cannot recreate deleted state.
-No duplicate purge on retry; minimal receipt/deletion evidence follows SECURITY.
-Recent-auth failure returns 401 requiring fresh Firebase sign-in. Acceptance is
-not completed erasure; operator records completion/provider limitations in M7.
-
-Assistant chat must route write intentions to proposal/confirm flows. It may call
-read-only deterministic services for dashboard/projection/simulation; no arbitrary
-SQL or writable LLM tools. Quote scenario amounts only after server validation.
+[Design OpenAPI](../contracts/openapi-v0.2.json) dan [contoh](../contracts/examples/delivery-v0.2.json)
+dipertahankan untuk pemeriksaan kontrak persiapan, bukan endpoint runtime.
+Khususnya PUT /consent dan POST /transcriptions bukan instruksi implementasi aktif:
+runtime memakai GET/POST /consent, DELETE /account?confirm=true, dan Android
+SpeechRecognizer mengirim teks voice_transcript setelah explicit Send. Tidak ada
+upload audio backend pada jalur Android. Gunakan runtime OpenAPI dan bagian
+release-feature additions untuk consent/deletion; jangan menerapkan policy lama
+recent-auth/budget STT dari kontrak desain tanpa keputusan baru.
 
 ## Draft shape
 The provider-facing object conforms to [schema](../contracts/transaction-draft.schema.json).
@@ -418,7 +389,8 @@ No simulation changes ledger, schedule, revision, receipt or push state.
 
 M3 is a local fake-adapter slice. Live model/provider activation remains rejected by
 settings until the D03 routing/privacy/evaluation/budget gates are implemented.
-No automatic fallback, paid call, voice input, autonomous tool or deployment exists.
+Configured live adapters, bounded reviewed fallback and voice_transcript text provenance
+are described in AI_POLICY; fake remains the development default. No autonomous write tools.
 The synthetic adapter recognizes only the ten documented NLP fixtures; other text
 returns clarification. This is not a general Indonesian NLP accuracy claim.
 
@@ -516,9 +488,8 @@ retains an active episode with evaluation_status=needs_review. Simulation is rea
 Resolved episodes remain internal history; this API returns at most three active
 rules. Push permission/LLM/provider availability is not consulted by this service.
 
-This is M5a only: warning preferences/device APIs, durable push outbox, quiet-hour/
-cooldown dispatch, daily Beat/worker and Flutter warning presentation remain absent.
-The future PATCH /warning-preferences row above is still a design target.
+Warning preferences/device APIs, durable outbox, quiet-hour/cooldown, daily Beat/worker
+and Flutter presentation are implemented by the M5b contract below.
 
 ## M5b local notification contract (26 Oct 2026)
 
