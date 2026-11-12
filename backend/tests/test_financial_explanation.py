@@ -34,7 +34,7 @@ def test_evidence_is_minimal_and_fake_is_explicit():
     assert "minimum" in " ".join(snapshot["facts"])
     assert "Saldo minimum" in content
     output = FakeLlm().explain("synthetic", snapshot, {})
-    assert render(output, snapshot).startswith("Fokus penilaian:")
+    assert render(output, snapshot).startswith("### Fokus penilaian\n\n- ")
     assert "ledger" not in json.dumps(messages("synthetic", snapshot))
 
 

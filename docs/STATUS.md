@@ -1,6 +1,10 @@
 # Status implementasi
 
-Diperbarui 2026-11-11: penataan dokumentasi; tanpa build/deploy atau uji aplikasi baru.
+Diperbarui 2026-11-12: format chat lokal diperbaiki; tanpa build APK/deploy.
+
+- [Chat formatting](archive/CHAT_FORMAT_RESULTS_2026-11-12.md): 55 backend PASS,
+  18 integration skipped; 27 Flutter focused PASS dan 3 renderer/capture PASS.
+  Analyzer/OpenAPI/lint bersih; capture sintetis dengan Geist diperiksa.
 
 ## Implementasi lokal
 - Backend FastAPI modular bersama worker Celery; PostgreSQL/Redis/Firebase Google auth.

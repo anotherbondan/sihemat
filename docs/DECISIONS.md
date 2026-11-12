@@ -32,6 +32,10 @@ disepakati. Jangan menyatakan default sebagai hasil penelitian. Riwayat lengkap:
 
 
 ## Keputusan lanjutan yang tetap berlaku
+- 12 Nov: user memilih perbaikan format backend dan tampilan Flutter. DEFAULT:
+  subset Markdown lokal (judul, paragraf, bold/italic, daftar), tanpa dependency
+  baru; spacing paragraf 12 dp, bagian 20 dp, item 6 dp dan line-height 1.5.
+  Penekanan eksplisit dari template; tidak menebak angka/risiko dari prose lama.
 - D23: consent version/content-provider fingerprint berubah → acceptance baru;
   domain routes private tetap terlindungi, logout tetap tersedia. Operational
   purge completion+29 hari adalah default; maksimum retensi terkonfirmasi 30 hari.

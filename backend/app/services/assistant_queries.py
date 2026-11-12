@@ -12,6 +12,11 @@ from app.services.ledger import reconcile
 from app.services.planning_domain import SimulationInput, add_months, forecast
 
 
+def display_literal(value):
+    """Escape dynamic labels before embedding them in display Markdown."""
+    return re.sub(r"([\\`*_{}\[\]()#+.!|>~-])", r"\\\1", value)
+
+
 def route(text):
     text = normalize(text)
     if re.search(r"\b(belum|bukan|jangan|tidak jadi|gak jadi|nggak jadi|ga jadi)\b", text):
@@ -108,7 +113,7 @@ def month_end(day):
 
 
 def projection_text(result, today):
-    lines = [f"Proyeksi bersyarat sampai {result.ends_on}: {rupiah(result.ending_balance)}."]
+    lines = [f"**Proyeksi bersyarat sampai {result.ends_on}: {rupiah(result.ending_balance)}.**"]
     for end in (
         month_end(add_months(today.replace(day=1), n))
         for n in range(13)
@@ -119,7 +124,7 @@ def projection_text(result, today):
             lines.append(f"Saldo akhir {end}: {rupiah(point.balance)}.")
         elif end == today:
             lines.append(f"Saldo tercatat hari ini {end}: {rupiah(result.recorded_balance)}.")
-    lines.append(f"Saldo minimum: {rupiah(result.minimum_balance)} pada {result.minimum_on}.")
+    lines.append(f"**Saldo minimum: {rupiah(result.minimum_balance)} pada {result.minimum_on}.**")
     if result.status != "complete":
         lines.append(
             "Belum bisa menyimpulkan uang cukup: cakupan jadwal belum lengkap, "
@@ -147,7 +152,7 @@ def projection_text(result, today):
         "Asumsi: hanya jadwal terkonfirmasi dan sisa setelah realisasi; "
         "net harian, bukan jaminan saldo sepanjang hari."
     )
-    return "\n".join(lines)
+    return "\n\n".join(lines)
 
 
 def answer(
@@ -166,7 +171,8 @@ def answer(
     text = text.casefold()
     today = now.astimezone(ZoneInfo(profile["timezone"])).date()
     basis = (
-        f"\nAcuan {now.astimezone(ZoneInfo(profile['timezone'])).isoformat()} "
+        "\n\n### Dasar perhitungan\n\n"
+        f"Acuan {now.astimezone(ZoneInfo(profile['timezone'])).isoformat()} "
         f"({profile['timezone']}). Data terkonfirmasi saat pertanyaan dikirim."
     )
     if kind == "clarify":
@@ -184,26 +190,28 @@ def answer(
         result = reconcile(profile, ledger, now)
         if kind == "summary":
             content = (
-                f"Bulan ini ({result.period_start}–{result.period_end}):\n"
-                f"Pemasukan {rupiah(result.income)}, pengeluaran {rupiah(result.expense)}.\n"
-                f"Saldo tercatat {rupiah(result.recorded_balance)}."
+                f"### Ringkasan bulan ini\n\n{result.period_start}–{result.period_end}\n\n"
+                f"**Saldo tercatat {rupiah(result.recorded_balance)}.**\n\n"
+                f"- Pemasukan {rupiah(result.income)}\n"
+                f"- Pengeluaran {rupiah(result.expense)}"
             )
         else:
             ranked = sorted(
                 (c for c in result.categories if Decimal(c.expense) > 0),
                 key=lambda c: (-Decimal(c.expense), c.category or ""),
             )
-            content = "Pengeluaran bulan ini berdasarkan kategori (hingga 5 terbesar):\n"
+            content = "### Pengeluaran bulan ini\n\nKategori pengeluaran (hingga 5 terbesar):\n\n"
             content += (
                 "\n".join(
-                    f"{c.category or 'Tanpa kategori'}: {rupiah(c.expense)}" for c in ranked[:5]
+                    f"- {display_literal(c.category or 'Tanpa kategori')}: {rupiah(c.expense)}"
+                    for c in ranked[:5]
                 )
                 if ranked
                 else "Belum ada pengeluaran tercatat."
             )
-            content += "\nKategori dengan nilai sama memiliki peringkat yang sama."
+            content += "\n\nKategori dengan nilai sama memiliki peringkat yang sama."
         if result.partial_coverage:
-            content += "\nData parsial: hanya sejak saldo awal, bukan seluruh bulan."
+            content += "\n\n**Data parsial:** hanya sejak saldo awal, bukan seluruh bulan."
         if presentation is not None:
             from app.services.assistant_presentation import summary
 
@@ -273,7 +281,7 @@ def answer(
                 )
             ]
             if len(selected) != 1:
-                names = ", ".join(v["rule"]["source"][:80] for v in active[:5])
+                names = ", ".join(display_literal(v["rule"]["source"][:80]) for v in active[:5])
                 return (
                     "Jadwal pengeluaran bulanan mana yang ingin dikurangi? "
                     f"Pilihan: {names or 'belum ada; buat/konfirmasi jadwal di Proyeksi'}. "
@@ -322,17 +330,17 @@ def answer(
             f"skenario {result.first_below_safe}. Perbandingan bersyarat pada data yang sama."
         )
     content = (
-        f"Simulasi sementara; transaksi dan jadwal tidak berubah.\n"
-        f"Saldo akhir sebelum simulasi: {rupiah(baseline.ending_balance)}.\n"
-        f"Selisih saldo akhir: {rupiah(delta)}.\n"
+        f"**Simulasi sementara; transaksi dan jadwal tidak berubah.**\n\n"
+        f"Saldo akhir sebelum simulasi: {rupiah(baseline.ending_balance)}.\n\n"
+        f"**Selisih saldo akhir: {rupiah(delta)}.**\n\n"
     )
-    content += "Baseline:\n" + projection_text(baseline, today) + "\nSkenario:\n"
+    content += "### Baseline\n\n" + projection_text(baseline, today) + "\n\n### Skenario\n\n"
     if kind == "purchase":
         content += f"Asumsi pembelian {rupiah(amount)} pada {scenario.purchase_on}.\n"
     else:
         content += (
             f"Asumsi pengurangan {rupiah(amount)} pada setiap sisa kejadian bulanan "
-            f"jadwal {selected[0]['rule']['source'][:120]}.\n"
+            f"jadwal {display_literal(selected[0]['rule']['source'][:120])}.\n\n"
         )
     if presentation is not None:
         from app.services.assistant_presentation import day_label, money_label, projection

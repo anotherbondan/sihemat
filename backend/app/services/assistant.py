@@ -487,9 +487,14 @@ class AssistantService(LedgerService):
                 ).fetchone()
                 if user is None:
                     return
-                content = "Draft belum tersimpan sebagai transaksi. Tinjau setiap item."
+                content = "**Draft belum tersimpan sebagai transaksi.**\n\nTinjau setiap item."
                 if extraction is not None and extraction.clarification_questions:
-                    content += " " + " ".join(extraction.clarification_questions)
+                    from app.services.assistant_queries import display_literal
+
+                    content += "\n\n" + "\n".join(
+                        "- " + display_literal(question)
+                        for question in extraction.clarification_questions
+                    )
                 if extraction is None:
                     content = (
                         "Draft sementara tidak tersedia. Gunakan formulir transaksi manual "

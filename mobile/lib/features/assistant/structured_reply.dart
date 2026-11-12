@@ -222,9 +222,7 @@ class StructuredAssistantReply extends StatelessWidget {
         style: heading
             ? theme.textTheme.bodySmall
             : theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: column == reply.columns.length
-                    ? FontWeight.w600
-                    : FontWeight.w400,
+                fontWeight: column > 0 ? FontWeight.w600 : FontWeight.w400,
                 height: 1.5,
               ),
       ),
@@ -276,9 +274,10 @@ class StructuredAssistantReply extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     '${reply.columns.length > 1 ? '${reply.columns[i]}: ' : ''}${row.values[i]}',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.copyWith(height: 1.5),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      height: 1.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
             ],

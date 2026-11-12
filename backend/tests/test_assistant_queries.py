@@ -6,10 +6,18 @@ from test_planning import pure_basis, rule
 
 from app.core.errors import ApiError
 from app.services.assistant_models import DraftCreateInput, SendInput
-from app.services.assistant_queries import amount_in, answer, purchase_date, route
+from app.services.assistant_queries import amount_in, answer, display_literal, purchase_date, route
 from app.services.planning_domain import expand, forecast
 
 NOW = datetime(2026, 1, 10, 5, tzinfo=UTC)
+
+
+def test_display_format_preserves_values_and_escapes_dynamic_labels():
+    content, _ = query("summary", "kondisi keuangan bulan ini")
+    assert "### Ringkasan bulan ini\n\n" in content
+    assert "**Saldo tercatat Rp1.900.000,00.**" in content
+    assert "\n- Pengeluaran Rp100.000,00" in content
+    assert display_literal("**Makan_hemat**") == r"\*\*Makan\_hemat\*\*"
 
 
 @pytest.mark.parametrize(
