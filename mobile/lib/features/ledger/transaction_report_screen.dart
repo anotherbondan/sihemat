@@ -147,7 +147,7 @@ class _TransactionReportScreenState extends State<TransactionReportScreen> {
                         'Saldo akhir periode',
                         style: TextStyle(
                           color: Color(0xFFF5E8EB),
-                          fontSize: 13,
+                          fontSize: 14,
                         ),
                       ),
                     ),
@@ -165,7 +165,7 @@ class _TransactionReportScreenState extends State<TransactionReportScreen> {
                           'Contoh data',
                           style: TextStyle(
                             color: hebatPrimary,
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -270,7 +270,7 @@ class _TransactionReportScreenState extends State<TransactionReportScreen> {
           const SizedBox(height: 10),
           Text(
             _monthTitle(selected),
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
           ),
           const SizedBox(height: 4),
           Wrap(
@@ -279,11 +279,11 @@ class _TransactionReportScreenState extends State<TransactionReportScreen> {
             children: [
               Text(
                 '↑ ${reportMoney(summary['income'] as String)}',
-                style: const TextStyle(color: hebatPrimary, fontSize: 13),
+                style: const TextStyle(color: hebatPrimary, fontSize: 14),
               ),
               Text(
                 '↓ ${reportMoney(summary['expense'] as String)}',
-                style: const TextStyle(color: reportExpenseText, fontSize: 13),
+                style: const TextStyle(color: reportExpenseText, fontSize: 14),
               ),
             ],
           ),
@@ -450,7 +450,7 @@ class ReportCashflowChart extends StatelessWidget {
       children: [
         Text(
           'Skala tiap sisi: Rp0 – ${reportMoney(scale)}',
-          style: const TextStyle(fontSize: 11, color: reportExpenseText),
+          style: const TextStyle(fontSize: 12, color: reportExpenseText),
         ),
         const SizedBox(height: 8),
         LayoutBuilder(
@@ -516,7 +516,7 @@ class ReportCashflowChart extends StatelessWidget {
                                   if (month['income'] == null)
                                     const Text(
                                       '—',
-                                      style: TextStyle(fontSize: 11),
+                                      style: TextStyle(fontSize: 12),
                                     ),
                                 ],
                               ),

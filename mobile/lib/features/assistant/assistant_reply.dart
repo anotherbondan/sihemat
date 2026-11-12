@@ -31,6 +31,49 @@ class AssistantReply extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sections = RegExp(
+      r'^### (.+)$',
+      multiLine: true,
+    ).allMatches(text).toList();
+    const collapsible = [
+      'Rincian per bulan',
+      'Dasar perhitungan',
+      'Fokus penilaian',
+    ];
+    if (sections.any((m) => collapsible.contains(m[1]))) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (sections.first.start > 0)
+            AssistantReply(text: text.substring(0, sections.first.start)),
+          for (var i = 0; i < sections.length; i++)
+            if (collapsible.contains(sections[i][1]))
+              ExpansionTile(
+                title: Text(sections[i][1]!),
+                tilePadding: EdgeInsets.zero,
+                children: [
+                  AssistantReply(
+                    text: text
+                        .substring(
+                          sections[i].end,
+                          i + 1 < sections.length
+                              ? sections[i + 1].start
+                              : text.length,
+                        )
+                        .trim(),
+                  ),
+                ],
+              )
+            else
+              AssistantReply(
+                text: text.substring(
+                  sections[i].start,
+                  i + 1 < sections.length ? sections[i + 1].start : text.length,
+                ),
+              ),
+        ],
+      );
+    }
     final theme = Theme.of(context);
     final base = theme.textTheme.bodyLarge!.copyWith(height: 1.5);
     final children = <Widget>[];
@@ -42,7 +85,15 @@ class AssistantReply extends StatelessWidget {
           : (heading == 1
                     ? theme.textTheme.titleLarge
                     : theme.textTheme.titleMedium)!
-                .copyWith(fontWeight: FontWeight.w600, height: 1.5);
+                .copyWith(
+                  fontSize: heading == 1
+                      ? 20
+                      : heading == 2
+                      ? 18
+                      : 16,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
+                );
       final content = Text.rich(
         TextSpan(style: style, children: _inline(value)),
       );

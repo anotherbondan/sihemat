@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$ConfigPath)
+param([Parameter(Mandatory=$true)][string]$ConfigPath, [int]$BuildNumber=5, [switch]$SplitPerAbi)
 $ErrorActionPreference = 'Stop'
 $taskRoot = Split-Path -Parent $PSScriptRoot
 $configFile = (Resolve-Path -LiteralPath $ConfigPath).Path
@@ -30,7 +30,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Flutter tests failed.' }
     # Flutter 3.35 must regenerate the Android plugin registrant in release mode.
     # --no-pub leaves integration_test registered after the checks above (#169336).
-    flutter build apk --release "--dart-define-from-file=$configFile"
+    $buildArgs = @('build','apk','--release',"--dart-define-from-file=$configFile",'--build-name=0.1.2',"--build-number=$BuildNumber")
+    if ($SplitPerAbi) { $buildArgs += '--split-per-abi' }
+    flutter @buildArgs
     if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
-    Get-FileHash -Algorithm SHA256 -LiteralPath 'build/app/outputs/flutter-apk/app-release.apk'
+    $apkPattern = if ($SplitPerAbi) { 'app-*-release.apk' } else { 'app-release.apk' }
+    Get-ChildItem build/app/outputs/flutter-apk -Filter $apkPattern | Get-FileHash -Algorithm SHA256
 } finally { Pop-Location }

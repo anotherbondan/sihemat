@@ -29,6 +29,52 @@ const hebatColors = (
 final hebatMaterialTheme = ThemeData(
   useMaterial3: true,
   fontFamily: 'GeistSans',
+  textTheme: const TextTheme(
+    headlineLarge: TextStyle(
+      fontSize: 32,
+      fontWeight: FontWeight.w600,
+      height: 1.3,
+    ),
+    headlineMedium: TextStyle(
+      fontSize: 28,
+      fontWeight: FontWeight.w600,
+      height: 1.3,
+    ),
+    headlineSmall: TextStyle(
+      fontSize: 24,
+      fontWeight: FontWeight.w600,
+      height: 1.3,
+    ),
+    titleLarge: TextStyle(
+      fontSize: 24,
+      fontWeight: FontWeight.w600,
+      height: 1.3,
+    ),
+    titleMedium: TextStyle(
+      fontSize: 18,
+      fontWeight: FontWeight.w600,
+      height: 1.3,
+    ),
+    titleSmall: TextStyle(
+      fontSize: 18,
+      fontWeight: FontWeight.w600,
+      height: 1.3,
+    ),
+    bodyLarge: TextStyle(fontSize: 16, height: 1.5),
+    bodyMedium: TextStyle(fontSize: 16, height: 1.5),
+    bodySmall: TextStyle(fontSize: 12, height: 1.5),
+    labelLarge: TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
+      height: 1.5,
+    ),
+    labelMedium: TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
+      height: 1.5,
+    ),
+    labelSmall: TextStyle(fontSize: 12, height: 1.5),
+  ),
   colorScheme: ColorScheme.fromSeed(seedColor: hebatColors.primary).copyWith(
     primary: hebatColors.primary,
     onPrimary: hebatColors.primaryForeground,

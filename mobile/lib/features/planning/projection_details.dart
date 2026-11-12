@@ -299,7 +299,7 @@ class _ProjectionDetailsState extends State<ProjectionDetails> {
           key: const PageStorageKey('projection-daily-table'),
           title: const Text(
             'Rincian tanggal',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
           tilePadding: EdgeInsets.zero,
           shape: const Border(),

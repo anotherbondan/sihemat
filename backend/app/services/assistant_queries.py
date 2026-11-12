@@ -152,7 +152,13 @@ def projection_text(result, today):
         "Asumsi: hanya jadwal terkonfirmasi dan sisa setelah realisasi; "
         "net harian, bukan jaminan saldo sepanjang hari."
     )
-    return "\n\n".join(lines)
+    primary = [lines[0], lines[-3], lines[-2]]
+    details = (
+        "\n\n### Rincian per bulan\n\n" + "\n".join("- " + line for line in lines[1:-3])
+        if lines[1:-3]
+        else ""
+    )
+    return "\n\n".join(primary) + details + "\n\n### Dasar perhitungan\n\n" + lines[-1]
 
 
 def answer(
@@ -288,11 +294,15 @@ def answer(
             if len(selected) != 1:
                 names = ", ".join(display_literal(v["rule"]["source"][:80]) for v in active[:5])
                 return (
-                    "Jadwal pengeluaran bulanan mana yang ingin dikurangi? "
-                    f"Pilihan: {names or 'belum ada; buat/konfirmasi jadwal di Proyeksi'}. "
-                    "Jawab nama jadwal, atau kirim pertanyaan lengkap: Kalau saya "
-                    "mengurangi Rp200.000 setiap bulan selama "
-                    "3 bulan untuk [nama jadwal], bagaimana proyeksinya?"
+                    "Jadwal pengeluaran bulanan mana yang ingin dikurangi?\n\n"
+                    + (
+                        "\n".join(
+                            "- " + display_literal(v["rule"]["source"][:80]) for v in active[:5]
+                        )
+                        if names
+                        else "Belum ada jadwal. Konfirmasi jadwal di **Proyeksi** terlebih dahulu."
+                    )
+                    + "\n\nJawab dengan **nama jadwal**."
                 ), None
             scenario = SimulationInput(
                 expected_revision=profile["financial_revision"],

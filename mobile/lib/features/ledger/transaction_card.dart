@@ -197,16 +197,12 @@ class TransactionCard extends StatelessWidget {
                               ),
                             ],
                           );
-                          final money = FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              amount,
-                              maxLines: 1,
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w600,
-                              ),
+                          final money = Text(
+                            amount,
+
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
                             ),
                           );
                           if (constraints.maxWidth < 300 ||

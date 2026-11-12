@@ -545,7 +545,7 @@ class AssistantService(LedgerService):
                                 422: "Penyedia AI menolak konfigurasi permintaan draft.",
                             }.get(status, "Penyedia AI sementara tidak dapat melayani permintaan.")
                         if detail:
-                            content += " " + detail
+                            content += "\n\n" + detail
                 message = self.insert_message(
                     c,
                     o,

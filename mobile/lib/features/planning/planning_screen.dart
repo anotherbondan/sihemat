@@ -662,7 +662,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
         onPressed: busy || stale ? null : () => calculate(simulate: true),
         child: const Text(
           'Coba simulasi',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
     ],

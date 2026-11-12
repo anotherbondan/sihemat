@@ -98,18 +98,15 @@ class DashboardView extends StatelessWidget {
               Semantics(
                 label: 'Saldo tercatat: $balance',
                 excludeSemantics: true,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    balance,
-                    maxLines: 1,
-                    key: const Key('recorded-balance'),
-                    style: theme.textTheme.headlineLarge?.copyWith(
-                      color: Colors.white,
-                      fontSize: 36,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -1,
-                    ),
+                child: Text(
+                  balance,
+
+                  key: const Key('recorded-balance'),
+                  style: theme.textTheme.headlineLarge?.copyWith(
+                    color: Colors.white,
+                    fontSize: 32,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -1,
                   ),
                 ),
               ),
@@ -198,7 +195,7 @@ class DashboardView extends StatelessWidget {
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final stack =
-                        constraints.maxWidth < 340 ||
+                        constraints.maxWidth < 480 ||
                         MediaQuery.textScalerOf(context).scale(16) > 21;
                     return stack
                         ? Column(
@@ -366,17 +363,13 @@ class _FlowAmount extends StatelessWidget {
             style: theme.textTheme.bodyMedium?.copyWith(color: foreground),
           ),
           const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              formatIdr(amount),
-              maxLines: 1,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                color: foreground,
-              ),
+          Text(
+            formatIdr(amount),
+
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: foreground,
             ),
           ),
         ],

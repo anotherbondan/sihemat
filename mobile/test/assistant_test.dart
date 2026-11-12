@@ -764,10 +764,7 @@ void main() {
       final unavailable = AssistantFake()..unavailable = true;
       var manual = false;
       await open(t, unavailable, manual: () => manual = true);
-      expect(
-        find.textContaining('Gunakan transaksi manual saat'),
-        findsOneWidget,
-      );
+      expect(find.text('Gunakan transaksi manual'), findsOneWidget);
       await tap(t, 'Gunakan transaksi manual');
       expect(manual, isTrue);
     },

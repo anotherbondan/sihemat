@@ -32,6 +32,10 @@ disepakati. Jangan menyatakan default sebagai hasil penelitian. Riwayat lengkap:
 
 
 ## Keputusan lanjutan yang tetap berlaku
+- 12 Nov CONFIRMED: satu run typography/chat sampai CLI deploy dan signed split
+  Android release. DEFAULT: Geist 32 angka utama, 24 page/secondary amount,
+  20 AppBar, 18 section, 16 body, 14 labels, 12 metadata; headings/body height
+  1.3/1.5. Rincian bulanan/acuan dapat dilipat, risk/completeness tetap terlihat.
 - 12 Nov CONFIRMED: ringkasan periode menampilkan tiga angka utama; seluruh kategori
   dan acuan tersedia lewat bagian tertutup yang bisa dibuka. Pertanyaan tanggal
   pembelian singkat, rentang tanggal ditampilkan saat input tidak valid.

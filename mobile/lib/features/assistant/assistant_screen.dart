@@ -923,8 +923,6 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ),
           if (m['state'] == 'processing')
             const Text('Masih diproses. Muat ulang; transaksi belum disimpan.'),
-          if (m['state'] == 'unavailable')
-            const Text('Gunakan transaksi manual saat draft tidak tersedia.'),
         ],
       ),
     );

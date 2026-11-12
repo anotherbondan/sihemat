@@ -1,11 +1,17 @@
 # Status implementasi
 
-Diperbarui 2026-11-12: backend terbaru dideploy lewat CLI; tanpa build APK baru.
+Diperbarui 2026-11-12: typography/chat dideploy dan signed split APK dibangun.
+
+- [Typography/chat release](archive/TYPOGRAPHY_CHAT_RELEASE_RESULTS_2026-11-12.md):
+  311 backend PASS/75 skipped, 169 Flutter PASS, analyzer/lint/parity bersih,
+  matrix 72 capture sintetis; representative captures diperiksa. API/worker/satu
+  Beat SUCCESS, smoke/full OpenAPI/ping PASS. APK0.1.2 ARM64 code2005,
+  signer sama; belum install/UAT perangkat.
 
 - Perbaikan lokal setelah deploy: [period summary/clarification](archive/PERIOD_SUMMARY_RESULTS_2026-11-12.md).
   Jalur insight terstruktur, kategori collapsible dan pertanyaan tanggal pendek;
   311 backend PASS/75 skipped, 26 Flutter focused PASS, analyzer bersih.
-  Perubahan ini belum dideploy atau masuk APK.
+  Perubahan ini ikut rollout typography/chat dan APK code2005 di atas.
 
 - [CLI rollout 12 Nov](archive/CLI_DEPLOY_RESULTS_2026-11-12.md): commit 228086e,
   API/worker/satu Beat SUCCESS; HTTPS/readiness/auth dan full OpenAPI parity PASS,
@@ -37,19 +43,19 @@ Diperbarui 2026-11-12: backend terbaru dideploy lewat CLI; tanpa build APK baru.
   [schedule repair](archive/SCHEDULE_FIX_RESULTS_2026-11-11.md): bukti lokal per slice.
 
 ## Lokal, hosted dan APK berbeda
-- Bukti hosted terakhir: [CLI rollout 12 Nov](archive/CLI_DEPLOY_RESULTS_2026-11-12.md),
-  commit 228086e; API/worker/satu Beat SUCCESS, HTTPS/auth smoke dan full parity PASS.
+- Bukti hosted terakhir: [typography/chat 12 Nov](archive/TYPOGRAPHY_CHAT_RELEASE_RESULTS_2026-11-12.md),
+  HEAD96f7270 plus working diff; API/worker/satu Beat SUCCESS, smoke/full parity PASS.
   Pemeriksaan pada waktu rollout, bukan monitoring kontinu atau bukti device UAT.
-- Bukti APK terakhir: [chat polish 4 Nov](archive/CHAT_ROOM_POLISH_RESULTS_2026-11-04.md),
-  signed split release, ARM64 utama, versi 0.1.2/code2003; perubahan 11 Nov belum dibangun.
+- Bukti APK terakhir: [typography/chat 12 Nov](archive/TYPOGRAPHY_CHAT_RELEASE_RESULTS_2026-11-12.md),
+  signed split release, ARM64 utama, versi0.1.2/code2005; belum UAT perangkat.
 - Fresh release login, full physical-device/two-owner UAT, evaluasi live sintetis
   yang ditinjau, dan managed backup/restore/expiry belum lengkap.
 - Backup Railway pernah ditolak karena memerlukan Pro; jangan anggap backup tersedia.
 - Compose DB default 15432; bukti lokal terdahulu memakai override 15433.
 
 ## Slice berikutnya
-Backend hosted sudah sesuai kontrak lokal pada rollout 12 Nov; lanjutkan pemeriksaan
-dan build Android terbaru setelah tugas rilis diotorisasi.
+Backend hosted dan APK terbaru tersedia. Berikutnya instal/update Android dan
+verifikasi login/chat/text scale serta skenario dua-owner dan push-off.
 Urutan acceptance: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md).
 Live calls, deployment, biaya dan instalasi memerlukan otorisasi tugas terkait.
 Tidak ada klaim production-ready, akurasi prediksi atau keberhasilan penelitian.
