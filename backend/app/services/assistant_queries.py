@@ -249,12 +249,17 @@ def answer(
         if kind == "purchase":
             day = purchase_date(text, today)
             if day is None or not today < day <= end:
+                invalid = day is not None or bool(re.search(r"\d{4}-\d|tanggal|besok", text))
+                detail = (
+                    f"Tanggal tidak valid. Pilih **{today + timedelta(days=1)}** "
+                    f"sampai **{end}**.\n\n"
+                    if invalid
+                    else ""
+                )
                 return (
-                    f"Kapan rencana pembeliannya? Jawab besok atau tanggal YYYY-MM-DD. "
-                    f"Contoh: Kalau saya membeli "
-                    f"barang {rupiah(amount)} besok, bagaimana sampai akhir bulan depan? "
-                    f"Tanggal harus setelah {today} dan paling lambat {end}; "
-                    "boleh memakai YYYY-MM-DD."
+                    "Kapan rencana pembeliannya?\n\n"
+                    + detail
+                    + "Jawab **besok** atau tanggal **YYYY-MM-DD**."
                 ), None
             scenario = SimulationInput(
                 expected_revision=profile["financial_revision"],
@@ -406,6 +411,8 @@ def pending_query(kind, text, content, now, expires_at=None):
     )
     if waiting is None:
         return None
+    if waiting == "date":
+        text = re.sub(r"\b(?:\d{4}-\d{2}-\d{2}|besok)\b", "", text, flags=re.I)
     return dict(
         kind=kind,
         text=text,

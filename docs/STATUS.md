@@ -1,6 +1,15 @@
 # Status implementasi
 
-Diperbarui 2026-11-12: format chat lokal diperbaiki; tanpa build APK/deploy.
+Diperbarui 2026-11-12: backend terbaru dideploy lewat CLI; tanpa build APK baru.
+
+- Perbaikan lokal setelah deploy: [period summary/clarification](archive/PERIOD_SUMMARY_RESULTS_2026-11-12.md).
+  Jalur insight terstruktur, kategori collapsible dan pertanyaan tanggal pendek;
+  311 backend PASS/75 skipped, 26 Flutter focused PASS, analyzer bersih.
+  Perubahan ini belum dideploy atau masuk APK.
+
+- [CLI rollout 12 Nov](archive/CLI_DEPLOY_RESULTS_2026-11-12.md): commit 228086e,
+  API/worker/satu Beat SUCCESS; HTTPS/readiness/auth dan full OpenAPI parity PASS,
+  Celery ping satu node. Backend lokal 309 PASS, 75 integration/emulator skipped.
 
 - [Chat formatting](archive/CHAT_FORMAT_RESULTS_2026-11-12.md): 55 backend PASS,
   18 integration skipped; 27 Flutter focused PASS dan 3 renderer/capture PASS.
@@ -28,9 +37,9 @@ Diperbarui 2026-11-12: format chat lokal diperbaiki; tanpa build APK/deploy.
   [schedule repair](archive/SCHEDULE_FIX_RESULTS_2026-11-11.md): bukti lokal per slice.
 
 ## Lokal, hosted dan APK berbeda
-- Bukti hosted terakhir: [financial explanations 5 Nov](archive/FINANCIAL_REASONING_RESULTS_2026-11-05.md),
-  commit 14e8a95; API/worker/satu Beat SUCCESS, HTTPS/auth smoke dan parity PASS.
-  Bukan probe layanan saat ini atau bukti rollout perubahan 11 Nov.
+- Bukti hosted terakhir: [CLI rollout 12 Nov](archive/CLI_DEPLOY_RESULTS_2026-11-12.md),
+  commit 228086e; API/worker/satu Beat SUCCESS, HTTPS/auth smoke dan full parity PASS.
+  Pemeriksaan pada waktu rollout, bukan monitoring kontinu atau bukti device UAT.
 - Bukti APK terakhir: [chat polish 4 Nov](archive/CHAT_ROOM_POLISH_RESULTS_2026-11-04.md),
   signed split release, ARM64 utama, versi 0.1.2/code2003; perubahan 11 Nov belum dibangun.
 - Fresh release login, full physical-device/two-owner UAT, evaluasi live sintetis
@@ -39,7 +48,8 @@ Diperbarui 2026-11-12: format chat lokal diperbaiki; tanpa build APK/deploy.
 - Compose DB default 15432; bukti lokal terdahulu memakai override 15433.
 
 ## Slice berikutnya
-Verifikasi kompatibilitas runtime lokal dan backend hosted sebelum rilis terbaru.
+Backend hosted sudah sesuai kontrak lokal pada rollout 12 Nov; lanjutkan pemeriksaan
+dan build Android terbaru setelah tugas rilis diotorisasi.
 Urutan acceptance: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md).
 Live calls, deployment, biaya dan instalasi memerlukan otorisasi tugas terkait.
 Tidak ada klaim production-ready, akurasi prediksi atau keberhasilan penelitian.

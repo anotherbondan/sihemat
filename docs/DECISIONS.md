@@ -32,6 +32,9 @@ disepakati. Jangan menyatakan default sebagai hasil penelitian. Riwayat lengkap:
 
 
 ## Keputusan lanjutan yang tetap berlaku
+- 12 Nov CONFIRMED: ringkasan periode menampilkan tiga angka utama; seluruh kategori
+  dan acuan tersedia lewat bagian tertutup yang bisa dibuka. Pertanyaan tanggal
+  pembelian singkat, rentang tanggal ditampilkan saat input tidak valid.
 - 12 Nov: user memilih perbaikan format backend dan tampilan Flutter. DEFAULT:
   subset Markdown lokal (judul, paragraf, bold/italic, daftar), tanpa dependency
   baru; spacing paragraf 12 dp, bagian 20 dp, item 6 dp dan line-height 1.5.

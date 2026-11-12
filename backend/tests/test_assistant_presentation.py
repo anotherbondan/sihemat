@@ -12,6 +12,19 @@ from app.services.assistant_presentation import money_label
 from app.services.assistant_queries import answer
 
 
+def test_period_summary_uses_actual_dates_and_confirmed_totals():
+    from app.services.assistant_presentation import summary
+    from app.services.ledger import reconcile
+
+    p, _, _, ledger, _ = pure_basis()
+    result = reconcile(p, ledger, NOW, date(2026, 1, 5), date(2026, 1, 10))
+    view = summary(result, NOW, p["timezone"], period=True)
+    assert view["title"] == "Ringkasan keuangan periode ini"
+    assert view["subtitle"] == "5 Januari 2026–10 Januari 2026"
+    assert view["rows"][0]["values"] == [money_label(result.recorded_balance)]
+    assert len(view["rows"]) == 3
+
+
 def query(kind="purchase", text="Kalau beli Rp500.000 besok?", *, setup=None):
     p, sid, occurrences, ledger, planning = pure_basis()
     ledger[0]["category"] = "Makan"

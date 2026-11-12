@@ -52,7 +52,7 @@ def base(kind, title, columns, now, timezone):
     }
 
 
-def summary(result, now, timezone, *, categories=False):
+def summary(result, now, timezone, *, categories=False, period=False):
     view = base(
         "categories" if categories else "summary",
         "Pengeluaran terbesar bulan ini" if categories else "Ringkasan keuangan bulan ini",
@@ -61,6 +61,8 @@ def summary(result, now, timezone, *, categories=False):
         timezone,
     )
     view["subtitle"] = f"{day_label(result.period_start)}–{day_label(result.period_end)}"
+    if period:
+        view["title"] = "Ringkasan keuangan periode ini"
     if categories:
         # Reuse the same exact ordering as the existing authoritative answer.
         from decimal import Decimal
@@ -87,7 +89,7 @@ def summary(result, now, timezone, *, categories=False):
         view["explanation"] = "Ringkasan ini menggunakan transaksi yang sudah Anda konfirmasi."
     if result.partial_coverage:
         view["status"] = "needs_review"
-        view["explanation"] += " Data hanya tersedia sejak saldo awal, bukan seluruh bulan."
+        view["explanation"] += " Data hanya tersedia sejak saldo awal, bukan seluruh periode."
     view["assumptions"] = ["Transaksi yang dihapus tidak dihitung."]
     return view
 
