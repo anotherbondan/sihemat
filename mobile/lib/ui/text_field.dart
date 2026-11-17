@@ -33,7 +33,7 @@ class UiFieldLabel extends StatelessWidget {
   );
 }
 
-class UiTextField extends StatelessWidget {
+class UiTextField extends StatefulWidget {
   // Keep existing keys on the editable control for focus, tests and automation.
   const UiTextField({
     super.key,
@@ -68,38 +68,79 @@ class UiTextField extends StatelessWidget {
   final InputDecoration decoration;
 
   @override
+  State<UiTextField> createState() => _UiTextFieldState();
+}
+
+class _UiTextFieldState extends State<UiTextField> {
+  late final node = FocusNode(debugLabel: 'hebat-editable');
+  @override
+  void dispose() {
+    node.dispose();
+    super.dispose();
+  }
+
+  void nextEditable() {
+    final nodes = _EditableTraversal()
+        .ordered(FocusScope.of(context).traversalDescendants, node)
+        .where((n) => n.debugLabel == 'hebat-editable' && !n.skipTraversal)
+        .toList();
+    final index = nodes.indexOf(node);
+    if (index >= 0 && index + 1 < nodes.length) nodes[index + 1].requestFocus();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final label = decoration.labelText;
+    node.skipTraversal = widget.readOnly || widget.enabled == false;
+    final label = widget.decoration.labelText;
     final input = TextField(
-      key: inputKey,
-      controller: controller,
-      enabled: enabled,
-      keyboardType: keyboardType,
-      textInputAction: textInputAction,
-      onSubmitted: onSubmitted,
-      style: style,
-      onChanged: onChanged,
-      minLines: minLines,
-      maxLines: maxLines,
-      maxLength: maxLength,
-      readOnly: readOnly,
-      onTap: onTap,
+      key: widget.inputKey,
+      focusNode: node,
+      controller: widget.controller,
+      enabled: widget.enabled,
+      keyboardType: widget.keyboardType,
+      textInputAction:
+          widget.textInputAction ??
+          (widget.maxLines == 1
+              ? TextInputAction.next
+              : TextInputAction.newline),
+      onSubmitted: widget.onSubmitted,
+      onEditingComplete: () {
+        if (widget.textInputAction == TextInputAction.done) {
+          node.unfocus();
+        } else if (widget.maxLines == 1) {
+          nextEditable();
+        }
+      },
+      style: widget.style,
+      onChanged: widget.onChanged,
+      minLines: widget.minLines,
+      maxLines: widget.maxLines,
+      maxLength: widget.maxLength,
+      readOnly: widget.readOnly,
+      onTap: widget.onTap,
       decoration: label == null
-          ? decoration
+          ? widget.decoration
           : InputDecoration(
               floatingLabelBehavior: FloatingLabelBehavior.always,
-              hintText: decoration.hintText,
-              helperText: decoration.helperText,
-              helperMaxLines: decoration.helperMaxLines,
-              errorText: decoration.errorText,
-              errorMaxLines: decoration.errorMaxLines,
-              prefixText: decoration.prefixText,
-              suffixIcon: decoration.suffixIcon,
-              counterText: decoration.counterText,
+              hintText: widget.decoration.hintText,
+              helperText: widget.decoration.helperText,
+              helperMaxLines: widget.decoration.helperMaxLines,
+              errorText: widget.decoration.errorText,
+              errorMaxLines: widget.decoration.errorMaxLines,
+              prefixText: widget.decoration.prefixText,
+              suffixIcon: widget.decoration.suffixIcon,
+              counterText: widget.decoration.counterText,
             ),
     );
     return label == null
         ? input
-        : UiFieldLabel(label: label, style: labelStyle, child: input);
+        : UiFieldLabel(label: label, style: widget.labelStyle, child: input);
   }
+}
+
+class _EditableTraversal extends ReadingOrderTraversalPolicy {
+  Iterable<FocusNode> ordered(
+    Iterable<FocusNode> descendants,
+    FocusNode current,
+  ) => sortDescendants(descendants, current);
 }

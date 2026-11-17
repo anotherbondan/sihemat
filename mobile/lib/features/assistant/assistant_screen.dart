@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import '../../ui/text_field.dart';
 import '../../ui/calendar_field.dart';
 import '../ledger/transaction_time_field.dart';
@@ -18,17 +19,19 @@ class AssistantScreen extends StatefulWidget {
     required this.repository,
     required this.close,
     this.navigationLock,
+    this.scrollController,
     required this.manual,
   });
   final LedgerRepository repository;
   final ValueNotifier<bool>? navigationLock;
+  final ScrollController? scrollController;
   final VoidCallback close, manual;
   @override
   State<AssistantScreen> createState() => _AssistantScreenState();
 }
 
 class _AssistantScreenState extends State<AssistantScreen> {
-  final scroll = ScrollController();
+  late final scroll = widget.scrollController ?? ScrollController();
   final messageAnchors = <String, GlobalKey>{};
   int scrollGeneration = 0;
   List<DraftView> get visibleDrafts => drafts
@@ -132,7 +135,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     }
     voice.dispose();
     scrollGeneration++;
-    scroll.dispose();
+    if (widget.scrollController == null) scroll.dispose();
     super.dispose();
   }
 
@@ -328,6 +331,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         pendingKind = null;
         revision = out['financial_revision'] as int;
       });
+      if (type == 'confirm' || type == 'delete') AndroidFeedback.success();
       if (type == 'edit') {
         final saved = DraftView.fromJson(out['draft'] as Map<String, dynamic>);
         setState(() {
@@ -366,6 +370,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       }
     } catch (e) {
       if (!mounted) return;
+      AndroidFeedback.failure();
       setState(() {
         if (e == LedgerFailure.stale ||
             e == LedgerFailure.invalid ||
@@ -495,6 +500,12 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   Widget field(String key, String label) => UiTextField(
     controller: fields[key],
+    textInputAction: key == 'income_source'
+        ? TextInputAction.done
+        : TextInputAction.next,
+    onSubmitted: (_) {
+      if (key == 'income_source' && !blocked) prepareReview();
+    },
     enabled: !busy && !unknown,
     decoration: InputDecoration(labelText: label),
   );
@@ -576,12 +587,15 @@ class _AssistantScreenState extends State<AssistantScreen> {
       ),
       const SizedBox(height: 8),
       Text(
-        d.item['description'] as String,
+        displayValue(d.item['description'] as String?),
         style: Theme.of(context).textTheme.titleMedium,
       ),
       const SizedBox(height: 8),
       Text(
         'Nominal: ${d.item['amount'] == null ? 'Belum diketahui' : formatIdr(d.item['amount'] as String)}',
+        style: DefaultTextStyle.of(
+          context,
+        ).style.copyWith(fontFeatures: stableDigits),
       ),
       Text(
         d.item['kind'] == 'income'
@@ -700,6 +714,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
               'Perbaiki detail, lalu tinjau kembali sebelum menyimpan.',
             ),
             DropdownButton<String>(
+              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
               isExpanded: true,
               value: kind,
               hint: const Text('Pilih arah transaksi'),
@@ -737,6 +752,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             field('category', 'Kategori'),
             field('income_source', 'Sumber pemasukan draft opsional'),
             DropdownButton<String>(
+              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
               isExpanded: true,
               value: essentiality,
               hint: const Text('Penandaan belum ditentukan'),
@@ -1029,6 +1045,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
           Expanded(
             child: ListView.builder(
               controller: scroll,
+              keyboardDismissBehavior: editing != null
+                  ? ScrollViewKeyboardDismissBehavior.onDrag
+                  : ScrollViewKeyboardDismissBehavior.manual,
               padding: const EdgeInsets.all(24),
               itemCount: historyVisible
                   ? messages.length + activeDrafts.length + 3
@@ -1106,6 +1125,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
           if (editing == null && review == null && !deleting)
             SafeArea(
               top: false,
+              bottom:
+                  widget.navigationLock == null ||
+                  MediaQuery.viewInsetsOf(context).bottom > 0,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                 child: composer(),

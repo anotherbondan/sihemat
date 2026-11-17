@@ -1,3 +1,4 @@
+import 'ui/build_failure.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -14,6 +15,7 @@ const designMode = bool.fromEnvironment('DESIGN_MODE', defaultValue: false);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  installBuildFailureView();
   if (kReleaseMode && designMode) {
     throw StateError('DESIGN_MODE is prohibited in release builds');
   }

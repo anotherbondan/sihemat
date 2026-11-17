@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import '../../ui/panels.dart';
 import 'package:flutter/material.dart';
 import 'display_time.dart';
@@ -29,10 +30,14 @@ class TransactionCard extends StatelessWidget {
   Widget compactHeader(BuildContext context) {
     final theme = Theme.of(context);
     final income = item['kind'] == 'income';
-    final note = item['note'] as String?;
-    final title = note == null || note.trim().isEmpty
-        ? item['category'] as String? ?? (income ? 'Pemasukan' : 'Pengeluaran')
-        : note;
+    final note = displayValue(item['note'] as String?, fallback: '');
+    final title = displayValue(
+      note,
+      fallback: displayValue(
+        item['category'] as String?,
+        fallback: income ? 'Pemasukan' : 'Pengeluaran',
+      ),
+    );
     final amount =
         '${income ? '+' : '−'}${formatIdr(item['amount'] as String).replaceFirst(RegExp(r',00$'), '')}';
     return Padding(
@@ -56,7 +61,7 @@ class TransactionCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      '${item['category'] ?? 'Tanpa kategori'} · ${formatLedgerTime(item['occurred_at'] as String?, timezone, time: true)}',
+                      '${displayValue(item['category'] as String?, fallback: 'Tanpa kategori')} · ${formatLedgerTime(item['occurred_at'] as String?, timezone, time: true)}',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -66,6 +71,7 @@ class TransactionCard extends StatelessWidget {
                 final value = Text(
                   amount,
                   style: theme.textTheme.bodyMedium?.copyWith(
+                    fontFeatures: stableDigits,
                     fontWeight: FontWeight.w600,
                     color: income
                         ? const Color(0xFF30654E)
@@ -107,8 +113,11 @@ class TransactionCard extends StatelessWidget {
     final colors = theme.colorScheme;
     final income = item['kind'] == 'income';
     final direction = income ? 'Pemasukan' : 'Pengeluaran';
-    final note = item['note'] as String?;
-    final category = item['category'] as String? ?? 'Tanpa kategori';
+    final note = displayValue(item['note'] as String?, fallback: '');
+    final category = displayValue(
+      item['category'] as String?,
+      fallback: 'Tanpa kategori',
+    );
     final amount = formatIdr(item['amount'] as String);
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -129,9 +138,7 @@ class TransactionCard extends StatelessWidget {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              note == null || note.trim().isEmpty
-                                  ? direction
-                                  : note,
+                              note.trim().isEmpty ? direction : note,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleMedium?.copyWith(
@@ -199,8 +206,8 @@ class TransactionCard extends StatelessWidget {
                           );
                           final money = Text(
                             amount,
-
                             style: theme.textTheme.titleLarge?.copyWith(
+                              fontFeatures: stableDigits,
                               fontSize: 20,
                               fontWeight: FontWeight.w600,
                             ),
@@ -304,10 +311,10 @@ class TransactionCard extends StatelessWidget {
                       ],
                     ),
                   ],
-                  if (note != null && note.isNotEmpty) Text('Catatan: $note'),
+                  if (note.isNotEmpty) Text('Catatan: $note'),
                   Text('Kategori: $category'),
                   Text(
-                    'Sumber: ${details!['income_source'] ?? 'Belum diketahui'}',
+                    'Sumber: ${displayValue(details!['income_source'] as String?, fallback: 'Belum diketahui')}',
                   ),
                   Text(
                     'Penandaan: ${const {'mandatory': 'Wajib', 'flexible': 'Fleksibel', 'unspecified': 'Tidak ditentukan'}[details!['essentiality']] ?? 'Belum ditentukan'}',
@@ -319,6 +326,9 @@ class TransactionCard extends StatelessWidget {
                   for (final link in links ?? <Map<String, dynamic>>[])
                     Text(
                       '${link['occurrence_on']} · ${formatIdr(link['amount'] as String)}\nJadwal: ${link['schedule_id']}',
+                      style: DefaultTextStyle.of(
+                        context,
+                      ).style.copyWith(fontFeatures: stableDigits),
                     ),
                 ],
               ],

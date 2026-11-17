@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import '../../ui/text_field.dart';
 import '../../ui/calendar_field.dart';
 import 'package:flutter/material.dart';
@@ -16,11 +17,13 @@ class PlanningScreen extends StatefulWidget {
     required this.repository,
     required this.close,
     this.navigationLock,
+    this.scrollController,
     this.initialProjection = false,
     this.onProjectionChanged,
   });
   final LedgerRepository repository;
   final ValueNotifier<bool>? navigationLock;
+  final ScrollController? scrollController;
   final VoidCallback close;
   final bool initialProjection;
   final ValueChanged<bool>? onProjectionChanged;
@@ -34,7 +37,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
   final occurrences = <Map<String, dynamic>>[];
   final coverage = <Map<String, dynamic>>[];
   final fields = <String, TextEditingController>{};
-  final scroll = ScrollController();
+  late final scroll = widget.scrollController ?? ScrollController();
   String? error, form, scheduleCursor, occurrenceCursor;
   String kind = 'expense', repeat = 'monthly', horizon = '30d';
   String? selectedSchedule;
@@ -59,7 +62,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
 
   @override
   void dispose() {
-    scroll.dispose();
+    if (widget.scrollController == null) scroll.dispose();
     for (final c in fields.values) {
       c.dispose();
     }
@@ -301,6 +304,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
     try {
       await widget.repository.save(pending!);
       if (!mounted) return;
+      AndroidFeedback.success();
       setState(() {
         pending = null;
         form = null;
@@ -310,6 +314,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
+      AndroidFeedback.failure();
       setState(() {
         if (e == LedgerFailure.invalid) {
           // A rejected write is known not to have committed. Keep the input for
@@ -391,6 +396,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
       });
     } catch (e) {
       if (mounted) {
+        AndroidFeedback.failure();
         setState(() {
           stale = e == LedgerFailure.stale;
           error = stale
@@ -415,6 +421,21 @@ class _PlanningScreenState extends State<PlanningScreen> {
         )
       : UiTextField(
           controller: fields[key],
+          textInputAction:
+              const ['uncertainty', 'unknown_details', 'reason'].contains(key)
+              ? TextInputAction.done
+              : TextInputAction.next,
+          onSubmitted: (_) {
+            if (!busy &&
+                !unknownResult &&
+                const [
+                  'uncertainty',
+                  'unknown_details',
+                  'reason',
+                ].contains(key)) {
+              reviewForm();
+            }
+          },
           enabled: !busy && !unknownResult,
           keyboardType: key == 'amount'
               ? const TextInputType.numberWithOptions(decimal: true)
@@ -429,6 +450,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
     List<String> values,
     ValueChanged<String?> change,
   ) => DropdownButton<String>(
+    onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
     isExpanded: true,
     value: value,
     items: values
@@ -477,9 +499,10 @@ class _PlanningScreenState extends State<PlanningScreen> {
       children: [
         Text(
           formatIdr(rule['amount'] as String),
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            fontFeatures: stableDigits,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         Text(
           '${rule['kind'] == 'income' ? 'Pemasukan' : 'Pengeluaran'} · ${repeats[rule['repeat']] ?? 'Pengulangan belum diketahui'}',
@@ -493,9 +516,12 @@ class _PlanningScreenState extends State<PlanningScreen> {
             'Berlaku ${formatLedgerDay(version['effective_from'] as String?)}${version['effective_until'] == null ? '' : ' sampai ${formatLedgerDay(version['effective_until'] as String?)}'}',
             style: Theme.of(context).textTheme.bodySmall,
           ),
-        if (rule['category'] != null) Text('Kategori: ${rule['category']}'),
+        if (rule['category'] != null)
+          Text('Kategori: ${displayValue(rule['category'] as String?)}'),
         if (rule['uncertainty'] != null)
-          Text('Ketidakpastian: ${rule['uncertainty']}'),
+          Text(
+            'Ketidakpastian: ${displayValue(rule['uncertainty'] as String?)}',
+          ),
       ],
     );
   }
@@ -540,6 +566,9 @@ class _PlanningScreenState extends State<PlanningScreen> {
                     onPressed: busy || stale
                         ? null
                         : () {
+                            if (horizon != period.key) {
+                              AndroidFeedback.selection();
+                            }
                             setState(() => horizon = period.key);
                             calculate();
                           },
@@ -612,6 +641,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
           color: Color(0xFF291E21),
         ),
         child: DropdownButtonFormField<String>(
+          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
           initialValue: selectedSchedule,
           isExpanded: true,
           icon: const Icon(Icons.expand_more),
@@ -625,7 +655,9 @@ class _PlanningScreenState extends State<PlanningScreen> {
                 (s) => DropdownMenuItem(
                   value: s['id'] as String,
                   child: Text(
-                    (s['versions'] as List).last['rule']['source'] as String,
+                    displayValue(
+                      (s['versions'] as List).last['rule']['source'] as String?,
+                    ),
                   ),
                 ),
               )
@@ -640,6 +672,10 @@ class _PlanningScreenState extends State<PlanningScreen> {
       ),
       UiTextField(
         inputKey: const PageStorageKey('simulation-reduction-input'),
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) {
+          if (!busy && !stale) calculate(simulate: true);
+        },
         labelStyle: const TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w600,
@@ -677,6 +713,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
 
   Widget projectionDetails(Map<String, dynamic> p) => ProjectionDetails(
     data: p,
+    fullWidth: true,
     onReview: busy || stale
         ? null
         : (o) {
@@ -701,8 +738,14 @@ class _PlanningScreenState extends State<PlanningScreen> {
     return ListView(
       key: const Key('planning-page'),
       controller: scroll,
-      padding: const EdgeInsets.all(24),
-      children: [
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: EdgeInsets.fromLTRB(
+        0,
+        24,
+        0,
+        widget.navigationLock == null ? bottomSpacing(context) : 24,
+      ),
+      children: insetPageChildren([
         if (busy) const UiSkeleton(),
         if (error != null) Text(error!),
         if (widget.navigationLock == null && projection == null)
@@ -730,7 +773,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                 (e) => e.key != 'expected_revision',
               ))
                 Text(
-                  "${const {'kind': 'Arah', 'amount': 'Nominal estimasi', 'first_on': 'Tanggal pertama', 'repeat': 'Pengulangan', 'end_on': 'Tanggal akhir', 'category': 'Kategori', 'source': 'Sumber', 'uncertainty': 'Ketidakpastian', 'confirmed_through': 'Cakupan sampai', 'no_known_schedules': 'Tidak ada jadwal diketahui', 'unknown_details': 'Belum diketahui', 'due_on': 'Jatuh tempo', 'closed': 'Tutup sisa', 'reason': 'Alasan'}[e.key] ?? e.key}: ${e.value ?? 'Belum diisi'}",
+                  "${const {'kind': 'Arah', 'amount': 'Nominal estimasi', 'first_on': 'Tanggal pertama', 'repeat': 'Pengulangan', 'end_on': 'Tanggal akhir', 'category': 'Kategori', 'source': 'Sumber', 'uncertainty': 'Ketidakpastian', 'confirmed_through': 'Cakupan sampai', 'no_known_schedules': 'Tidak ada jadwal diketahui', 'unknown_details': 'Belum diketahui', 'due_on': 'Jatuh tempo', 'closed': 'Tutup sisa', 'reason': 'Alasan'}[e.key] ?? e.key}: ${e.value is String || e.value == null ? displayValue(e.value as String?) : e.value}",
                 ),
               const Text(
                 'Perubahan jadwal berlaku mulai besok lokal. Kewajiban lama dan transaksi tetap tersimpan.',
@@ -872,16 +915,19 @@ class _PlanningScreenState extends State<PlanningScreen> {
                     ),
                     if (c['unknown_details'] != null &&
                         (c['unknown_details'] as String).isNotEmpty)
-                      Text('Perlu dilengkapi: ${c['unknown_details']}'),
+                      Text(
+                        'Perlu dilengkapi: ${displayValue(c['unknown_details'] as String?)}',
+                      ),
                   ],
                 ],
               ),
               for (final s in schedules)
                 UiPanel(
-                  title:
-                      ((s['versions'] as List).last['rule'] as Map)['source']
-                          as String? ??
-                      'Jadwal',
+                  title: displayValue(
+                    ((s['versions'] as List).last['rule'] as Map)['source']
+                        as String?,
+                    fallback: 'Jadwal',
+                  ),
                   icon: Icons.event_note_outlined,
                   children: [
                     for (final v in s['versions'] as List)
@@ -929,9 +975,14 @@ class _PlanningScreenState extends State<PlanningScreen> {
               ),
               for (final o in occurrences)
                 ListTile(
-                  title: Text(o['source'] as String? ?? 'Jadwal'),
+                  title: Text(
+                    displayValue(o['source'] as String?, fallback: 'Jadwal'),
+                  ),
                   subtitle: Text(
                     'Jatuh tempo ${formatLedgerDay(o['due_on'] as String?)}\nSisa ${formatIdr(o['remaining'] as String)} · tercatat ${formatIdr(o['allocated'] as String)}',
+                    style: DefaultTextStyle.of(
+                      context,
+                    ).style.copyWith(fontFeatures: stableDigits),
                   ),
                   trailing: TextButton(
                     onPressed: busy || stale
@@ -996,9 +1047,15 @@ class _PlanningScreenState extends State<PlanningScreen> {
               if (simulation != null) ...[
                 Text(
                   'Selisih saldo akhir: ${formatIdr(simulation!['ending_delta'] as String)}',
+                  style: DefaultTextStyle.of(
+                    context,
+                  ).style.copyWith(fontFeatures: stableDigits),
                 ),
                 Text(
                   'Selisih saldo terendah: ${formatIdr(simulation!['minimum_delta'] as String)}',
+                  style: DefaultTextStyle.of(
+                    context,
+                  ).style.copyWith(fontFeatures: stableDigits),
                 ),
                 if (selectedSchedule != null &&
                     simulation!['schedule_edit'] != null)
@@ -1104,7 +1161,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
             onPressed: busy ? null : _load,
             child: const Text('Muat ulang jadwal'),
           ),
-      ],
+      ], fullWidth: (child) => child is ProjectionDetails),
     );
   }
 }

@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import '../../ui/panels.dart';
 import 'package:flutter/material.dart';
 
@@ -38,7 +39,7 @@ class _HealthScreenState extends State<HealthScreen> {
       child: Align(
         alignment: Alignment.topCenter,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+          padding: EdgeInsets.fromLTRB(24, 28, 24, bottomSpacing(context)),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: FutureBuilder<HealthSnapshot>(

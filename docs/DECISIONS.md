@@ -32,6 +32,14 @@ disepakati. Jangan menyatakan default sebagai hasil penelitian. Riwayat lengkap:
 
 
 ## Keputusan lanjutan yang tetap berlaku
+- 17 Nov CONFIRMED: implementasi 13 temuan Android UI (2/3/4/6/8/9/11/12/
+  15/18/20/21/22) sesuai handoff pengguna. Text scale OS tetap penuh; Bahasa
+  Indonesia, Material 3/Geist dan maroon dipertahankan. Reselect mempertahankan
+  subview/draft dan menghormati navigation lock; keyboard Done hanya review/
+  kalkulasi, bukan financial confirmation. DEFAULT: helper lokal tanpa dependency
+  baru, haptic best effort Android mengikuti platform, error build tanpa
+  diagnostics pada release. Asset preload dan text-scale cap tetap deferred.
+
 - 12 Nov CONFIRMED: satu run typography/chat sampai CLI deploy dan signed split
   Android release. DEFAULT: Geist 32 angka utama, 24 page/secondary amount,
   20 AppBar, 18 section, 16 body, 14 labels, 12 metadata; headings/body height

@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import 'package:flutter/material.dart';
 
 /// Display strings produced by the backend, never parsed financial prose or
@@ -131,7 +132,7 @@ class StructuredAssistantReply extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(content, style: body),
+          Text(displayValue(content), style: body),
         ],
       ),
     );
@@ -139,7 +140,7 @@ class StructuredAssistantReply extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          reply.title,
+          displayValue(reply.title),
           style: theme.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w600,
             height: 1.3,
@@ -147,7 +148,7 @@ class StructuredAssistantReply extends StatelessWidget {
         ),
         if (reply.subtitle.isNotEmpty) ...[
           const SizedBox(height: 10),
-          Text(reply.subtitle, style: body),
+          Text(displayValue(reply.subtitle), style: body),
         ],
         if (reply.rows.isNotEmpty) ...[
           const SizedBox(height: 20),
@@ -169,11 +170,11 @@ class StructuredAssistantReply extends StatelessWidget {
             children: [
               for (final row in reply.rows.skip(4))
                 ListTile(
-                  title: Text(row.label),
+                  title: Text(displayValue(row.label)),
                   subtitle: Text(
                     [
                       for (var i = 0; i < row.values.length; i++)
-                        '${reply.columns[i]}: ${row.values[i]}',
+                        '${reply.columns[i]}: ${displayValue(row.values[i])}',
                     ].join('\n'),
                   ),
                 ),
@@ -210,7 +211,7 @@ class StructuredAssistantReply extends StatelessWidget {
           childrenPadding: const EdgeInsets.only(bottom: 12),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(reply.basis, style: muted),
+            Text(displayValue(reply.basis), style: muted),
             for (final assumption in reply.assumptions)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -218,14 +219,16 @@ class StructuredAssistantReply extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text('•  '),
-                    Expanded(child: Text(assumption, style: body)),
+                    Expanded(
+                      child: Text(displayValue(assumption), style: body),
+                    ),
                   ],
                 ),
               ),
           ],
         ),
         const SizedBox(height: 10),
-        Text(reply.notice, style: muted),
+        Text(displayValue(reply.notice), style: muted),
       ],
     );
   }
@@ -235,13 +238,14 @@ class StructuredAssistantReply extends StatelessWidget {
     Widget cell(String text, int column, {bool heading = false}) => Padding(
       padding: EdgeInsets.fromLTRB(column == 0 ? 0 : 8, 10, 0, 10),
       child: Text(
-        text,
+        displayValue(text),
         textAlign: column == 0 ? TextAlign.left : TextAlign.right,
         style: heading
             ? theme.textTheme.bodySmall
             : theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: column > 0 ? FontWeight.w600 : FontWeight.w400,
                 height: 1.5,
+                fontFeatures: column > 0 ? stableDigits : null,
               ),
       ),
     );
@@ -294,15 +298,19 @@ class StructuredAssistantReply extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(row.label, style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                displayValue(row.label),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
               for (var i = 0; i < row.values.length; i++)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    '${reply.columns.length > 1 ? '${reply.columns[i]}: ' : ''}${row.values[i]}',
+                    '${reply.columns.length > 1 ? '${reply.columns[i]}: ' : ''}${displayValue(row.values[i])}',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       height: 1.5,
                       fontWeight: FontWeight.w600,
+                      fontFeatures: stableDigits,
                     ),
                   ),
                 ),

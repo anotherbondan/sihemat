@@ -107,7 +107,7 @@ class _EffectiveTimeFieldState extends State<EffectiveTimeField> {
 
   Future<void> _pick() async {
     if (!widget.enabled || _picking) return;
-    FocusScope.of(context).unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
     final source = widget.controller;
     final instant = parseEffectiveTime(source.text) ?? DateTime.now().toUtc();
     final seed = widget.dateOnly
@@ -125,6 +125,7 @@ class _EffectiveTimeFieldState extends State<EffectiveTimeField> {
     final seedDate = DateTime.utc(seed.year, seed.month, seed.day);
     setState(() => _picking = true);
     try {
+      FocusManager.instance.primaryFocus?.unfocus();
       final date = await showDatePicker(
         context: context,
         initialEntryMode: DatePickerEntryMode.calendarOnly,
@@ -157,6 +158,7 @@ class _EffectiveTimeFieldState extends State<EffectiveTimeField> {
         );
         return;
       }
+      FocusManager.instance.primaryFocus?.unfocus();
       final time = await showTimePicker(
         context: context,
         initialTime: TimeOfDay(hour: seed.hour, minute: seed.minute),

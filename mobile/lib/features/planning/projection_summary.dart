@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import 'package:flutter/material.dart';
 import '../ledger/display_time.dart';
 import 'projection_chart.dart';
@@ -20,6 +21,7 @@ class ProjectionSummary extends StatelessWidget {
         Text(
           value,
           style: theme.textTheme.titleMedium?.copyWith(
+            fontFeatures: stableDigits,
             fontWeight: FontWeight.w600,
           ),
         ),

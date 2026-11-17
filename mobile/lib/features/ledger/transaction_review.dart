@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import 'package:flutter/material.dart';
 import 'display_time.dart';
 import 'ledger_repository.dart';
@@ -131,12 +132,13 @@ class TransactionReview extends StatelessWidget {
           key: const Key('review-amount'),
           textAlign: TextAlign.center,
           style: theme.textTheme.headlineLarge?.copyWith(
+            fontFeatures: stableDigits,
             fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 8),
         Text(
-          description.isEmpty ? 'Tanpa catatan' : description,
+          displayValue(description, fallback: 'Tanpa catatan'),
           textAlign: TextAlign.center,
           style: theme.textTheme.titleMedium,
         ),
@@ -159,7 +161,7 @@ class TransactionReview extends StatelessWidget {
         row(
           context,
           'Kategori',
-          category == null || category!.isEmpty ? 'Tanpa kategori' : category!,
+          displayValue(category, fallback: 'Tanpa kategori'),
         ),
         const Divider(height: 1),
         row(
@@ -174,7 +176,7 @@ class TransactionReview extends StatelessWidget {
         ),
         const Divider(height: 1),
         if (incomeSource != null && incomeSource!.isNotEmpty) ...[
-          row(context, 'Sumber', incomeSource!),
+          row(context, 'Sumber', displayValue(incomeSource)),
           const Divider(height: 1),
         ],
         if (notice != null)

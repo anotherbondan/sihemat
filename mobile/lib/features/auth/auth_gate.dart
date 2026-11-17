@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import '../../ui/panels.dart';
 import 'package:flutter/material.dart';
 import '../../ui/theme.dart';
@@ -67,8 +68,10 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     });
     try {
       await widget.auth.signIn();
+      AndroidFeedback.success();
     } catch (error) {
       if (mounted && error != AuthFailure.cancelled) {
+        AndroidFeedback.failure();
         setState(
           () =>
               _error = 'Login belum berhasil. Periksa koneksi atau coba lagi.',
@@ -188,7 +191,12 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
                         ),
                         Expanded(
                           child: Container(
-                            padding: const EdgeInsets.fromLTRB(28, 32, 28, 48),
+                            padding: EdgeInsets.fromLTRB(
+                              28,
+                              32,
+                              28,
+                              bottomSpacing(context, minimum: 48),
+                            ),
                             decoration: const BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.vertical(
@@ -324,6 +332,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   LedgerOperation? _deleteOperation;
 
   Future<void> _deleteAccount() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final confirmed =
         _deleteOperation != null ||
         await showDialog<bool>(
@@ -356,7 +365,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final result = await widget.ledger!.save(_deleteOperation!);
       if (result['deleted'] != true) throw LedgerFailure.unavailable;
       await (widget.deletedLogout ?? widget.auth.signOut)();
+      AndroidFeedback.success();
     } catch (_) {
+      AndroidFeedback.failure();
       if (mounted) {
         setState(
           () => _deleteError =
@@ -375,7 +386,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
     try {
       await (widget.logout ?? widget.auth.signOut)();
+      AndroidFeedback.success();
     } catch (_) {
+      AndroidFeedback.failure();
       if (mounted) setState(() => _signOutFailed = true);
     }
   }
@@ -383,13 +396,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _profileDesign(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFFFFFFFF),
     body: SafeArea(
+      bottom: false,
       child: FutureBuilder<AccountProfile>(
         future: _profile,
         builder: (context, state) {
           final loading = state.connectionState != ConnectionState.done;
           final profile = state.data;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
+            padding: EdgeInsets.fromLTRB(
+              24,
+              28,
+              24,
+              bottomSpacing(context, minimum: 32),
+            ),
             children: [
               const Text(
                 'Profil akun',
@@ -423,14 +442,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        widget.auth.currentUid ?? 'UID akun',
+                        displayValue(
+                          widget.auth.currentUid,
+                          fallback: 'UID akun',
+                        ),
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text('UID: ${widget.auth.currentUid ?? '[UID akun]'}'),
+                      Text(
+                        'UID: ${displayValue(widget.auth.currentUid, fallback: '[UID akun]')}',
+                      ),
                     ],
                   ),
                 ),
@@ -542,8 +566,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _legacyProfile(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Profil akun')),
     body: SafeArea(
+      bottom: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.fromLTRB(24, 24, 24, bottomSpacing(context)),
         child: _signingOut
             ? Column(
                 children: [

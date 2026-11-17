@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import 'package:flutter/material.dart';
 import '../../ui/panels.dart';
 import '../../ui/theme.dart';
@@ -17,8 +18,13 @@ TextStyle? _heading(BuildContext context) => Theme.of(
 ).textTheme.bodyMedium?.copyWith(fontSize: 14, fontWeight: FontWeight.w600);
 
 class TransactionReportScreen extends StatefulWidget {
-  const TransactionReportScreen({super.key, required this.repository});
+  const TransactionReportScreen({
+    super.key,
+    required this.repository,
+    this.scrollController,
+  });
   final LedgerRepository repository;
+  final ScrollController? scrollController;
   @override
   State<TransactionReportScreen> createState() =>
       _TransactionReportScreenState();
@@ -65,21 +71,25 @@ class _TransactionReportScreenState extends State<TransactionReportScreen> {
     return '${next.year.toString().padLeft(4, '0')}-${next.month.toString().padLeft(2, '0')}-01';
   }
 
-  void info() => showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Tentang saldo akhir'),
-      content: const Text(
-        'Saldo dihitung dari saldo awal dan transaksi yang sudah dicatat sampai akhir periode. Tidak termasuk rencana mendatang.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Mengerti'),
+  void info() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Tentang saldo akhir'),
+        content: const Text(
+          'Saldo dihitung dari saldo awal dan transaksi yang sudah dicatat sampai akhir periode. Tidak termasuk rencana mendatang.',
         ),
-      ],
-    ),
-  );
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Mengerti'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = report;
@@ -88,13 +98,9 @@ class _TransactionReportScreenState extends State<TransactionReportScreen> {
     final zone = summary?['timezone'] as String? ?? 'UTC';
     return ListView(
       key: const Key('transaction-report-page'),
-      padding: EdgeInsets.fromLTRB(
-        24,
-        12,
-        24,
-        104 + MediaQuery.paddingOf(context).bottom,
-      ),
-      children: [
+      controller: widget.scrollController,
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
+      children: insetPageChildren([
         if (loading) const UiSkeleton(),
         if (error != null) ...[
           Text(error!),
@@ -177,6 +183,7 @@ class _TransactionReportScreenState extends State<TransactionReportScreen> {
                   reportMoney(summary['period_closing_balance'] as String),
                   key: const Key('report-closing-balance'),
                   style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                    fontFeatures: stableDigits,
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
                     fontSize: 32,
@@ -279,11 +286,19 @@ class _TransactionReportScreenState extends State<TransactionReportScreen> {
             children: [
               Text(
                 '↑ ${reportMoney(summary['income'] as String)}',
-                style: const TextStyle(color: hebatPrimary, fontSize: 14),
+                style: const TextStyle(
+                  fontFeatures: stableDigits,
+                  color: hebatPrimary,
+                  fontSize: 14,
+                ),
               ),
               Text(
                 '↓ ${reportMoney(summary['expense'] as String)}',
-                style: const TextStyle(color: reportExpenseText, fontSize: 14),
+                style: const TextStyle(
+                  fontFeatures: stableDigits,
+                  color: reportExpenseText,
+                  fontSize: 14,
+                ),
               ),
             ],
           ),
@@ -323,7 +338,7 @@ class _TransactionReportScreenState extends State<TransactionReportScreen> {
             label: const Text('Muat ulang laporan'),
           ),
         ],
-      ],
+      ], fullWidth: (child) => child is ReportCashflowChart),
     );
   }
 }
@@ -389,6 +404,7 @@ class _Total extends StatelessWidget {
       Text(
         reportMoney(value),
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          fontFeatures: stableDigits,
           color: color,
           fontWeight: FontWeight.w600,
         ),
@@ -448,83 +464,100 @@ class ReportCashflowChart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Skala tiap sisi: Rp0 – ${reportMoney(scale)}',
-          style: const TextStyle(fontSize: 12, color: reportExpenseText),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Text(
+            'Skala tiap sisi: Rp0 – ${reportMoney(scale)}',
+            style: const TextStyle(
+              fontFeatures: stableDigits,
+              fontSize: 12,
+              color: reportExpenseText,
+            ),
+          ),
         ),
         const SizedBox(height: 8),
         LayoutBuilder(
           builder: (context, constraints) {
-            final width = constraints.maxWidth < months.length * 44
+            final width = constraints.maxWidth - 48 < months.length * 44
                 ? months.length * 44.0
-                : constraints.maxWidth;
-            return SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SizedBox(
-                width: width,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final month in months)
-                      Expanded(
-                        child: Semantics(
-                          selected: month['month'] == selectedMonth,
-                          button: true,
-                          label:
-                              '${_monthTitle(month['month'] as String)}. ${month['income'] == null ? 'Belum ada catatan' : 'Pemasukan ${reportMoney(month['income'] as String)}, pengeluaran ${reportMoney(month['expense'] as String)}'}',
-                          child: InkWell(
-                            onTap:
-                                month['income'] == null ||
-                                    month['month'] == selectedMonth
-                                ? null
-                                : () => onSelected(month['month'] as String),
-                            borderRadius: BorderRadius.circular(8),
-                            child: Container(
-                              key: ValueKey('report-column-${month['month']}'),
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              decoration: BoxDecoration(
-                                border: month['month'] == selectedMonth
-                                    ? const Border(
-                                        bottom: BorderSide(
-                                          color: hebatPrimary,
-                                          width: 2,
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                              child: Column(
-                                children: [
-                                  bar(month, 'income'),
-                                  Container(height: 1, color: hebatBorder),
-                                  bar(month, 'expense'),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    _monthTitle(
-                                      month['month'] as String,
-                                    ).split(' ').first,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: month['month'] == selectedMonth
-                                          ? hebatPrimary
-                                          : reportExpenseText,
-                                      fontWeight:
-                                          month['month'] == selectedMonth
-                                          ? FontWeight.w700
-                                          : FontWeight.w400,
+                : constraints.maxWidth - 48;
+            return HorizontalFade(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: SizedBox(
+                  width: width,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final month in months)
+                        Expanded(
+                          child: Semantics(
+                            selected: month['month'] == selectedMonth,
+                            button: true,
+                            label:
+                                '${_monthTitle(month['month'] as String)}. ${month['income'] == null ? 'Belum ada catatan' : 'Pemasukan ${reportMoney(month['income'] as String)}, pengeluaran ${reportMoney(month['expense'] as String)}'}',
+                            child: InkWell(
+                              onTap:
+                                  month['income'] == null ||
+                                      month['month'] == selectedMonth
+                                  ? null
+                                  : () {
+                                      AndroidFeedback.selection();
+                                      onSelected(month['month'] as String);
+                                    },
+                              borderRadius: BorderRadius.circular(8),
+                              child: Container(
+                                key: ValueKey(
+                                  'report-column-${month['month']}',
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  border: month['month'] == selectedMonth
+                                      ? const Border(
+                                          bottom: BorderSide(
+                                            color: hebatPrimary,
+                                            width: 2,
+                                          ),
+                                        )
+                                      : null,
+                                ),
+                                child: Column(
+                                  children: [
+                                    bar(month, 'income'),
+                                    Container(height: 1, color: hebatBorder),
+                                    bar(month, 'expense'),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      _monthTitle(
+                                        month['month'] as String,
+                                      ).split(' ').first,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: month['month'] == selectedMonth
+                                            ? hebatPrimary
+                                            : reportExpenseText,
+                                        fontWeight:
+                                            month['month'] == selectedMonth
+                                            ? FontWeight.w700
+                                            : FontWeight.w400,
+                                      ),
                                     ),
-                                  ),
-                                  if (month['income'] == null)
-                                    const Text(
-                                      '—',
-                                      style: TextStyle(fontSize: 12),
-                                    ),
-                                ],
+                                    if (month['income'] == null)
+                                      const Text(
+                                        '—',
+                                        style: TextStyle(fontSize: 12),
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );
@@ -565,9 +598,13 @@ class _ReportTransaction extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item['note'] as String? ??
-                      item['category'] as String? ??
-                      (income ? 'Pemasukan' : 'Pengeluaran'),
+                  displayValue(
+                    item['note'] as String?,
+                    fallback: displayValue(
+                      item['category'] as String?,
+                      fallback: income ? 'Pemasukan' : 'Pengeluaran',
+                    ),
+                  ),
                   style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 4),
@@ -579,6 +616,7 @@ class _ReportTransaction extends StatelessWidget {
                 Text(
                   '${income ? '+' : '−'}${reportMoney(item['amount'] as String)}',
                   style: TextStyle(
+                    fontFeatures: stableDigits,
                     color: income ? hebatPrimary : reportExpenseText,
                     fontWeight: FontWeight.w600,
                   ),

@@ -1,6 +1,6 @@
 # Status implementasi
 
-Diperbarui 2026-11-12: typography/chat dideploy dan signed split APK dibangun.
+Diperbarui 2026-11-17: 13 perbaikan Android UI lokal; hosted/APK release tetap 12 Nov.
 
 - [Typography/chat release](archive/TYPOGRAPHY_CHAT_RELEASE_RESULTS_2026-11-12.md):
   311 backend PASS/75 skipped, 169 Flutter PASS, analyzer/lint/parity bersih,
@@ -22,6 +22,12 @@ Diperbarui 2026-11-12: typography/chat dideploy dan signed split APK dibangun.
   Analyzer/OpenAPI/lint bersih; capture sintetis dengan Geist diperiksa.
 
 ## Implementasi lokal
+- [Android UI, 17 Nov](archive/ANDROID_UI_RESULTS_2026-11-17.md): 13 temuan
+  pilihan diterapkan pada branch ui/android-selected-improvements; 189 Flutter
+  PASS, analyzer/format bersih, 84 capture sintetis (matrix + tabel) dan
+  representative visual review. Build debug PASS; pemeriksaan perangkat Android
+  dilewati atas permintaan pengguna, sehingga UAT perangkat belum terbukti.
+
 - Backend FastAPI modular bersama worker Celery; PostgreSQL/Redis/Firebase Google auth.
   Ledger exact, konfirmasi/idempotency, jadwal/alokasi, proyeksi dan simulasi read-only.
 - Assistant: draft terpisah dari konfirmasi, history per akun, query deterministik,
@@ -54,8 +60,10 @@ Diperbarui 2026-11-12: typography/chat dideploy dan signed split APK dibangun.
 - Compose DB default 15432; bukti lokal terdahulu memakai override 15433.
 
 ## Slice berikutnya
-Backend hosted dan APK terbaru tersedia. Berikutnya instal/update Android dan
-verifikasi login/chat/text scale serta skenario dua-owner dan push-off.
+Perubahan UI 17 Nov memiliki APK debug lokal, tanpa instalasi atau rollout hosted.
+Pemeriksaan perangkat Android dilewati atas permintaan pengguna pada tugas ini.
+Slice berikutnya: review branch dan APK debug sebelum persiapan rilis terpisah;
+acceptance perangkat/login/dua-owner/push-off tetap belum dibuktikan.
 Urutan acceptance: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md).
 Live calls, deployment, biaya dan instalasi memerlukan otorisasi tugas terkait.
 Tidak ada klaim production-ready, akurasi prediksi atau keberhasilan penelitian.

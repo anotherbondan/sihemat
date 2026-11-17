@@ -183,3 +183,12 @@ No live FCM SDK, provider retention or pricing is inferred from these references
   million input/output tokens. Synthetic pinned ZDR calls and an injected-primary-
   503/real-fallback test succeeded. These are integration observations, not an
   accuracy benchmark or permanent pricing claim.
+
+## Android UI implementation ? 17 November 2026
+- [Android haptic feedback guidance](https://developer.android.com/develop/ui/views/haptics/haptic-feedback):
+  reviewed for this slice; use platform feedback without bypassing user settings.
+  Flutter built-in HapticFeedback only, no vibration permission or new SDK.
+- Installed Flutter sources for MaterialScrollBehavior, ScrollableDetails,
+  focus traversal, dropdown focus and ScrollMetrics notifications checked locally.
+- Actual local results, synthetic captures and remaining device/build gates:
+  [Android UI results](archive/ANDROID_UI_RESULTS_2026-11-17.md).

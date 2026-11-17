@@ -28,6 +28,11 @@ const hebatColors = (
 /// Shared Material controls retain the established maroon/white palette.
 final hebatMaterialTheme = ThemeData(
   useMaterial3: true,
+  textSelectionTheme: TextSelectionThemeData(
+    cursorColor: hebatPrimary,
+    selectionHandleColor: hebatPrimary,
+    selectionColor: hebatPrimary.withValues(alpha: 0.3),
+  ),
   fontFamily: 'GeistSans',
   textTheme: const TextTheme(
     headlineLarge: TextStyle(

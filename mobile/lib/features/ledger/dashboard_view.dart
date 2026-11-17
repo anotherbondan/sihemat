@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import '../../ui/panels.dart';
 import '../../ui/theme.dart';
 import 'package:flutter/material.dart';
@@ -103,6 +104,7 @@ class DashboardView extends StatelessWidget {
 
                   key: const Key('recorded-balance'),
                   style: theme.textTheme.headlineLarge?.copyWith(
+                    fontFeatures: stableDigits,
                     color: Colors.white,
                     fontSize: 32,
                     fontWeight: FontWeight.w600,
@@ -157,6 +159,7 @@ class DashboardView extends StatelessWidget {
                     child: Text(
                       'Batas aman ${formatIdr(safe)}',
                       style: theme.textTheme.bodySmall?.copyWith(
+                        fontFeatures: stableDigits,
                         color: Colors.white.withValues(alpha: 0.8),
                       ),
                     ),
@@ -303,7 +306,10 @@ class DashboardView extends StatelessWidget {
                         Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            category['category'] as String? ?? 'Tanpa kategori',
+                            displayValue(
+                              category['category'] as String?,
+                              fallback: 'Tanpa kategori',
+                            ),
                             style: theme.textTheme.titleSmall,
                           ),
                         ),
@@ -365,8 +371,8 @@ class _FlowAmount extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             formatIdr(amount),
-
             style: theme.textTheme.titleLarge?.copyWith(
+              fontFeatures: stableDigits,
               fontSize: 20,
               fontWeight: FontWeight.w600,
               color: foreground,

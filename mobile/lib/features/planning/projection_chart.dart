@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -85,37 +86,40 @@ class _ProjectionChartState extends State<ProjectionChart> {
     }
   }
 
-  void info() => showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Membaca proyeksi',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Garis solid adalah history transaksi tercatat. Garis putus-putus adalah proyeksi bersyarat dari jadwal terkonfirmasi.',
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Hari acuan memisahkan keduanya. Saldo pada hari tersebut hanya mencakup transaksi sampai waktu perhitungan, bukan sampai akhir hari.',
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              '7, 14 dan 30 hari memperbesar tampilan di sekitar hari acuan. Lihat seluruh horizon menampilkan semua tanggal. Sumbu saldo menyesuaikan data yang terlihat; garis Rp0 atau batas aman muncul bila berada dalam rentang.',
-            ),
-          ],
+  void info() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Membaca proyeksi',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Garis solid adalah history transaksi tercatat. Garis putus-putus adalah proyeksi bersyarat dari jadwal terkonfirmasi.',
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Hari acuan memisahkan keduanya. Saldo pada hari tersebut hanya mencakup transaksi sampai waktu perhitungan, bukan sampai akhir hari.',
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                '7, 14 dan 30 hari memperbesar tampilan di sekitar hari acuan. Lihat seluruh horizon menampilkan semua tanggal. Sumbu saldo menyesuaikan data yang terlihat; garis Rp0 atau batas aman muncul bila berada dalam rentang.',
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -168,13 +172,23 @@ class _ProjectionChartState extends State<ProjectionChart> {
     String? eventOn(String? date) {
       if (date == null) return null;
       final matches = events.where((o) => o['due_on'] == date);
-      return matches.isEmpty ? null : matches.first['source'] as String?;
+      return matches.isEmpty
+          ? null
+          : displayValue(
+              matches.first['source'] as String?,
+              fallback: 'Jadwal terkonfirmasi',
+            );
     }
 
-    void choose(int i) => setState(() {
-      selected = i.clamp(0, days.length - 1);
-      interacted = true;
-    });
+    void choose(int i) {
+      final next = i.clamp(0, days.length - 1);
+      if (selected != next) AndroidFeedback.selection();
+      setState(() {
+        selected = next;
+        interacted = true;
+      });
+    }
+
     Widget eventTile(Map<String, dynamic> event) => Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: const BoxDecoration(
@@ -189,7 +203,10 @@ class _ProjectionChartState extends State<ProjectionChart> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    event['source'] as String? ?? 'Jadwal terkonfirmasi',
+                    displayValue(
+                      event['source'] as String?,
+                      fallback: 'Jadwal terkonfirmasi',
+                    ),
                     style: const TextStyle(fontWeight: FontWeight.w500),
                   ),
                   const SizedBox(height: 3),
@@ -200,6 +217,9 @@ class _ProjectionChartState extends State<ProjectionChart> {
                   if (MediaQuery.textScalerOf(context).scale(14) > 20)
                     Text(
                       '${event['kind'] == 'income' ? '+' : '−'}${chartMoney(event['remaining'] as String)}',
+                      style: DefaultTextStyle.of(
+                        context,
+                      ).style.copyWith(fontFeatures: stableDigits),
                     ),
                 ],
               ),
@@ -210,7 +230,10 @@ class _ProjectionChartState extends State<ProjectionChart> {
                 child: Text(
                   '${event['kind'] == 'income' ? '+' : '−'}${chartMoney(event['remaining'] as String)}',
                   textAlign: TextAlign.end,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontFeatures: stableDigits,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
           ],
@@ -232,19 +255,25 @@ class _ProjectionChartState extends State<ProjectionChart> {
                 chartMoney(current['balance'] as String),
                 key: const Key('projection-selected-balance'),
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontFeatures: stableDigits,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               if (change != null)
                 Text(
                   '${change.startsWith('-') ? '−' : '+'}${chartMoney(change.replaceFirst('-', ''))} ${current['on'] == widget.history.lastOrNull?['on'] ? 'sampai waktu acuan' : 'dari ${_day(DateTime.parse(current['on'] as String).subtract(const Duration(days: 1)).toIso8601String().substring(0, 10))}'}',
-                  style: const TextStyle(fontSize: 14),
+                  style: const TextStyle(
+                    fontFeatures: stableDigits,
+                    fontSize: 14,
+                  ),
                 ),
               if (widget.comparison.isNotEmpty &&
                   comparisonByDate[current['on']] != null)
                 Text(
                   'Jadwal saat ini: ${chartMoney(comparisonByDate[current['on']]!['balance'] as String)}',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(fontFeatures: stableDigits),
                 ),
             ],
           ),
@@ -327,8 +356,10 @@ class _ProjectionChartState extends State<ProjectionChart> {
                         textScaler: MediaQuery.textScalerOf(context),
                         annotations: {
                           for (final event in events.take(3))
-                            event['due_on'] as String:
-                                event['source'] as String,
+                            event['due_on'] as String: displayValue(
+                              event['source'] as String?,
+                              fallback: 'Jadwal terkonfirmasi',
+                            ),
                           if (eventOn(widget.minimumOn) case final String label)
                             widget.minimumOn!: label,
                           if (eventOn(widget.maximumOn) case final String label)
@@ -844,7 +875,9 @@ class _ProjectionLegend extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 6),
-      Text(label, style: Theme.of(context).textTheme.bodySmall),
+      Flexible(
+        child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+      ),
     ],
   );
 }

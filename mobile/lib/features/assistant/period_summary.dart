@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import 'package:flutter/material.dart';
 import '../ledger/display_time.dart';
 import '../ledger/ledger_repository.dart';
@@ -67,14 +68,23 @@ class PeriodSummary extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      category['category'] as String? ?? 'Tanpa kategori',
+                      displayValue(
+                        category['category'] as String?,
+                        fallback: 'Tanpa kategori',
+                      ),
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                     Text(
                       'Pemasukan: ${formatIdr(category['income'] as String)}',
+                      style: DefaultTextStyle.of(
+                        context,
+                      ).style.copyWith(fontFeatures: stableDigits),
                     ),
                     Text(
                       'Pengeluaran: ${formatIdr(category['expense'] as String)}',
+                      style: DefaultTextStyle.of(
+                        context,
+                      ).style.copyWith(fontFeatures: stableDigits),
                     ),
                   ],
                 ),

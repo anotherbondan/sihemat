@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import 'package:flutter/material.dart';
 import '../../ui/theme.dart';
 import 'display_time.dart';
@@ -68,6 +69,7 @@ class MonthlyTransactionsView extends StatelessWidget {
                 (dense ? theme.textTheme.bodyLarge : theme.textTheme.titleLarge)
                     ?.copyWith(
                       color: color,
+                      fontFeatures: stableDigits,
                       fontWeight: strong ? FontWeight.w600 : FontWeight.w500,
                     ),
           );
@@ -180,7 +182,10 @@ class MonthlyTransactionsView extends StatelessWidget {
               ),
             for (final category in categories)
               total(
-                category['category'] as String? ?? 'Tanpa kategori',
+                displayValue(
+                  category['category'] as String?,
+                  fallback: 'Tanpa kategori',
+                ),
                 reportMoney(category['expense'] as String),
                 dense: true,
               ),

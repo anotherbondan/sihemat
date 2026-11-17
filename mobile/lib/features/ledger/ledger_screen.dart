@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import '../../ui/text_field.dart';
 import 'transaction_report_screen.dart';
 import 'monthly_transactions_view.dart';
@@ -44,6 +45,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
   String? cursor, error;
   String? amountError, timeError, safeError;
   final contentScroll = ScrollController();
+  final planningScroll = ScrollController();
+  final assistantScroll = ScrollController();
+  final reportScroll = ScrollController();
   bool busy = false,
       transactions = false,
       editing = false,
@@ -115,6 +119,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
   @override
   void dispose() {
     contentScroll.dispose();
+    planningScroll.dispose();
+    assistantScroll.dispose();
+    reportScroll.dispose();
     for (final c in [
       amount,
       when,
@@ -523,9 +530,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
     if (contentScroll.hasClients) contentScroll.jumpTo(0);
   }
 
-  Widget transactionFooter() => SafeArea(
+  Widget transactionFooter({bool inline = false}) => SafeArea(
+    top: false,
+    bottom: !inline,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
+      padding: inline
+          ? const EdgeInsets.only(top: 12)
+          : const EdgeInsets.fromLTRB(24, 12, 24, 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -573,6 +584,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
     try {
       await widget.repository.save(pending!);
       if (!mounted || leaving) return;
+      AndroidFeedback.success();
       setState(() {
         pending = null;
         review = false;
@@ -582,6 +594,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
       await _load();
     } catch (e) {
       if (!mounted || leaving) return;
+      AndroidFeedback.failure();
       setState(() {
         if (e == LedgerFailure.stale ||
             e == LedgerFailure.invalid ||
@@ -665,16 +678,30 @@ class _LedgerScreenState extends State<LedgerScreen> {
       ? 1
       : 0;
 
-  void _selectSection(int index) {
+  void _selectSection(int index, {bool reselect = false}) {
     if (busy || leaving || pending != null || activeNavigationLock.value) {
       return;
     }
     if (!profileTab &&
-        !reportTab &&
         selectedSection == index &&
-        !(index == 1 && showTransactionList)) {
+        (reselect || (!reportTab && !(index == 1 && showTransactionList)))) {
+      final controller = planningTab
+          ? planningScroll
+          : assistantTab
+          ? assistantScroll
+          : reportTab
+          ? reportScroll
+          : contentScroll;
+      if (controller.hasClients) {
+        controller.animateTo(
+          controller.position.minScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+        );
+      }
       return;
     }
+    AndroidFeedback.selection();
     final leavingChild = planningTab || assistantTab;
     if (index == 2) assistantLock.value = true;
     if (index == 3) planningLock.value = true;
@@ -943,7 +970,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                     selectedIndex: selectedSection,
                     onDestinationSelected: busy || locked
                         ? null
-                        : _selectSection,
+                        : (index) => _selectSection(index, reselect: true),
                     destinations: [
                       NavigationDestination(
                         icon: Icon(Icons.home_outlined),
@@ -991,6 +1018,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
           ? AssistantScreen(
               repository: widget.repository,
               navigationLock: assistantLock,
+              scrollController: assistantScroll,
               close: () {
                 setState(() => assistantTab = false);
                 _load();
@@ -1006,6 +1034,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
           : planningTab && !leaving
           ? PlanningScreen(
               navigationLock: planningLock,
+              scrollController: planningScroll,
               key: ValueKey(projectionTab),
               repository: widget.repository,
               initialProjection: projectionTab,
@@ -1017,7 +1046,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
               },
             )
           : reportTab && !leaving
-          ? TransactionReportScreen(repository: widget.repository)
+          ? TransactionReportScreen(
+              repository: widget.repository,
+              scrollController: reportScroll,
+            )
           : ListView(
               controller: contentScroll,
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -1032,7 +1064,14 @@ class _LedgerScreenState extends State<LedgerScreen> {
               ),
               padding: homeVisible
                   ? EdgeInsets.zero
-                  : const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                  : EdgeInsets.fromLTRB(
+                      24,
+                      28,
+                      24,
+                      !anchored || anchorForm || profileTab
+                          ? bottomSpacing(context)
+                          : 24,
+                    ),
               children: [
                 if (busy) const UiSkeleton(),
                 if (error != null) Text(error!),
@@ -1053,9 +1092,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                     decimal: true,
                                     signed: true,
                                   ),
-                              textInputAction: TextInputAction.done,
-                              onSubmitted: (_) =>
-                                  FocusManager.instance.primaryFocus?.unfocus(),
+                              textInputAction: TextInputAction.next,
                               style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(fontWeight: FontWeight.w600),
                               decoration: InputDecoration(
@@ -1089,6 +1126,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
                             ),
                             UiTextField(
                               controller: safe,
+                              onSubmitted: (_) {
+                                if (!busy && !needsReload) _review();
+                              },
                               enabled: !busy && !needsReload,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
@@ -1114,6 +1154,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           icon: Icons.payments_outlined,
                           children: [
                             DropdownButton<String>(
+                              onTap: () =>
+                                  FocusManager.instance.primaryFocus?.unfocus(),
                               isExpanded: true,
                               value: kind,
                               items: const [
@@ -1138,9 +1180,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
                                   ),
-                              textInputAction: TextInputAction.done,
-                              onSubmitted: (_) =>
-                                  FocusManager.instance.primaryFocus?.unfocus(),
+                              textInputAction: TextInputAction.next,
                               style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(fontWeight: FontWeight.w600),
                               decoration: InputDecoration(
@@ -1212,6 +1252,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
                               children: [
                                 UiTextField(
                                   controller: incomeSource,
+                                  textInputAction: TextInputAction.done,
+                                  onSubmitted: (_) {
+                                    if (!busy && !needsReload) _review();
+                                  },
                                   maxLength: 120,
                                   onChanged: (_) => metadataTouched = true,
                                   decoration: const InputDecoration(
@@ -1219,6 +1263,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                   ),
                                 ),
                                 DropdownButton<String>(
+                                  onTap: () => FocusManager
+                                      .instance
+                                      .primaryFocus
+                                      ?.unfocus(),
                                   isExpanded: true,
                                   value: essentiality,
                                   hint: const Text(
@@ -1287,6 +1335,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                 ),
                                 if (choices.isNotEmpty) ...[
                                   DropdownButton<String>(
+                                    onTap: () => FocusManager
+                                        .instance
+                                        .primaryFocus
+                                        ?.unfocus(),
                                     isExpanded: true,
                                     value: selectedOccurrence,
                                     hint: const Text('Pilih occurrence'),
@@ -1296,7 +1348,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                             value:
                                                 '${o['schedule_id']}/${o['occurrence_on']}',
                                             child: Text(
-                                              '${o['due_on']} / ${o['source']} / sisa ${o['remaining']}',
+                                              '${o['due_on']} / ${displayValue(o['source'] as String?, fallback: 'Jadwal')} / sisa ${o['remaining']}',
                                             ),
                                           ),
                                         )
@@ -1309,6 +1361,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                   ),
                                   UiTextField(
                                     controller: allocationAmount,
+                                    textInputAction: TextInputAction.done,
+                                    onSubmitted: (_) {
+                                      if (!busy) _addAllocation();
+                                    },
                                     decoration: const InputDecoration(
                                       labelText:
                                           'Nominal realisasi IDR (100000.00)',
@@ -1373,6 +1429,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
                             for (final a in allocations)
                               Text(
                                 'Realisasi: ${a['schedule_id']}/${a['occurrence_on']} / ${formatIdr(a['amount'] as String)}',
+                                style: DefaultTextStyle.of(
+                                  context,
+                                ).style.copyWith(fontFeatures: stableDigits),
                               ),
                             Text('Waktu lengkap: ${when.text}'),
                           ],
@@ -1387,7 +1446,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
                             Text(
                               '${anchorForm ? 'Tinjau' : 'Nominal'}: ${formatIdr(amount.text)}',
                               style: Theme.of(context).textTheme.headlineSmall
-                                  ?.copyWith(fontWeight: FontWeight.w600),
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    fontFeatures: stableDigits,
+                                  ),
                             ),
                             if (!anchorForm)
                               Text(
@@ -1401,16 +1463,19 @@ class _LedgerScreenState extends State<LedgerScreen> {
                             if (anchorForm)
                               Text(
                                 'Batas aman: ${safe.text.isEmpty ? 'Belum diatur' : formatIdr(safe.text)}',
+                                style: DefaultTextStyle.of(
+                                  context,
+                                ).style.copyWith(fontFeatures: stableDigits),
                               )
                             else ...[
                               Text(
-                                'Kategori: ${category.text.isEmpty ? 'Tanpa kategori' : category.text}',
+                                'Kategori: ${displayValue(category.text, fallback: 'Tanpa kategori')}',
                               ),
                               Text(
-                                'Catatan: ${note.text.isEmpty ? 'Tidak ada' : note.text}',
+                                'Catatan: ${displayValue(note.text, fallback: 'Tidak ada')}',
                               ),
                               Text(
-                                'Sumber: ${incomeSource.text.isEmpty ? 'Belum diketahui' : incomeSource.text}',
+                                'Sumber: ${displayValue(incomeSource.text, fallback: 'Belum diketahui')}',
                               ),
                               Text(
                                 'Penandaan: ${const {'mandatory': 'Wajib', 'flexible': 'Fleksibel', 'unspecified': 'Tidak ditentukan'}[essentiality] ?? 'Belum ditentukan'}',
@@ -1418,6 +1483,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
                               for (final a in allocations)
                                 Text(
                                   'Realisasi: ${a['schedule_id']}/${a['occurrence_on']} / ${formatIdr(a['amount'] as String)}',
+                                  style: DefaultTextStyle.of(
+                                    context,
+                                  ).style.copyWith(fontFeatures: stableDigits),
                                 ),
                               if (pending?.method == 'DELETE')
                                 const Text(
@@ -1462,6 +1530,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           ),
                         ),
                     ],
+                    if (editing &&
+                        !anchorForm &&
+                        MediaQuery.viewInsetsOf(context).bottom > 0)
+                      transactionFooter(inline: true),
                     if (anchorForm && pending == null && anchored)
                       TextButton(
                         onPressed: () => setState(() => editing = false),

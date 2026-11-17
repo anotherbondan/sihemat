@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import 'package:flutter/material.dart';
 import '../ledger/ledger_repository.dart';
 
@@ -56,6 +57,7 @@ class BalanceWarning extends StatelessWidget {
             Text(
               'Saldo tercatat ${formatIdr(recordedBalance)}. Batas aman ${formatIdr(safeBalance)}.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontFeatures: stableDigits,
                 color: balanceWarningInk,
                 height: 1.5,
               ),

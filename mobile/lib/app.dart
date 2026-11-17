@@ -1,3 +1,4 @@
+import 'ui/interaction.dart';
 import 'ui/theme.dart';
 import 'dart:async';
 import 'package:flutter/services.dart';
@@ -189,6 +190,7 @@ class _HebatAppState extends State<HebatApp> with WidgetsBindingObserver {
     key: ValueKey(_owner),
     navigatorKey: _navigator,
     title: 'HEBAT',
+    scrollBehavior: const HebatScrollBehavior(),
     locale: const Locale('id', 'ID'),
     supportedLocales: const [Locale('id', 'ID')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,

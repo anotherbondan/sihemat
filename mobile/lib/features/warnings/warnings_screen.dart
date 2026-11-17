@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import '../../ui/panels.dart';
 import '../ledger/display_time.dart';
 import 'package:flutter/material.dart';
@@ -154,6 +155,7 @@ class _WarningsScreenState extends State<WarningsScreen>
           result['enabled_types'] is! List) {
         throw LedgerFailure.unavailable;
       }
+      AndroidFeedback.success();
       setState(() {
         preferences = result;
         pending = null;
@@ -161,6 +163,7 @@ class _WarningsScreenState extends State<WarningsScreen>
       });
       await _load();
     } on LedgerFailure catch (failure) {
+      AndroidFeedback.failure();
       if (mounted) {
         setState(() {
           if (failure == LedgerFailure.stale) {
@@ -175,6 +178,7 @@ class _WarningsScreenState extends State<WarningsScreen>
         if (_scroll.hasClients) _scroll.jumpTo(0);
       }
     } catch (_) {
+      AndroidFeedback.failure();
       if (mounted) {
         setState(
           () => error = 'Simpan belum terkonfirmasi. Coba konfirmasi lagi.',
@@ -203,7 +207,7 @@ class _WarningsScreenState extends State<WarningsScreen>
     body: UiPageBody(
       child: ListView(
         controller: _scroll,
-        padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+        padding: EdgeInsets.fromLTRB(24, 28, 24, bottomSpacing(context)),
         children: [
           if (busy) const UiSkeleton(),
           if (error != null)
@@ -242,6 +246,9 @@ class _WarningsScreenState extends State<WarningsScreen>
                 children: [
                   Text(
                     'Saldo acuan: ${formatIdr(item['basis']['recorded_balance'] as String)}',
+                    style: DefaultTextStyle.of(
+                      context,
+                    ).style.copyWith(fontFeatures: stableDigits),
                   ),
                   if (item['basis']['first_below_safe'] != null)
                     Text(

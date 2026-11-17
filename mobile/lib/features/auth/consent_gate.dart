@@ -1,3 +1,4 @@
+import '../../ui/interaction.dart';
 import 'package:flutter/material.dart';
 import '../../ui/panels.dart';
 import '../ledger/ledger_repository.dart';
@@ -85,6 +86,7 @@ class _ConsentGateState extends State<ConsentGate> {
     try {
       final value = await widget.repository.save(pending!);
       if (value['accepted'] != true) throw LedgerFailure.unavailable;
+      AndroidFeedback.success();
       if (mounted) {
         setState(() {
           notice = value;
@@ -93,6 +95,7 @@ class _ConsentGateState extends State<ConsentGate> {
         widget.onAccepted?.call();
       }
     } catch (failure) {
+      AndroidFeedback.failure();
       if (mounted) {
         setState(
           () => error =
@@ -146,7 +149,7 @@ class _ConsentGateState extends State<ConsentGate> {
       ),
       body: UiPageBody(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+          padding: EdgeInsets.fromLTRB(24, 28, 24, bottomSpacing(context)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
