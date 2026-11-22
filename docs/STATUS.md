@@ -1,6 +1,10 @@
 # Status implementasi
 
-Diperbarui 2026-11-12: typography/chat dideploy dan signed split APK dibangun.
+Diperbarui 2026-11-22: nama tampilan SIHEMAT dan signed split APK Android.
+
+- [Rilis Android SIHEMAT](archive/SIHEMAT_ANDROID_RELEASE_2026-11-22.md):
+  build dari `main` 1335617 plus rebrand, analyzer/tests/debug dan release PASS,
+  APK0.1.2 ARM64 code2008 dengan signer lama. Update perangkat belum diuji.
 
 - [Typography/chat release](archive/TYPOGRAPHY_CHAT_RELEASE_RESULTS_2026-11-12.md):
   311 backend PASS/75 skipped, 169 Flutter PASS, analyzer/lint/parity bersih,
@@ -46,8 +50,8 @@ Diperbarui 2026-11-12: typography/chat dideploy dan signed split APK dibangun.
 - Bukti hosted terakhir: [typography/chat 12 Nov](archive/TYPOGRAPHY_CHAT_RELEASE_RESULTS_2026-11-12.md),
   HEAD96f7270 plus working diff; API/worker/satu Beat SUCCESS, smoke/full parity PASS.
   Pemeriksaan pada waktu rollout, bukan monitoring kontinu atau bukti device UAT.
-- Bukti APK terakhir: [typography/chat 12 Nov](archive/TYPOGRAPHY_CHAT_RELEASE_RESULTS_2026-11-12.md),
-  signed split release, ARM64 utama, versi0.1.2/code2005; belum UAT perangkat.
+- Bukti APK terakhir: [SIHEMAT 22 Nov](archive/SIHEMAT_ANDROID_RELEASE_2026-11-22.md),
+  signed split release, ARM64 utama, versi0.1.2/code2008; belum UAT perangkat.
 - Fresh release login, full physical-device/two-owner UAT, evaluasi live sintetis
   yang ditinjau, dan managed backup/restore/expiry belum lengkap.
 - Backup Railway pernah ditolak karena memerlukan Pro; jangan anggap backup tersedia.

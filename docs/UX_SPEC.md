@@ -30,7 +30,7 @@ Deep links require authentication and reload owner-scoped details from the API.
 
 ```text
 BERANDA                         ASISTEN
-HEBAT                  [Profil] Percakapan               [Hapus]
+SIHEMAT                [Profil] Percakapan               [Hapus]
 Saldo tercatat Rp…              Draf belum tersimpan
 Diperbarui … WIB                Masuk/Keluar · Rp… · tanggal/waktu
 [Peringatan · Lihat detail]     Kategori · wajib/fleksibel · sumber

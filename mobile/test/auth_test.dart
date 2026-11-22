@@ -127,6 +127,37 @@ void main() {
   });
 
   testWidgets(
+    'SIHEMAT appears in the app title and fits on a narrow sign-in screen',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final auth = TestAuth();
+      addTearDown(auth.dispose);
+      await tester.pumpWidget(
+        HebatApp(
+          repository: MockHealthRepository(),
+          auth: auth,
+          profiles: TestProfiles(auth),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
+        'SIHEMAT',
+      );
+      final name = find.text('SIHEMAT').hitTestable();
+      expect(name, findsOneWidget);
+      expect(tester.getRect(name).right, lessThanOrEqualTo(320));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'Google cancellation returns to login without failure or fake success',
     (tester) async {
       final auth = TestAuth()..signInError = AuthFailure.cancelled;

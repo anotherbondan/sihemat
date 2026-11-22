@@ -1,5 +1,6 @@
 import '../../ui/panels.dart';
 import 'package:flutter/material.dart';
+import '../../app_name.dart';
 import '../../ui/theme.dart';
 import '../warnings/push_permission.dart';
 import '../ledger/ledger_repository.dart';
@@ -154,7 +155,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
                               ),
                               const SizedBox(height: 28),
                               Text(
-                                'HEBAT',
+                                appName,
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w700,

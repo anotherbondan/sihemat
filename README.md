@@ -1,4 +1,4 @@
-# HEBAT
+# SIHEMAT
 
 Prototipe riset Flutter Android/iOS dan FastAPI untuk mahasiswa berpendapatan
 fluktuatif. Backend menghitung ledger, proyeksi, simulasi dan warning secara

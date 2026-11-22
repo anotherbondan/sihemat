@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'app_name.dart';
 import 'features/warnings/push_permission.dart';
 import 'features/ledger/ledger_repository.dart';
 import 'features/ledger/ledger_screen.dart';
@@ -188,7 +189,7 @@ class _HebatAppState extends State<HebatApp> with WidgetsBindingObserver {
     // Replacing the navigator disposes every old-owner route and pending form.
     key: ValueKey(_owner),
     navigatorKey: _navigator,
-    title: 'HEBAT',
+    title: appName,
     locale: const Locale('id', 'ID'),
     supportedLocales: const [Locale('id', 'ID')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,

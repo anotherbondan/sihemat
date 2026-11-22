@@ -17,7 +17,7 @@ disepakati. Jangan menyatakan default sebagai hasil penelitian. Riwayat lengkap:
 | D09 | CONFIRMED / OPEN | Research owner: user, supported by backend developer; participant contact Rasyad, rasyad.zulham@ui.ac.id (confirmed 2 Nov). No raw app-data research exports. Operational app data/team backups and separately stored questionnaire/interview materials each have a maximum30-day retention after declared study completion. Actual completion date, provider privacy review and hosted purge/backup evidence remain OPEN |
 | D10 | CONFIRMED | Batas rencana Rp1000000 untuk development+testing total; bukan realisasi, bukan tarif bulanan |
 | D11 | DEFAULT | Nonpersistent what-if snapshot, revision/idempotency, outbox untuk warning delivery; policy runtime dipastikan sebelum M4/M5 |
-| D12 | OPEN | Widget home-screen, multi-wallet, offline queue dan brand; widget opsional, lainnya bukan MVP yang disahkan |
+| D12 | OPEN | Widget home-screen, multi-wallet dan offline queue; widget opsional, lainnya bukan MVP yang disahkan |
 | D13 | DEFAULT | PostgreSQL 17 dan Redis 7.4 official image tags hanya infra lokal; patch/digest dikunci M0 sebelum digunakan sungguhan |
 | D14 | DEFAULT | Baseline actual setelah opening_at, partial occurrence allocations; legacy import belum ada, penanganan ambiguity meminta klarifikasi |
 | D15 | CONFIRMED (historis) | Target delivery 31 Oct 2026 sudah berlalu; bukan deadline aktif atau bukti completion. Android first, satu backend dan satu Flutter developer; studi tujuh hari setelah accepted delivery, iOS terpisah. |
@@ -32,6 +32,8 @@ disepakati. Jangan menyatakan default sebagai hasil penelitian. Riwayat lengkap:
 
 
 ## Keputusan lanjutan yang tetap berlaku
+- 22 Nov CONFIRMED: SIHEMAT adalah nama tampilan aplikasi. Identitas paket dan
+  pemberitahuan peserta yang telah ditinjau tetap berlaku.
 - 12 Nov CONFIRMED: satu run typography/chat sampai CLI deploy dan signed split
   Android release. DEFAULT: Geist 32 angka utama, 24 page/secondary amount,
   20 AppBar, 18 section, 16 body, 14 labels, 12 metadata; headings/body height
