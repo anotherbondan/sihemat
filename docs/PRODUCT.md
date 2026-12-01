@@ -5,7 +5,7 @@ Mahasiswa Fasilkom UI yang mengelola uang sendiri dan memiliki sedikitnya satu
 sumber pemasukan fluktuatif. Jumlah atau waktu penerimaan bisa tidak menentu.
 Kekurangan dana saat kewajiban jatuh tempo tidak selalu berarti overspending.
 Produk membantu memahami pola arus kas dan konsekuensi kemungkinan pengeluaran.
-Nama aplikasi/brand final belum diputuskan; gunakan HEBAT sebagai label proyek.
+Nama tampilan aplikasi adalah SIHEMAT.
 
 ## Alur minimum
 - Registrasi/login, pemberitahuan penggunaan data, onboarding singkat.

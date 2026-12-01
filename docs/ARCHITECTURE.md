@@ -1,4 +1,4 @@
-# Arsitektur implementasi yang disarankan
+# Arsitektur implementasi
 
 ## Stack dari sumber
 Flutter Android/iOS -> HTTPS -> FastAPI -> PostgreSQL.
@@ -22,24 +22,12 @@ Logo pada diagram tidak menetapkan layanan tambahan seperti Supabase Auth.
 | PostgreSQL | Ledger, drafts, assumptions, warnings, chats, ownership, outbox | Menyimpan audio aplikasi permanen |
 | Redis | Queue/cache sementara, invalidation by owner+revision | Satu-satunya sumber warning atau data finansial |
 
-## Current baseline and remaining target
-
-M0: `backend/app` contains settings, health service, app factory and fake provider
-interfaces; Flutter `features/health` has HTTP/mock repositories and status/retry UI.
-Synchronous Psycopg/Redis probes execute in FastAPI's sync route thread pool with
-short timeouts and connection cleanup. No network clients or schema writes on
-module import, no domain schema/auth/worker yet. Stateless probes do not need a
-startup connection pool. PostgreSQL migrations start with M1's first domain table.
-Flutter uses constructor injection, StatefulWidget/FutureBuilder and Material 3;
-no state/router package needed for this single-screen slice.
-
-Remaining target (create only when needed):
-`backend/app/api`, `core`, `domain`, `services`, `repositories`, `schemas`,
-`integrations/llm`, `integrations/stt`, `integrations/push`, `workers`;
-`backend/tests`; `mobile/lib/features/{auth,onboarding,transactions,dashboard,
-projections,assistant,warnings,settings}`; `mobile/test`.
-Gunakan struktur existing jika repo sudah ada. ORM/migrations, Flutter state dan
-HTTP packages ditetapkan di M0 dengan dependency minimal dan lockfile.
+## Implementasi dan batas lingkungan
+Backend modular berada di backend/app: routes, services/domain, integrations,
+SQL migrations, worker dan launch role. Flutter feature modules memakai repository
+HTTP/mock dan Material/Geist. Tidak perlu scaffold atau framework state baru.
+Ownership, transaksi dan arithmetic tetap di backend. Topologi/config aktual:
+[INFRASTRUCTURE](INFRASTRUCTURE.md). Bukti deployment dan gate: [STATUS](STATUS.md).
 
 ## Tiga alur penting
 1. AI draft: client Send -> authenticated request -> orchestrator/adaptor -> strict

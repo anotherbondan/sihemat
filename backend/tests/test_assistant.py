@@ -415,6 +415,9 @@ def test_http_isolation_insight_current_basis_and_pagination(account_database):
         )
         assert out.status_code == 200, out.text
         assert out.json()["messages"][0]["insight"]["recorded_balance"] == "1000000.00"
+        presentation = out.json()["messages"][0]["provider_metadata"]["presentation"]
+        assert presentation["title"] == "Ringkasan keuangan periode ini"
+        assert len(presentation["rows"]) == 3
         page = c.get(f"/api/v1/conversations/{cid}/messages?limit=1", headers=h).json()
         assert len(page["messages"]) == 1 and page["next_cursor"] is not None
         assert c.get("/api/v1/conversations?limit=101", headers=h).status_code == 422

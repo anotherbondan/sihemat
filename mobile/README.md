@@ -1,28 +1,10 @@
-# HEBAT mobile baseline
+# SIHEMAT mobile
 
-2 November feature update: active-screen simulations/coverage/allocations/history
-controls restored; owner-bound navigation/logout, consent and account deletion,
-visible55s native voice flow, persistent push binding and optional native FCM are
-implemented. [Current evidence](../docs/MVP_RELEASE_RESULTS.md) and
-[release instructions](../deploy/README.md) supersede historical absence statements
-below. Physical-device Google/voice/FCM acceptance and signed release remain pending.
-
-Flutter 3.44.0 / Dart 3.12.0 (same SDK as CI). Android/iOS scaffolds, Indonesian backend health,
-Google login/profile/logout, opening review, manual confirm/edit/delete and dashboard
-are implemented through M2. M4 adds confirmed schedules, explicit realization,
-calendar projections and read-only scenarios; see docs/M4_RESULTS.md. Live Google
-configuration and M5 warning preferences remain pending; onboarding is incomplete.
-M3 adds Asisten: fake text -> correction -> review -> explicit confirm, backend
-insight/history and confirmed history deletion; see docs/M3_RESULTS.md.
-
-UI uses `shadcn_flutter 0.0.53` with light Zinc neutrals, brick-red primary
-`#A34832` (including focus rings) and the Geist typeface.
-This version supports the pinned SDK;0.0.54+ requires Dart3.13. Shared panels/cards
-and main financial/assistant/planning actions use shadcn components. Native text
-entry, pickers, menus and navigation share the same tokens through Material interop.
-Synthetic phone previews: `flutter test tool/capture_ui_preview.dart` from mobile,
-writing12 main/supporting screen screenshots to root `tmp/shadcn-*.png`. No account
-or backend is used; the consent copy is explicitly synthetic preview text.
+Flutter Android/iOS, Material 3/Geist, maroon/white; source tokens di lib/ui/theme.dart.
+Flutter 3.44.0 / Dart 3.12.0 mengikuti CI/lockfile. Android voice memakai native
+SpeechRecognizer dengan transcript editable dan Send terpisah dari konfirmasi.
+[STATUS](../docs/STATUS.md) mencatat bukti lokal, hosted dan APK yang berbeda;
+iOS dan acceptance perangkat terbaru belum lengkap.
 
 From mobile:
 
@@ -59,8 +41,7 @@ flutter test integration_test/health_flow_test.dart -d emulator-5554 --dart-defi
 
 Mock/HTTP repositories use identical DTOs/interfaces. The app entry always uses
 HTTP; fixed mock is test injection only. Loading, readiness, unavailable dependency,
-network/timeout/malformed response and retry are covered. No financial arithmetic,
-microphone or notification permissions are introduced.
+network/timeout/malformed response and retry are covered. Financial arithmetic tetap di backend; native voice/push diuji terpisah dari health flow.
 
 Use JDK 21 with Gradle 8.12, AGP 8.9.1 / Kotlin 2.1.0. Android Studio on this host
 exposes JDK 25. This process-local override selects the installed JDK 21 daemon
@@ -80,7 +61,7 @@ requires macOS/Xcode and is not validated on Windows.
 On this host, a dedicated HEBAT emulator avoids the existing AVD's low storage and
 bad snapshot. Use Command-line Tools 22.0 for API 36.1 AVD creation (19.0 produced
 incorrect target metadata). Working cold-boot/graphics flags and exact outcomes
-are in [M0 results](../docs/M0_RESULTS.md).
+are in [M0 results](../docs/archive/M0_RESULTS.md).
 
 ## M1 authentication
 
@@ -121,7 +102,7 @@ entry disables interactive sign-in. Emulator auth is rejected in release builds.
 The test verifies profile fetch, actual platform secure-store restoration/refresh,
 logout cleanup and a second owner. It does not exercise a live Google chooser.
 Rebuild `flutter build apk --debug --no-pub` afterward to replace the test entry
-APK with the normal app. See [M1 results](../docs/M1_RESULTS.md) for measured checks.
+APK with the normal app. See [M1 results](../docs/archive/M1_RESULTS.md) for measured checks.
 
 M2: `flutter test integration_test/ledger_flow_test.dart -d emulator-5554` uses
 the same API8001/Auth Emulator setup (backend POSTGRES_PORT=15433 on this host).
@@ -158,4 +139,4 @@ This build does not register FCM tokens or receive/display push. Permission-only
 records cannot dispatch. Native iOS source remains unbuilt without macOS/Xcode.
 Persistent device rebind, real FCM and OS delivery/deep-link checks remain M6 gates.
 Android integration uses local Auth Emulator plus API8005 and host permission
-handshakes in docs/M5_RESULTS.md. All fixtures are synthetic; this is not a pilot build.
+handshakes in docs/archive/M5_RESULTS.md. All fixtures are synthetic; this is not a pilot build.

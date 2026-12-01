@@ -41,7 +41,7 @@ class HebatMessagingService : FirebaseMessagingService() {
         val pending = PendingIntent.getActivity(this, event.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, channelId) else Notification.Builder(this)
         val notification = builder.setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("HEBAT")
+            .setContentTitle(getString(R.string.app_name))
             .setContentText("Ada peringatan arus kas. Buka aplikasi untuk meninjau.")
             .setContentIntent(pending).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).build()
         // Stable event tag replaces duplicate delivery rather than adding another item.

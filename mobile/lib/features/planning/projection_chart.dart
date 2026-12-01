@@ -238,7 +238,7 @@ class _ProjectionChartState extends State<ProjectionChart> {
               if (change != null)
                 Text(
                   '${change.startsWith('-') ? '−' : '+'}${chartMoney(change.replaceFirst('-', ''))} ${current['on'] == widget.history.lastOrNull?['on'] ? 'sampai waktu acuan' : 'dari ${_day(DateTime.parse(current['on'] as String).subtract(const Duration(days: 1)).toIso8601String().substring(0, 10))}'}',
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: 14),
                 ),
               if (widget.comparison.isNotEmpty &&
                   comparisonByDate[current['on']] != null)
@@ -308,7 +308,9 @@ class _ProjectionChartState extends State<ProjectionChart> {
                         .round(),
                   ),
                   child: SizedBox(
-                    height: 236,
+                    height:
+                        236 +
+                        (MediaQuery.textScalerOf(context).scale(14) - 14) * 4,
                     width: double.infinity,
                     child: CustomPaint(
                       painter: _BalancePainter(
@@ -322,6 +324,7 @@ class _ProjectionChartState extends State<ProjectionChart> {
                         background: colors.surface,
                         safe: widget.safeBalance,
                         textDirection: Directionality.of(context),
+                        textScaler: MediaQuery.textScalerOf(context),
                         annotations: {
                           for (final event in events.take(3))
                             event['due_on'] as String:
@@ -492,6 +495,7 @@ class _BalancePainter extends CustomPainter {
     required this.background,
     required this.safe,
     required this.textDirection,
+    required this.textScaler,
     required this.annotations,
     this.comparison = const [],
     this.stepped = false,
@@ -502,6 +506,7 @@ class _BalancePainter extends CustomPainter {
   final Color color, grid, ink, background;
   final String? safe;
   final TextDirection textDirection;
+  final TextScaler textScaler;
   final Map<String, String> annotations;
   final List<Map<String, dynamic>?> comparison;
   final bool stepped;
@@ -534,7 +539,7 @@ class _BalancePainter extends CustomPainter {
       String text, {
       double width = 70,
       Color? tint,
-      double fontSize = 10,
+      double fontSize = 12,
     }) => TextPainter(
       text: TextSpan(
         text: text,
@@ -545,6 +550,7 @@ class _BalancePainter extends CustomPainter {
         ),
       ),
       textDirection: textDirection,
+      textScaler: textScaler,
       maxLines: 1,
       ellipsis: '…',
     )..layout(maxWidth: width);
@@ -752,7 +758,7 @@ class _BalancePainter extends CustomPainter {
         '${_day(days[selected]['on'] as String)} · ${_compact(values[selected])}',
         width: 155,
         tint: color,
-        fontSize: 11,
+        fontSize: 12,
       );
       final dx = (x(selected) - t.width / 2).clamp(
         plot.left,

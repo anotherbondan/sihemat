@@ -66,7 +66,7 @@ and renewed participant acknowledgement.
 2. Explain recorded balance/time anchor, schedule uncertainty and user threshold.
    Demonstrate manual entry, editable AI draft and simulation with synthetic data.
 3. Participant uses the prototype voluntarily for seven days. Text/manual remain
-   available when voice/AI budget is exhausted; record provider outages as product
+   available when voice/AI is unavailable; record provider outages as product
    limitations without collecting raw input in research logs.
 4. Research owner checks support channel daily and records only study-code,
    task/error category, date, app version and resolution. No raw application export.

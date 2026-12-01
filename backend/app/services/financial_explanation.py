@@ -81,7 +81,7 @@ def render(output, snapshot):
     ids = selection.evidence_ids
     if len(set(ids)) != len(ids) or any(i not in snapshot["facts"] for i in ids):
         raise ValueError("Unknown or duplicate evidence")
-    return "Fokus penilaian:\n" + "\n".join(snapshot["facts"][i] for i in ids)
+    return "### Fokus penilaian\n\n" + "\n".join("- " + snapshot["facts"][i] for i in ids)
 
 
 def messages(question, snapshot):

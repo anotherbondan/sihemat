@@ -1,18 +1,10 @@
-# HEBAT backend baseline
+# HEBAT backend
 
-2 November feature update: live adapter selection (fake by default), durable USD
-caps, participant consent, self deletion/anti-resurrection, completion/purge tools
-and schema-aware participant readiness are implemented. Apply migration007 before
-running this code. [Current evidence](../docs/MVP_RELEASE_RESULTS.md) and
-[configuration/deployment](../deploy/README.md) supersede older absence statements
-below. Real model/provider evaluation and hosted acceptance remain unverified.
-
-Python 3.13.7 and uv 0.13.1. FastAPI health + Firebase-authenticated self profile and transactional SQL migrations.
-M2 ledger/dashboard and M4 confirmed schedules/allocations/calendar projections/
-read-only simulations are implemented. M3 adds fake text drafts, explicit atomic
-confirmation and owner-scoped assistant history. M5a adds persisted deterministic warning episodes and authenticated GET /warnings.
-M5b adds opt-in preferences/device state, durable outbox and a fake push worker.
-Live LLM/voice/push and participant deployment remain absent. See docs/M5_RESULTS.md.
+FastAPI modular, Firebase identity, ledger exact, planning/simulation, assistant,
+persisted warnings dan Celery worker/Beat. Adapters fake secara default; live
+OpenRouter/FCM memerlukan konfigurasi dan consent. Usage exact dicatat tanpa
+runtime budget blocking. [STATUS](../docs/STATUS.md) membedakan lokal/hosted/rilis.
+Python 3.13.7 / uv 0.13.1 tercatat pada baseline; gunakan lockfile dan CI repo.
 
 From repository root, copy `.env.example` to `.env` only if no local file exists,
 set a private POSTGRES_PASSWORD, then `docker compose up -d --wait db redis`.
@@ -35,10 +27,9 @@ uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
 The M6 evaluator prints a synthetic JSON PASS/FAIL report for all ten NLP fixtures,
 validates the checked-in draft schema plus domain rules, and exits nonzero on failure.
 It uses FakeLlm only, without database writes or provider/network calls. Its result
-is not live model accuracy. The isolated Decimal cost guard is not wired to any
-provider; cross-process persistence and live privacy/billing/routing remain gates.
-See [M6 results](../docs/M6_RESULTS.md). No voice implementation is present in this
-checkout; voice_transcript is still rejected. Fake remains the only adapter setting.
+is not live model accuracy. Durable usage accounting dan configured primary/bounded
+fallback ada pada implementasi sekarang; input_kind=voice_transcript diterima
+sebagai teks setelah explicit Send. Native audio tidak diunggah ke backend.
 `--run-integration` requires PostgreSQL/Redis; profile tests create uniquely named
 synthetic schemas and drop only their own schemas. Existing public data/volumes
 are preserved. `python -m app.migrate` explicitly applies ordered, checksummed SQL
@@ -121,7 +112,7 @@ M5a: apply migration005 with the existing migration command before running this
 version. GET /api/v1/warnings reconciles active episodes on refresh; confirmed
 financial writes persist risk in the same transaction. No provider is called.
 Push outbox/preferences/worker and mobile warnings remain a following slice.
-See docs/M5_RESULTS.md for exact evidence and limitations.
+See docs/archive/M5_RESULTS.md for exact evidence and limitations.
 
 M5b implements preferences, device permission/token state and a durable fake push
 outbox. Apply migration006 before starting API or worker. In separate backend shells
@@ -137,4 +128,4 @@ WIB catch-up. Windows solo-worker evidence is separate from Linux deployment che
 The broker defaults to Redis database1 and queue hebat-warnings, JSON identifier
 arguments and no result backend. REDIS_URL explicitly overrides the broker URL.
 Fake completion is simulated, not FCM delivery. Claimed/uncertain events are not
-auto-resent; do not reset them manually to bypass cooldown. Live push remains absent.
+auto-resent; do not reset them manually to bypass cooldown. Optional live FCM adapter exists; full current-release device acceptance remains separate.

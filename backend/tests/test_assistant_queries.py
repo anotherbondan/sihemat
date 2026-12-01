@@ -6,10 +6,38 @@ from test_planning import pure_basis, rule
 
 from app.core.errors import ApiError
 from app.services.assistant_models import DraftCreateInput, SendInput
-from app.services.assistant_queries import amount_in, answer, purchase_date, route
+from app.services.assistant_queries import amount_in, answer, display_literal, purchase_date, route
 from app.services.planning_domain import expand, forecast
 
 NOW = datetime(2026, 1, 10, 5, tzinfo=UTC)
+
+
+def test_short_purchase_question_and_invalid_date_replacement():
+    from app.services.assistant_queries import continue_query, pending_query
+
+    original = "Kalau beli Rp500.000?"
+    content, _ = query("purchase", original)
+    assert content == (
+        "Kapan rencana pembeliannya?\n\nJawab **besok** atau tanggal **YYYY-MM-DD**."
+    )
+    invalid = original + " 2026-02-31"
+    content, _ = query("purchase", invalid)
+    assert "Tanggal tidak valid" in content and "**2026-01-11**" in content
+    pending = pending_query("purchase", invalid, content, NOW)
+    kind, combined, _ = continue_query("besok", {"query_context": pending}, NOW)
+    content, _ = query(kind, combined)
+    assert "Kapan" not in content and "Simulasi sementara" in content
+    for invalid_date in ("2026-01-10", "2027-01-01"):
+        content, _ = query("purchase", original + " " + invalid_date)
+        assert "Tanggal tidak valid" in content
+
+
+def test_display_format_preserves_values_and_escapes_dynamic_labels():
+    content, _ = query("summary", "kondisi keuangan bulan ini")
+    assert "### Ringkasan bulan ini\n\n" in content
+    assert "**Saldo tercatat Rp1.900.000,00.**" in content
+    assert "\n- Pengeluaran Rp100.000,00" in content
+    assert display_literal("**Makan_hemat**") == r"\*\*Makan\_hemat\*\*"
 
 
 @pytest.mark.parametrize(

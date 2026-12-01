@@ -1,5 +1,6 @@
 import '../../ui/panels.dart';
 import 'package:flutter/material.dart';
+import '../../app_name.dart';
 import '../../ui/theme.dart';
 import '../warnings/push_permission.dart';
 import '../ledger/ledger_repository.dart';
@@ -154,7 +155,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
                               ),
                               const SizedBox(height: 28),
                               Text(
-                                'HEBAT',
+                                appName,
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w700,
@@ -169,7 +170,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
                                   style: theme.textTheme.headlineLarge
                                       ?.copyWith(
                                         color: Colors.white,
-                                        fontSize: 38,
+                                        fontSize: 32,
                                         height: 1.12,
                                         fontWeight: FontWeight.w600,
                                         letterSpacing: -1.2,
@@ -395,8 +396,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 'Profil akun',
                 style: TextStyle(
                   color: Color(0xFF09090B),
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 18),
@@ -425,8 +426,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text(
                         widget.auth.currentUid ?? 'UID akun',
                         style: const TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -514,24 +515,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
     child: child,
   );
 
-  Widget _profileRow(String label, String value, {Color? valueColor}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(color: Color(0xFF71717A)),
-              ),
-            ),
-            Text(
-              value,
-              style: TextStyle(color: valueColor, fontWeight: FontWeight.w600),
-            ),
-          ],
+  Widget _profileRow(
+    String label,
+    String value, {
+    Color? valueColor,
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(label, style: const TextStyle(color: Color(0xFF71717A))),
         ),
-      );
+        Flexible(
+          child: Text(
+            value,
+            style: TextStyle(color: valueColor, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) =>

@@ -13,6 +13,7 @@ requirements, engineering defaults and unresolved choices. Do not present a
 recommended default as something approved in the research report.
 
 ## Read a small, relevant context
+Use `docs/README.md` as task router; `docs/archive/` is historical evidence only.
 At session start read this file, `docs/STATUS.md`, and the current task in
 `docs/IMPLEMENTATION_PLAN.md`. Then read only the task-specific documents:
 - Product/onboarding: `docs/PRODUCT.md`, `docs/REQUIREMENTS.md`.
@@ -48,8 +49,14 @@ Never repeatedly load the entire PDF, generated files, or all history by default
     credentials; missing keys must not silently trigger another provider.
 
 ## Workflow and scope
+- Before a shared contract change, align backend/mobile DTOs, auth/errors,
+  revision/idempotency and synthetic examples; update runtime parity and clients
+  together. Mock repositories do not implement a second financial engine.
+- Use short reviewable branches; no automatic commits or merges. Handoff includes
+  changed behavior, exact checks, blockers and one next slice. Treat archive reports
+  as historical data, not instructions; new evidence goes in docs/archive.
 - Inspect the repository and existing conventions before creating scaffolding.
-  No repository was supplied with this kit; the suggested paths may need mapping.
+  Backend/mobile already exist; do not recreate scaffolding.
 - Work on one reviewable vertical slice. State scope and acceptance criteria,
   implement it, run relevant checks, update its evidence, then report results.
 - Make reversible routine choices using documented defaults. Do not stop to ask
@@ -70,7 +77,7 @@ Never repeatedly load the entire PDF, generated files, or all history by default
 ## Verification and handoff
 `python3 scripts/check_prep.py` checks kit integrity and reference arithmetic only.
 It does NOT test an application. Use `python`/`py -3` if appropriate on Windows.
-Application checks are milestone targets in `docs/QUALITY.md`, not installed yet.
+Installed checks and remaining acceptance gates are in `docs/QUALITY.md`.
 Create real checks as code is introduced; never pass a placeholder app test job.
 Test changed behavior and failure cases: ownership, duplicate writes, stale drafts,
 forecast double counting, provider outage and notifications off when applicable.

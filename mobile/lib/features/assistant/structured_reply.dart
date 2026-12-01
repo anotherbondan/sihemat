@@ -174,6 +174,24 @@ class StructuredAssistantReply extends StatelessWidget {
             },
           ),
         ],
+        if ((reply.kind == 'projection' || reply.kind == 'simulation') &&
+            reply.rows.length > 4)
+          ExpansionTile(
+            title: const Text('Rincian per bulan'),
+            tilePadding: EdgeInsets.zero,
+            children: [
+              for (final row in reply.rows.skip(4))
+                ListTile(
+                  title: Text(row.label),
+                  subtitle: Text(
+                    [
+                      for (var i = 0; i < row.values.length; i++)
+                        '${reply.columns[i]}: ${row.values[i]}',
+                    ].join('\n'),
+                  ),
+                ),
+            ],
+          ),
         const SizedBox(height: 14),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -235,9 +253,7 @@ class StructuredAssistantReply extends StatelessWidget {
         style: heading
             ? theme.textTheme.bodySmall
             : theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: column == reply.columns.length
-                    ? FontWeight.w600
-                    : FontWeight.w400,
+                fontWeight: column > 0 ? FontWeight.w600 : FontWeight.w400,
                 height: 1.5,
               ),
       ),
@@ -262,7 +278,11 @@ class StructuredAssistantReply extends StatelessWidget {
               cell(reply.columns[i], i + 1, heading: true),
           ],
         ),
-        for (final row in reply.rows)
+        for (final row in reply.rows.take(
+          reply.kind == 'projection' || reply.kind == 'simulation'
+              ? 4
+              : reply.rows.length,
+        ))
           TableRow(
             children: [
               cell(row.label, 0),
@@ -277,7 +297,11 @@ class StructuredAssistantReply extends StatelessWidget {
   Widget _stackedRows(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (final row in reply.rows)
+      for (final row in reply.rows.take(
+        reply.kind == 'projection' || reply.kind == 'simulation'
+            ? 4
+            : reply.rows.length,
+      ))
         Padding(
           padding: const EdgeInsets.only(bottom: 14),
           child: Column(
@@ -289,9 +313,10 @@ class StructuredAssistantReply extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     '${reply.columns.length > 1 ? '${reply.columns[i]}: ' : ''}${row.values[i]}',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.copyWith(height: 1.5),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      height: 1.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
             ],

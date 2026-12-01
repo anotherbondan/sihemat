@@ -8,6 +8,7 @@ import '../ledger/transaction_review.dart';
 import '../ledger/display_time.dart';
 import 'assistant_reply.dart';
 import 'structured_reply.dart';
+import 'period_summary.dart';
 import 'voice_input.dart';
 import '../../ui/panels.dart';
 
@@ -497,30 +498,6 @@ class _AssistantScreenState extends State<AssistantScreen> {
     enabled: !busy && !unknown,
     decoration: InputDecoration(labelText: label),
   );
-  Widget insight(Map<String, dynamic> d) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        d['financial_revision'] == revision
-            ? 'Ringkasan pada acuan ini'
-            : 'Ringkasan lama. Hitung ulang untuk data terbaru.',
-      ),
-      Text(
-        'Acuan ${d['as_of']} / ${d['timezone']} / revisi ${d['financial_revision']}',
-      ),
-      Text('Periode ${d['period_start']} - ${d['period_end']}'),
-      Text('Saldo tercatat: ${formatIdr(d['recorded_balance'] as String)}'),
-      Text(
-        'Pemasukan: ${formatIdr(d['income'] as String)} / Pengeluaran: ${formatIdr(d['expense'] as String)}',
-      ),
-      for (final c in d['categories'] as List)
-        Text(
-          '${c['category'] ?? 'Tanpa kategori'}: masuk ${formatIdr(c['income'] as String)}, keluar ${formatIdr(c['expense'] as String)}',
-        ),
-      if (d['partial_coverage'] == true)
-        Text('Riwayat parsial sejak ${d['coverage_start']}.'),
-    ],
-  );
   Widget composer() {
     final colors = Theme.of(context).colorScheme;
     return Material(
@@ -940,15 +917,25 @@ class _AssistantScreenState extends State<AssistantScreen> {
           ),
           const SizedBox(height: 8),
           if (m['role'] == 'assistant' &&
-              m['base_financial_revision'] != null &&
-              m['base_financial_revision'] != revision)
+              (m['base_financial_revision'] ??
+                      m['insight']?['financial_revision']) !=
+                  null &&
+              (m['base_financial_revision'] ??
+                      m['insight']?['financial_revision']) !=
+                  revision)
             const Padding(
               padding: EdgeInsets.only(bottom: 12),
               child: Text(
                 'Data keuangan telah berubah. Kirim pertanyaan lagi untuk jawaban terbaru.',
               ),
             ),
-          if (structured != null)
+          if (m['role'] == 'assistant' && m['insight'] != null)
+            PeriodSummary(
+              data: m['insight'] as Map<String, dynamic>,
+              messageId: m['id'] as String,
+              reply: structured,
+            )
+          else if (structured != null)
             StructuredAssistantReply(
               reply: structured,
               messageId: m['id'] as String,
@@ -964,10 +951,6 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ),
           if (m['state'] == 'processing')
             const Text('Masih diproses. Muat ulang; transaksi belum disimpan.'),
-          if (m['state'] == 'unavailable')
-            const Text('Gunakan transaksi manual saat draft tidak tersedia.'),
-          if (m['insight'] != null && structured == null)
-            insight(m['insight'] as Map<String, dynamic>),
         ],
       ),
     );

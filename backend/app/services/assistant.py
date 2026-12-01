@@ -285,7 +285,20 @@ class AssistantService(LedgerService):
                 ).fetchall()
                 if kind == "insight":
                     insight = reconcile(p, ledger, now, body.period_start, body.period_end)
-                    content = "Ringkasan deterministik dari data terkonfirmasi."
+                    from app.services.assistant_presentation import summary
+
+                    presentation.update(summary(insight, now, p["timezone"], period=True))
+                    from app.services.assistant_queries import rupiah
+
+                    content = (
+                        "### Ringkasan keuangan periode ini\n\n"
+                        f"{insight.period_start}–{insight.period_end}\n\n"
+                        f"**Saldo tercatat: {rupiah(insight.recorded_balance)}**\n\n"
+                        f"- Pemasukan: {rupiah(insight.income)}\n"
+                        f"- Pengeluaran: {rupiah(insight.expense)}"
+                    )
+                    if insight.partial_coverage:
+                        content += "\n\n**Data parsial:** hanya sejak saldo awal."
                 else:
                     occurrences, planning, versions = [], [], []
                     if kind in ("projection", "purchase", "reduction"):
@@ -487,9 +500,14 @@ class AssistantService(LedgerService):
                 ).fetchone()
                 if user is None:
                     return
-                content = "Draft belum tersimpan sebagai transaksi. Tinjau setiap item."
+                content = "**Draft belum tersimpan sebagai transaksi.**\n\nTinjau setiap item."
                 if extraction is not None and extraction.clarification_questions:
-                    content += " " + " ".join(extraction.clarification_questions)
+                    from app.services.assistant_queries import display_literal
+
+                    content += "\n\n" + "\n".join(
+                        "- " + display_literal(question)
+                        for question in extraction.clarification_questions
+                    )
                 if extraction is None:
                     content = (
                         "Draft sementara tidak tersedia. Gunakan formulir transaksi manual "
@@ -527,7 +545,7 @@ class AssistantService(LedgerService):
                                 422: "Penyedia AI menolak konfigurasi permintaan draft.",
                             }.get(status, "Penyedia AI sementara tidak dapat melayani permintaan.")
                         if detail:
-                            content += " " + detail
+                            content += "\n\n" + detail
                 message = self.insert_message(
                     c,
                     o,

@@ -351,7 +351,7 @@ void main() {
     final button = find.text('Pesan sebelumnya');
     await t.ensureVisible(button);
     await t.pumpAndSettle();
-    final message = find.text('Pesan lama 0');
+    final message = find.textContaining('Pesan lama 0');
     final before = t.getTopLeft(message).dy;
     await t.tap(button);
     await t.pumpAndSettle();
@@ -393,8 +393,10 @@ void main() {
       );
       expect(find.text('Ringkasan'), findsOneWidget);
       expect(find.text('Saldo Rp500.000,50'), findsOneWidget);
-      expect(find.text('- Makan'), findsOneWidget);
-      expect(find.text('1. Transport'), findsOneWidget);
+      expect(find.text('Makan'), findsOneWidget);
+      expect(find.text('Transport'), findsOneWidget);
+      expect(find.text('•'), findsOneWidget);
+      expect(find.text('1.'), findsOneWidget);
       expect(find.text('<img src=x>'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
@@ -415,7 +417,7 @@ void main() {
       for (var i = 0; i < 20; i++) {
         await t.pump(const Duration(milliseconds: 20));
       }
-      final answer = find.text('Awal jawaban terbaru');
+      final answer = find.textContaining('Awal jawaban terbaru');
       expect(answer, findsOneWidget);
       expect(t.getTopLeft(answer).dy, lessThan(160));
       expect(t.getTopLeft(answer).dy, greaterThanOrEqualTo(0));
@@ -649,9 +651,7 @@ void main() {
       await tap(t, 'Koreksi dan review draft');
       final input = find.descendant(
         of: find.byWidgetPredicate(
-          (w) =>
-              w is UiTextField &&
-              w.decoration.labelText == 'Nominal (Rp)',
+          (w) => w is UiTextField && w.decoration.labelText == 'Nominal (Rp)',
         ),
         matching: find.byType(TextField),
       );
@@ -691,9 +691,7 @@ void main() {
     await tap(t, 'Koreksi dan review draft');
     final input = find.descendant(
       of: find.byWidgetPredicate(
-        (w) =>
-            w is UiTextField &&
-            w.decoration.labelText == 'Nominal (Rp)',
+        (w) => w is UiTextField && w.decoration.labelText == 'Nominal (Rp)',
       ),
       matching: find.byType(TextField),
     );
@@ -766,10 +764,7 @@ void main() {
       final unavailable = AssistantFake()..unavailable = true;
       var manual = false;
       await open(t, unavailable, manual: () => manual = true);
-      expect(
-        find.textContaining('Gunakan transaksi manual saat'),
-        findsOneWidget,
-      );
+      expect(find.text('Gunakan transaksi manual'), findsOneWidget);
       await tap(t, 'Gunakan transaksi manual');
       expect(manual, isTrue);
     },

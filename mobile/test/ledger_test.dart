@@ -58,7 +58,11 @@ void main() {
               .controller
               .text =
           '2026-01-01T00:00:00Z';
-      await tester.ensureVisible(find.text('Tinjau'));
+      await tester.scrollUntilVisible(
+        find.text('Tinjau'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tinjau'));
       await tester.pumpAndSettle();
