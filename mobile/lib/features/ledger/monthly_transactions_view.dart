@@ -141,22 +141,38 @@ class MonthlyTransactionsView extends StatelessWidget {
             child: Chip(label: Text('Contoh data')),
           ),
         const SizedBox(height: 18),
-        total(
-          'Pemasukan',
-          reportMoney(summary['income'] as String),
-          color: const Color(0xFF30654E),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+          decoration: BoxDecoration(
+            color: hebatSoft,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: hebatBorder),
+          ),
+          child: Column(
+            children: [
+              total(
+                'Pemasukan',
+                reportMoney(summary['income'] as String),
+                color: const Color(0xFF21634B),
+              ),
+              const Divider(height: 1),
+              total(
+                'Pengeluaran',
+                reportMoney(summary['expense'] as String),
+                color: hebatPrimary,
+              ),
+              const Divider(height: 1),
+              total(
+                'Selisih arus kas',
+                signedNet,
+                color: hebatPrimary,
+                strong: true,
+                key: const Key('monthly-net-cashflow'),
+              ),
+            ],
+          ),
         ),
-        const Divider(height: 1),
-        total('Pengeluaran', reportMoney(summary['expense'] as String)),
-        const Divider(height: 1),
-        total(
-          'Selisih arus kas',
-          signedNet,
-          color: hebatPrimary,
-          strong: true,
-          key: const Key('monthly-net-cashflow'),
-        ),
-        const Divider(height: 1),
+        const SizedBox(height: 12),
         if (summary['partial_coverage'] == true)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),

@@ -120,7 +120,7 @@ class StructuredAssistantReply extends StatelessWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     Widget section(String title, String content) => Padding(
-      padding: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.only(top: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -150,14 +150,27 @@ class StructuredAssistantReply extends StatelessWidget {
           Text(reply.subtitle, style: body),
         ],
         if (reply.rows.isNotEmpty) ...[
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           LayoutBuilder(
             builder: (context, constraints) {
               final stacked =
-                  constraints.maxWidth < 300 ||
+                  constraints.maxWidth <
+                      (reply.columns.length == 1 ? 240 : 300) ||
                   MediaQuery.textScalerOf(context).scale(14) > 19 ||
                   reply.rows.any((row) => row.values.any((v) => v.length > 20));
-              return stacked ? _stackedRows(context) : _table(context);
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer.withValues(
+                    alpha: 0.35,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: stacked ? _stackedRows(context) : _table(context),
+              );
             },
           ),
         ],
@@ -184,7 +197,7 @@ class StructuredAssistantReply extends StatelessWidget {
           section('Apa artinya?', reply.explanation),
         if (reply.nextStep.isNotEmpty)
           section('Langkah yang bisa dipertimbangkan', reply.nextStep),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         ExpansionTile(
           key: PageStorageKey('assistant-basis-$messageId'),
           title: const Text('Dasar perhitungan'),

@@ -183,3 +183,14 @@ No live FCM SDK, provider retention or pricing is inferred from these references
   million input/output tokens. Synthetic pinned ZDR calls and an injected-primary-
   503/real-fallback test succeeded. These are integration observations, not an
   accuracy benchmark or permanent pricing claim.
+
+## UI reference refresh — 2026-12-01
+- User-attached L2-SHE-A-HEBAT.pdf, Library ID
+  libfile_6148374987d88191a6a75a25471a8fef: Lampiran H, PDF pages99–100
+  (printed94–95), labels for Beranda, Peringatan, Profil, Konfigurasi Saldo Awal,
+  Proyeksi Saldo, AI Assistant, Jadwal and Transaksi.
+- Relevant page text was read. Embedded-image reads returned asset pointers;
+  PDF byte materialization failed with sandbox DNS restrictions. No claim of a
+  pixel-level comparison with those original embedded mockups is made.
+- Current Flutter source and newly rendered synthetic screenshots are the
+  implementation evidence. See APPENDIX_UI_RESULTS_2026-12-01.md.

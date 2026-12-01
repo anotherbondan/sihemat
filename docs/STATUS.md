@@ -1,8 +1,15 @@
 # Status implementasi
 
-Updated: 2026-11-11
+Updated: 2026-12-01
 
 ## Current
+- Appendix UI refresh1 Dec: shared maroon palette, shorter headers, rounded
+  inputs, amount-first dashboard, green/rose cashflow cards and existing-action
+  shortcuts; monthly totals grouped in one card. Scoped analyzer clean;35 focused
+  widget checks PASS using standalone Flutter tester (standard runner blocked by
+  sandbox loopback). Synthetic actual-widget screenshots captured and inspected.
+  No APK build, backend change, deployment or physical-device acceptance.
+  Evidence: [APPENDIX_UI_RESULTS_2026-12-01](APPENDIX_UI_RESULTS_2026-12-01.md).
 - Transaction icons11 Nov: mockup category symbols now appear in monthly/full
   records, with green income and maroon expense backgrounds; Transaksi navigation
   uses two-way arrows.19 focused/capture tests PASS, analyzer clean; actual Flutter

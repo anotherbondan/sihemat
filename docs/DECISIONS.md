@@ -537,3 +537,12 @@ confirm, revision/idempotency guards and dedicated delete/opening-anchor paths.
 Engineering choice: source disclosure says Pesan Asisten because existing draft
 message_id identifies the assistant reply; do not invent an original-user link.
 No financial policy, external provider, data-sharing or release decision changed.
+
+2026-12-01 appendix UI refresh: user requested improved application design and
+screenshots. Engineering presentation choices: retain maroon identity with a
+plum gradient, green income/rose expense cards, compact headers and 14px input
+corners. Dashboard shortcuts invoke existing schedule/anchor/warning navigation;
+monthly totals use the existing exact backend report. No financial rule, consent,
+classification, provider or release choice changes. Screenshot capture uses only
+DesignLedgerRepository fixtures. These are proposed design improvements for user
+review, not a research finding or participant acceptance.

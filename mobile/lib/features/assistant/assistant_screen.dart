@@ -528,7 +528,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.surface,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: colors.outlineVariant),
         ),
         child: Padding(
@@ -901,14 +901,42 @@ class _AssistantScreenState extends State<AssistantScreen> {
         m['role'] == 'assistant' && m['state'] == 'ready' && metadata is Map
         ? StructuredReply.tryParse(metadata['presentation'])
         : null;
+    final user = m['role'] == 'user';
+    final messageColor = user
+        ? Theme.of(context).colorScheme.onPrimary
+        : Theme.of(context).colorScheme.onSurface;
     final content = Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            m['role'] == 'user' ? 'Anda' : 'Asisten',
-            style: Theme.of(context).textTheme.labelMedium,
+          Row(
+            children: [
+              if (!user) ...[
+                Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+              ],
+              Text(
+                user ? 'Anda' : 'Asisten',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: messageColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (!user) ...[
+                const SizedBox(width: 6),
+                Text(
+                  'AI',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ],
+            ],
           ),
           const SizedBox(height: 8),
           if (m['role'] == 'assistant' &&
@@ -932,7 +960,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
               m['content'] as String,
               style: Theme.of(
                 context,
-              ).textTheme.bodyLarge?.copyWith(height: 1.5),
+              ).textTheme.bodyLarge?.copyWith(height: 1.5, color: messageColor),
             ),
           if (m['state'] == 'processing')
             const Text('Masih diproses. Muat ulang; transaksi belum disimpan.'),
@@ -944,8 +972,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
       ),
     );
     if (structured != null) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 16),
+      return UiSurface(
+        margin: const EdgeInsets.only(bottom: 16),
         child: content,
       );
     }
@@ -956,7 +984,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         bottom: 12,
       ),
       color: m['role'] == 'user'
-          ? Theme.of(context).colorScheme.primaryContainer
+          ? Theme.of(context).colorScheme.primary
           : Theme.of(context).colorScheme.surface,
       child: content,
     );

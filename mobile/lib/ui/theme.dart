@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
-const hebatPrimary = Color(0xFF641F2D);
-const hebatDeep = Color(0xFF4C1722);
+const hebatPrimary = Color(0xFF762B40);
+const hebatDeep = Color(0xFF421C2B);
 const hebatInk = Color(0xFF291E21);
 const hebatSoft = Color(0xFFFAF5F6);
 const hebatAccent = Color(0xFFF5E8EB);
 const hebatBorder = Color(0xFFEFE4E7);
-const hebatHeaderGradient = LinearGradient(colors: [hebatDeep, hebatPrimary]);
+const hebatHeaderGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [hebatDeep, hebatPrimary],
+);
 const hebatColors = (
   primary: hebatPrimary,
   ring: hebatPrimary,
@@ -87,7 +91,7 @@ final hebatMaterialTheme = ThemeData(
     backgroundColor: hebatDeep,
     foregroundColor: Colors.white,
     centerTitle: true,
-    toolbarHeight: 76,
+    toolbarHeight: 64,
     titleTextStyle: const TextStyle(
       fontFamily: 'GeistSans',
       fontSize: 20,
@@ -101,7 +105,7 @@ final hebatMaterialTheme = ThemeData(
     backgroundColor: hebatColors.background,
     surfaceTintColor: Colors.transparent,
     indicatorColor: hebatAccent,
-    height: 78,
+    height: 76,
     iconTheme: WidgetStateProperty.resolveWith(
       (states) => IconThemeData(
         color: states.contains(WidgetState.selected)
@@ -137,25 +141,25 @@ final hebatMaterialTheme = ThemeData(
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
     hintStyle: const TextStyle(color: Color(0xFF8B8185), fontSize: 14),
     helperStyle: const TextStyle(fontSize: 12, color: Color(0xFF786B70)),
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(14),
       borderSide: const BorderSide(color: Color(0xFFCEC6C9)),
     ),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(color: hebatColors.ring, width: 1.5),
     ),
     disabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(14),
       borderSide: const BorderSide(color: hebatBorder),
     ),
     errorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(color: hebatColors.destructive),
     ),
     focusedErrorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(color: hebatColors.destructive, width: 1.5),
     ),
   ),

@@ -84,9 +84,9 @@ class DashboardView extends StatelessWidget {
         Container(
           key: const Key('balance-status-surface'),
           decoration: BoxDecoration(gradient: balanceGradient),
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Saldo tercatat',
@@ -106,9 +106,9 @@ class DashboardView extends StatelessWidget {
                     key: const Key('recorded-balance'),
                     style: theme.textTheme.headlineLarge?.copyWith(
                       color: Colors.white,
-                      fontSize: 36,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -1,
+                      fontSize: 38,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -1.4,
                     ),
                   ),
                 ),
@@ -139,7 +139,13 @@ class DashboardView extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Icon(Icons.info_outline, size: 20, color: riskColor),
+                    Icon(
+                      below == false
+                          ? Icons.verified_user_outlined
+                          : Icons.info_outline,
+                      size: 20,
+                      color: riskColor,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(riskText, style: TextStyle(color: riskColor)),
@@ -171,7 +177,7 @@ class DashboardView extends StatelessWidget {
         DecoratedBox(
           decoration: BoxDecoration(gradient: balanceGradient),
           child: Container(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
             decoration: const BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -198,7 +204,7 @@ class DashboardView extends StatelessWidget {
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final stack =
-                        constraints.maxWidth < 340 ||
+                        constraints.maxWidth < 300 ||
                         MediaQuery.textScalerOf(context).scale(16) > 21;
                     return stack
                         ? Column(
@@ -226,6 +232,42 @@ class DashboardView extends StatelessWidget {
                   label: const Text('Tambah transaksi'),
                 ),
                 const SizedBox(height: 24),
+                Text(
+                  'Kelola keuangan',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _QuickAction(
+                        icon: Icons.event_note_outlined,
+                        label: 'Jadwal',
+                        onTap: schedules,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _QuickAction(
+                        icon: Icons.shield_outlined,
+                        label: 'Batas aman',
+                        onTap: anchor,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _QuickAction(
+                        icon: Icons.notifications_outlined,
+                        label: 'Peringatan',
+                        onTap: warnings,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
                 if (missing.isNotEmpty) ...[
                   _WidgetCard(
                     padding: EdgeInsets.zero,
@@ -343,24 +385,22 @@ class _FlowAmount extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final income = icon == Icons.south_west_rounded;
-    final foreground = income ? Colors.white : hebatInk;
+    final foreground = income ? const Color(0xFF21634B) : hebatPrimary;
     return UiSurface(
-      color: income ? hebatDeep : hebatAccent,
-      padding: const EdgeInsets.all(18),
+      color: income ? const Color(0xFFF0F7F3) : hebatSoft,
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: income
-                  ? Colors.white.withValues(alpha: 0.15)
-                  : Colors.white,
+              color: income ? const Color(0xFFDFEEE5) : hebatAccent,
               shape: BoxShape.circle,
             ),
             child: Icon(icon, size: 20, color: foreground),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
           Text(
             label,
             style: theme.textTheme.bodyMedium?.copyWith(color: foreground),
@@ -373,8 +413,8 @@ class _FlowAmount extends StatelessWidget {
               formatIdr(amount),
               maxLines: 1,
               style: theme.textTheme.titleLarge?.copyWith(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
                 color: foreground,
               ),
             ),
@@ -409,5 +449,40 @@ class _WidgetCard extends StatelessWidget {
   Widget build(BuildContext context) => UiSurface(
     margin: EdgeInsets.zero,
     child: Padding(padding: padding, child: child),
+  );
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: hebatSoft,
+    borderRadius: BorderRadius.circular(16),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
+        child: Column(
+          children: [
+            Icon(icon, color: hebatPrimary, size: 24),
+            const SizedBox(height: 10),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }
